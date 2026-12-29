@@ -221,7 +221,8 @@ service cloud.firestore {
 
     // Public footer content; only administrators may modify it.
     match /settings/footer {
-      allow get: if isSignedIn() || !isSignedIn();
+      // Footer data is public content; allow reads for guests and authenticated visitors.
+      allow get, list: if true;
       allow create, update: if isAdmin() &&
         incoming().keys().hasAll(['address', 'hours', 'email', 'phone', 'updatedAt']) &&
         incoming().keys().hasOnly(['address', 'hours', 'email', 'phone', 'updatedAt']) &&
