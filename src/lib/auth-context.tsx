@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
-import { checkIsUserAdmin, ensurePrimaryAdminRecord } from "@/lib/db";
+import { checkIsUserAdmin } from "@/lib/db";
 
 interface AuthContextValue {
   authReady: boolean;
@@ -28,34 +28,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [adminChecked, setAdminChecked] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    let active = true;
+    let checkVersion = 0;
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const version = ++checkVersion;
+      if (!active) return;
+
       setUser(firebaseUser);
       setAuthReady(true);
+
       if (!firebaseUser) {
         setIsAdmin(false);
         setAdminChecked(true);
         return;
       }
+
+      setIsAdmin(false);
       setAdminChecked(false);
-      const providerEmails = firebaseUser.providerData.map((p) => p.email);
-      void checkIsUserAdmin(
-        firebaseUser.uid,
-        firebaseUser.email,
-        firebaseUser.emailVerified,
-        providerEmails,
-      ).then(async (allowed) => {
-        if (allowed) {
-          await ensurePrimaryAdminRecord(
-            firebaseUser.uid,
-            firebaseUser.email ?? providerEmails.find(Boolean),
-            firebaseUser.displayName,
-          ).catch(() => {});
-        }
+
+      try {
+        // Google accounts are verified by Google's identity provider even if
+        // Firebase's emailVerified flag has not refreshed yet.
+        const googleEmail = firebaseUser.providerData.find(
+          (provider) => provider.providerId === "google.com" && provider.email,
+        )?.email;
+        const verified =
+          firebaseUser.emailVerified || Boolean(googleEmail);
+
+        const allowed = await checkIsUserAdmin(
+          firebaseUser.uid,
+          firebaseUser.email ?? googleEmail,
+          verified,
+          firebaseUser.providerData.map((provider) => provider.email),
+        );
+
+        if (!active || version !== checkVersion) return;
         setIsAdmin(allowed);
-        setAdminChecked(true);
-      });
+      } catch (error) {
+        console.error("Falha ao verificar acesso administrativo:", error);
+        if (!active || version !== checkVersion) return;
+        setIsAdmin(false);
+      } finally {
+        if (active && version === checkVersion) {
+          setAdminChecked(true);
+        }
+      }
     });
-    return unsubscribe;
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const signInWithGoogle = async () => {
