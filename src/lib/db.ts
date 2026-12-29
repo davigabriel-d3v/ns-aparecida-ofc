@@ -146,7 +146,7 @@ function normalizeCategory(cat: unknown): ProductCategory {
 }
 
 function categoryIdFromName(name: string): string {
-  const id = name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  const id = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
   return id || makeDocId("categoria");
 }
 
