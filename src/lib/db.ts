@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -886,6 +887,36 @@ export async function fetchTestimonials(): Promise<DbTestimonial[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
+}
+
+export function subscribeTestimonials(
+  onChange: (testimonials: DbTestimonial[]) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  const path = "testimonials";
+  const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(50));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const mapped = snap.docs.map((d) => {
+        const data = d.data();
+        const rating = typeof data["rating"] === "number" ? Math.max(1, Math.min(5, Math.round(data["rating"]))) : 5;
+        const name = clampStr(data["name"], 120, "Cliente");
+        return {
+          id: d.id,
+          name,
+          role: clampStr(data["role"], 120, "Cliente"),
+          initial: clampStr(data["initial"], 10, name.charAt(0).toUpperCase() || "C"),
+          content: clampStr(data["content"], 1000, ""),
+          rating,
+        };
+      });
+      onChange(mapped);
+    },
+    (error) => {
+      onError?.(error instanceof Error ? error : new Error("Não foi possível sincronizar as avaliações."));
+    },
+  );
 }
 
 export async function createTestimonialInDb(input: {
