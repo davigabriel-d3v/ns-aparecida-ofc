@@ -7,7 +7,7 @@ import {
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { subscribeNewsletter } from "@/lib/db";
+import { subscribeNewsletter, fetchFooterSettings, DEFAULT_FOOTER_SETTINGS, type FooterSettings } from "@/lib/db";
 import logoImg from "/uploads/download.png";
 
 export function SiteFooter() {
@@ -15,9 +15,11 @@ export function SiteFooter() {
   const [newsletterSaving, setNewsletterSaving] = useState(false);
   const [newsletterFeedback, setNewsletterFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [currentYear, setCurrentYear] = useState(2026);
+  const [footerSettings, setFooterSettings] = useState<FooterSettings>(DEFAULT_FOOTER_SETTINGS);
 
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
+    void fetchFooterSettings().then(setFooterSettings).catch(() => setFooterSettings(DEFAULT_FOOTER_SETTINGS));
   }, []);
 
   const handleNewsletter = async (e: React.FormEvent) => {
@@ -120,28 +122,28 @@ export function SiteFooter() {
               <MapPin className="h-4 w-4 text-primary/80 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-slate-200">Endereço da Loja</p>
-                <p className="text-xs text-slate-400">Av. Principal, 1000 - Centro - São Paulo / SP</p>
+                <p className="text-xs text-slate-400">{footerSettings.address}</p>
               </div>
             </li>
             <li className="flex items-start gap-3">
               <Clock className="h-4 w-4 text-primary/80 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-slate-200">Horário de Funcionamento</p>
-                <p className="text-xs text-slate-400">Seg a Sex: 07:30 - 18:00 &middot; Sáb: 08:00 - 14:00</p>
+                <p className="text-xs text-slate-400">{footerSettings.hours}</p>
               </div>
             </li>
             <li className="flex items-start gap-3">
               <Mail className="h-4 w-4 text-primary/80 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-slate-200">E-mail Comercial</p>
-                <p className="text-xs text-slate-400">contato@nsaparecidahomecenter.com.br</p>
+                <p className="text-xs text-slate-400">{footerSettings.email}</p>
               </div>
             </li>
             <li className="flex items-start gap-3">
               <Phone className="h-4 w-4 text-primary/80 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-slate-200">Telefone / WhatsApp</p>
-                <p className="text-xs text-slate-400">(11) 99999-9999</p>
+                <p className="text-xs text-slate-400">{footerSettings.phone}</p>
               </div>
             </li>
           </ul>
