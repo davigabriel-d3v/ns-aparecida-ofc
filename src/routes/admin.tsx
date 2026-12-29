@@ -503,11 +503,12 @@ function AdminPage() {
   // Database entities
   const [products, setProducts] = useState<DbProduct[]>([]);
   const [productCategories, setProductCategories] = useState<ProductCategoryRecord[]>([]);
-  const [productSubView, setProductSubView] = useState<"products" | "categories" | "quick">("products");
+  const [productSubView, setProductSubView] = useState<"products" | "categories" | "quick" | "feed">("products");
   const [quickProdName, setQuickProdName] = useState("");
   const [quickProdCategory, setQuickProdCategory] = useState("");
   const [quickProdPrice, setQuickProdPrice] = useState("");
   const [quickProdImage, setQuickProdImage] = useState("");
+  const catalogFeedUrl = typeof window !== "undefined" ? `${window.location.origin}/catalogo-feed.xml` : "/catalogo-feed.xml";
   const [newCategoryName, setNewCategoryName] = useState("");
   const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
   const [messages, setMessages] = useState<MessageRecord[]>([]);
@@ -2125,7 +2126,27 @@ function AdminPage() {
                 <Button type="button" size="sm" variant={productSubView === "products" ? "default" : "outline"} onClick={() => setProductSubView("products")}>Produtos</Button>
                 <Button type="button" size="sm" variant={productSubView === "quick" ? "default" : "outline"} onClick={() => { resetQuickProductForm(); setProductSubView("quick"); }}>Cadastro rápido</Button>
                 <Button type="button" size="sm" variant={productSubView === "categories" ? "default" : "outline"} onClick={() => setProductSubView("categories")}>Categorias</Button>
+                <Button type="button" size="sm" variant={productSubView === "feed" ? "default" : "outline"} onClick={() => setProductSubView("feed")}>Feed XML</Button>
               </div>
+              {productSubView === "feed" ? (
+                <section className="w-full max-w-3xl rounded-xl border border-slate-200 bg-white p-4 space-y-4 sm:p-6">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Feed XML do catálogo</h2>
+                    <p className="mt-1 text-sm text-slate-500">Link público atualizado automaticamente com os produtos cadastrados no painel. Use este endereço para conectar seu catálogo a plataformas que aceitam feed XML.</p>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input readOnly value={catalogFeedUrl} aria-label="Endereço do feed XML" />
+                    <Button type="button" className="shrink-0 gap-2" onClick={() => { void navigator.clipboard.writeText(catalogFeedUrl).then(() => showToast("Link do feed XML copiado!")).catch(() => showToast("Não foi possível copiar o link.", "error")); }}>
+                      <Copy className="h-4 w-4" /> Copiar link
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    <a href="/catalogo-feed.xml" target="_blank" rel="noreferrer" className="font-semibold text-primary hover:underline">Abrir feed XML</a>
+                    <span className="text-slate-500">O feed inclui nome, ID, categoria, preço, descrição e imagem dos produtos.</span>
+                  </div>
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">Produtos adicionados, editados ou removidos no catálogo serão refletidos no feed automaticamente. Imagens cadastradas como arquivos locais ou URLs públicas são convertidas para endereços absolutos; imagens armazenadas como dados incorporados não são exportadas no campo de imagem.</p>
+                </section>
+              ) : null}
               {productSubView === "quick" ? (
                 <form onSubmit={handleQuickProductSave} className="w-full min-w-0 max-w-3xl bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5">
                   <div>
