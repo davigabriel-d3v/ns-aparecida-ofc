@@ -128,7 +128,7 @@ export function AiAssistantChat() {
               <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
             </span>
             <Sparkles className="h-6 w-6 text-primary-foreground" />
-            <span className="hidden sm:inline font-bold text-sm">IA {liaConfig.name}</span>
+            <span className="hidden sm:inline font-bold text-sm">{liaConfig.name}</span>
           </button>
         )}
       </div>
