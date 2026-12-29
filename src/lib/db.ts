@@ -222,6 +222,38 @@ export async function fetchProducts(): Promise<DbProduct[]> {
   }
 }
 
+export function subscribeProducts(
+  onChange: (products: DbProduct[]) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  const path = "products";
+  const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const products = snap.docs.map((d) => {
+        const data = d.data();
+        const price = clampStr(data["price"], 40, "R$ 0,00");
+        return {
+          id: d.id,
+          name: clampStr(data["name"], 150, "Produto"),
+          category: normalizeCategory(data["category"]),
+          price,
+          priceNum: typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
+          oldPrice: clampStr(data["oldPrice"], 40, ""),
+          badge: clampStr(data["badge"], 40, ""),
+          image: clampStr(data["image"], 500, "/uploads/download.png"),
+          desc: clampStr(data["desc"], 1000, ""),
+        };
+      });
+      onChange(products);
+    },
+    (error) => {
+      onError?.(error instanceof Error ? error : new Error("Não foi possível carregar os produtos cadastrados."));
+    },
+  );
+}
+
 export async function createProductInDb(input: {
   name: string;
   category: string;
