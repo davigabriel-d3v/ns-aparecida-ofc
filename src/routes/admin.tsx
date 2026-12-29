@@ -105,6 +105,10 @@ import {
   saveLiaSettingsInDb,
   fetchBioSettings,
   saveBioSettingsInDb,
+  fetchFooterSettings,
+  saveFooterSettingsInDb,
+  DEFAULT_FOOTER_SETTINGS,
+  type FooterSettings,
   fetchQuotes,
   updateQuoteStatus,
   deleteQuoteInDb,
@@ -156,7 +160,8 @@ type AdminSection =
   | "whalink"
   | "testimonials"
   | "newsletter"
-  | "admins";
+  | "admins"
+  | "siteSettings";
 
 const SECTION_LABELS: Record<AdminSection, string> = {
   overview: "Visão Geral",
@@ -169,6 +174,7 @@ const SECTION_LABELS: Record<AdminSection, string> = {
   testimonials: "Avaliações",
   newsletter: "Newsletter",
   admins: "Equipe & Administradores",
+  siteSettings: "Configurações do Site",
 };
 
 export const ADMIN_SECTION_PATHS: Record<AdminSection, string> = {
@@ -182,6 +188,7 @@ export const ADMIN_SECTION_PATHS: Record<AdminSection, string> = {
   testimonials: "avaliacoes",
   newsletter: "newsletter",
   admins: "administradores",
+  siteSettings: "configuracoes-do-site",
 };
 
 export const PATH_TO_ADMIN_SECTION: Record<string, AdminSection> = {
@@ -202,6 +209,9 @@ export const PATH_TO_ADMIN_SECTION: Record<string, AdminSection> = {
   newsletter: "newsletter",
   administradores: "admins",
   admins: "admins",
+  "configuracoes-do-site": "siteSettings",
+  "configuracoes": "siteSettings",
+  siteSettings: "siteSettings",
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -409,6 +419,7 @@ function AdminPage() {
   const [admins, setAdmins] = useState<AdminRecord[]>([]);
   const [lia, setLia] = useState<LiaConfig>(DEFAULT_LIA);
   const [bio, setBio] = useState<BioConfig>(DEFAULT_BIO);
+  const [footerSettings, setFooterSettings] = useState<FooterSettings>(DEFAULT_FOOTER_SETTINGS);
 
   const [dataLoading, setDataLoading] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
@@ -602,7 +613,7 @@ function AdminPage() {
   const loadAllData = useCallback(async () => {
     setDataLoading(true);
     try {
-      const [prods, cats, qts, msgs, subs, liaCfg, bioCfg, adminList, testiList] =
+      const [prods, cats, qts, msgs, subs, liaCfg, bioCfg, footerCfg, adminList, testiList] =
         await Promise.all([
           fetchProducts(),
           fetchProductCategories(),
@@ -611,6 +622,7 @@ function AdminPage() {
           fetchSubscribers(),
           fetchLiaSettings(),
           fetchBioSettings(),
+          fetchFooterSettings(),
           fetchAdmins(),
           fetchTestimonials(),
         ]);
@@ -621,6 +633,7 @@ function AdminPage() {
       setSubscribers(subs);
       setLia(liaCfg);
       setBio(bioCfg);
+      setFooterSettings(footerCfg);
       setBioDirty(false);
       setAdmins(adminList);
       const mappedTesti = testiList.map(dbTestimonialToStoreTestimonial);
@@ -931,6 +944,18 @@ function AdminPage() {
       return;
     }
     setLiaPreviewReply("Ainda não encontrei uma resposta cadastrada para essa pergunta. Adicione uma regra com palavras-chave relacionadas ou consulte nossa equipe para confirmar a informação.");
+  };
+
+
+  const handleSaveFooterSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAction(true);
+    try {
+      await saveFooterSettingsInDb(footerSettings);
+      showToast("Informações do rodapé atualizadas com sucesso!");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erro ao salvar as informações do rodapé.", "error");
+    } finally { setSavingAction(false); }
   };
 
   // Bio handlers
@@ -1446,6 +1471,7 @@ function AdminPage() {
     { id: "testimonials", label: "Avaliações", icon: Star, count: testimonials.length },
     { id: "newsletter", label: "Newsletter", icon: Mail, count: subscribers.length },
     { id: "admins", label: "Administradores", icon: Users },
+    { id: "siteSettings", label: "Configurações do Site", icon: Globe },
   ];
 
   const renderSidebarContent = () => (
@@ -1655,6 +1681,39 @@ function AdminPage() {
               <div className="h-72 bg-white border border-slate-200 rounded-xl animate-pulse" />
             </div>
           ) : null}
+
+
+          {/* SITE SETTINGS: FOOTER */}
+          {activeSection === "siteSettings" && (
+            <form onSubmit={handleSaveFooterSettings} className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Informações do rodapé</h2>
+                <p className="text-sm text-slate-500 mt-1">Edite os dados de atendimento exibidos no rodapé do site. As alterações serão publicadas após salvar.</p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Endereço da Loja</label>
+                <Textarea rows={2} value={footerSettings.address} onChange={(e) => setFooterSettings({ ...footerSettings, address: e.target.value })} maxLength={250} required className="bg-slate-50 border-slate-200" placeholder="Endereço completo da loja" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Horário de Funcionamento</label>
+                <Textarea rows={2} value={footerSettings.hours} onChange={(e) => setFooterSettings({ ...footerSettings, hours: e.target.value })} maxLength={180} required className="bg-slate-50 border-slate-200" placeholder="Ex.: Seg a Sex: 08:00 - 18:00" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">E-mail Comercial</label>
+                <Input type="email" value={footerSettings.email} onChange={(e) => setFooterSettings({ ...footerSettings, email: e.target.value })} maxLength={160} required className="bg-slate-50 border-slate-200" placeholder="contato@sualoja.com.br" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">Telefone / WhatsApp</label>
+                <Input value={footerSettings.phone} onChange={(e) => setFooterSettings({ ...footerSettings, phone: e.target.value })} maxLength={60} required className="bg-slate-50 border-slate-200" placeholder="(11) 99999-9999" />
+              </div>
+              <div className="pt-2 flex justify-end">
+                <Button type="submit" disabled={savingAction} className="gap-2 font-semibold">
+                  {savingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  Salvar informações do rodapé
+                </Button>
+              </div>
+            </form>
+          )}
 
           {/* SECTION 1: OVERVIEW */}
           {activeSection === "overview" && (initialLoaded || !dataLoading) && (
