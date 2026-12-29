@@ -357,6 +357,19 @@ function AdminPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  // The admin dashboard uses route paths for its sections, not URL fragments.
+  // Remove stale fragments (for example, /admin#orcamento) so the page always
+  // opens at the dashboard root without jumping to an obsolete anchor.
+  useEffect(() => {
+    if (location.pathname === "/admin" && window.location.hash) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${window.location.search}`,
+      );
+    }
+  }, [location.pathname, location.search]);
+
   const currentPathSegment = useMemo(() => {
     const parts = location.pathname.split("/").filter(Boolean);
     if (parts.length >= 2 && parts[0] === "admin") {
