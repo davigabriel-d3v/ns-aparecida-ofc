@@ -2,29 +2,25 @@ import { useState, useEffect } from "react";
 import { Star, Quote, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
-  getStoredTestimonials,
   saveStoredTestimonials,
-  DEFAULT_TESTIMONIALS,
   type Testimonial,
 } from "@/lib/store";
 import { fetchTestimonials, dbTestimonialToStoreTestimonial } from "@/lib/db";
 
 export function Depoimentos() {
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(getStoredTestimonials());
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
 
   useEffect(() => {
     fetchTestimonials()
       .then((dbList) => {
-        if (dbList && dbList.length > 0) {
-          const mapped = dbList.map(dbTestimonialToStoreTestimonial);
-          setTestimonials(mapped);
-          saveStoredTestimonials(mapped);
-        }
+        const mapped = dbList.map(dbTestimonialToStoreTestimonial);
+        setTestimonials(mapped);
+        saveStoredTestimonials(mapped);
       })
       .catch(() => {});
   }, []);
 
-  const listToRender = testimonials.length > 0 ? testimonials : DEFAULT_TESTIMONIALS;
+  const listToRender = testimonials;
 
   return (
     <section id="depoimentos" className="py-14 sm:py-20 bg-muted/30">
