@@ -218,6 +218,21 @@ service cloud.firestore {
       allow delete: if isValidId(categoryId) && isAdmin();
     }
 
+
+    // Public footer content; only administrators may modify it.
+    match /settings/footer {
+      allow get: if isSignedIn() || !isSignedIn();
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasAll(['address', 'hours', 'email', 'phone', 'updatedAt']) &&
+        incoming().keys().hasOnly(['address', 'hours', 'email', 'phone', 'updatedAt']) &&
+        incoming().address is string && incoming().address.size() <= 250 &&
+        incoming().hours is string && incoming().hours.size() <= 180 &&
+        incoming().email is string && incoming().email.size() <= 160 &&
+        incoming().phone is string && incoming().phone.size() <= 60 &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Settings: Lia Assistant
     match /settings/lia {
       allow get: if isSignedIn() || !isSignedIn();
