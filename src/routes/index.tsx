@@ -328,7 +328,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                     Fazer Orçamento Rápido
                   </Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="border-slate-600 text-white hover:bg-white/10 rounded-full gap-2 px-8">
+                <Button asChild size="lg" variant="outline" className="bg-white !text-slate-900 border-white hover:bg-slate-100 hover:!text-slate-900 rounded-full gap-2 px-8 font-bold shadow-md">
                   <Link to="/departamentos">
                     Ver Departamentos
                     <ArrowRight className="h-4 w-4" />
