@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useLocation, useNavigate, Outlet } from "@tanstack/react-router";
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   ShieldCheck,
   LogOut,
@@ -442,7 +442,7 @@ function WhatsAppAutomationFlow() {
             const Icon = step.icon;
             const tones: Record<string, string> = { emerald: "bg-emerald-100 text-emerald-700", blue: "bg-blue-100 text-blue-700", violet: "bg-violet-100 text-violet-700" };
             return (
-              <React.Fragment key={step.number}>
+              <Fragment key={step.number}>
                 <div className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-start gap-3">
                     <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[step.tone]}`}><Icon className="h-5 w-5" /></div>
@@ -454,7 +454,7 @@ function WhatsAppAutomationFlow() {
                   </div>
                 </div>
                 {index < steps.length - 1 && <div className="wa-flow-connector" aria-hidden="true" />}
-              </React.Fragment>
+              </Fragment>
             );
           })}
           <div className="wa-flow-connector" aria-hidden="true" />
