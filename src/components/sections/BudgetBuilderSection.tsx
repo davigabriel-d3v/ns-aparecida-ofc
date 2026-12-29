@@ -7,8 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   createQuoteRequest,
-  defaultProductsAsDb,
-  fetchProducts,
+  subscribeProducts,
   formatNumberToBRL,
   type DbProduct,
 } from "@/lib/db";
@@ -21,7 +20,9 @@ import {
 import logoImg from "/uploads/download.png";
 
 export function BudgetBuilderSection() {
-  const [catalogItems, setCatalogItems] = useState<DbProduct[]>(defaultProductsAsDb());
+  const [catalogItems, setCatalogItems] = useState<DbProduct[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
   const [items, setItems] = useState<CartBudgetItem[]>([]);
   const [customItemName, setCustomItemName] = useState("");
   const [customItemPrice, setCustomItemPrice] = useState("");
@@ -36,55 +37,28 @@ export function BudgetBuilderSection() {
   useEffect(() => {
     setFormattedDate(new Date().toLocaleDateString("pt-BR"));
     const stored = getBudgetCart();
-    if (stored.length > 0) {
-      setItems(stored);
-    } else {
-      const defaults = defaultProductsAsDb();
-      const first = defaults[0];
-      const third = defaults[2];
-      const initial: CartBudgetItem[] = [
-        ...(first
-          ? [
-              {
-                id: first.id,
-                name: first.name,
-                category: first.category,
-                priceNum: first.priceNum,
-                priceStr: first.price,
-                quantity: 10,
-              },
-            ]
-          : []),
-        ...(third
-          ? [
-              {
-                id: third.id,
-                name: third.name,
-                category: third.category,
-                priceNum: third.priceNum,
-                priceStr: third.price,
-                quantity: 2,
-              },
-            ]
-          : []),
-      ];
-      setItems(initial);
-      saveBudgetCart(initial);
-    }
+    setItems(stored);
 
     const syncCart = () => {
       setItems(getBudgetCart());
     };
     window.addEventListener(CART_UPDATED_EVENT, syncCart);
 
-    void fetchProducts()
-      .then((prods) => {
-        if (prods.length > 0) setCatalogItems(prods);
-      })
-      .catch(() => {});
+    const unsubscribeProducts = subscribeProducts(
+      (products) => {
+        setCatalogItems(products);
+        setCatalogLoading(false);
+        setCatalogError("");
+      },
+      () => {
+        setCatalogLoading(false);
+        setCatalogError("Não foi possível carregar os produtos. Verifique as permissões de leitura do catálogo no Firebase.");
+      },
+    );
 
     return () => {
       window.removeEventListener(CART_UPDATED_EVENT, syncCart);
+      unsubscribeProducts();
     };
   }, []);
 
@@ -219,7 +193,13 @@ export function BudgetBuilderSection() {
                 </h3>
                 <p className="text-xs text-muted-foreground">Clique para adicionar rapidamente ao orçamento:</p>
                 <div className="grid grid-cols-1 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
-                  {catalogItems.map((item) => (
+                  {catalogLoading ? (
+                    <p className="text-xs text-muted-foreground py-4 text-center">Carregando produtos cadastrados...</p>
+                  ) : catalogError ? (
+                    <p className="text-xs text-destructive py-4 text-center">{catalogError}</p>
+                  ) : catalogItems.length === 0 ? (
+                    <p className="text-xs text-muted-foreground py-4 text-center">Nenhum produto cadastrado no admin ainda.</p>
+                  ) : catalogItems.map((item) => (
                     <div
                       key={item.id}
                       className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted/30 hover:bg-primary/5 transition-colors cursor-pointer"
