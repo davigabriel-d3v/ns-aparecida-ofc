@@ -1,0 +1,993 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  orderBy,
+  limit,
+  serverTimestamp,
+  type Timestamp,
+} from "firebase/firestore";
+import { db, handleFirestoreError, OperationType } from "@/lib/firebase";
+import {
+  DEFAULT_BIO,
+  DEFAULT_CONTACT_CARD,
+  DEFAULT_LIA,
+  DEFAULT_PRODUCTS,
+  DEFAULT_TESTIMONIALS,
+  type BioButtonStyle,
+  type BioConfig,
+  type BioDividerSpacing,
+  type BioDividerStyle,
+  type BioLinkItem,
+  type LiaConfig,
+  type Product,
+  type Testimonial,
+} from "@/lib/store";
+import {
+  extractSafeGoogleMapsEmbedUrl,
+  sanitizeCardImageSrc,
+  sanitizeIconImageSrc,
+} from "@/lib/bio-media";
+
+export type ProductCategory =
+  | "construcao"
+  | "ferramentas"
+  | "eletrica"
+  | "hidraulica"
+  | "tintas"
+  | "utilidades";
+
+export interface DbProduct {
+  id: string;
+  name: string;
+  category: ProductCategory;
+  price: string;
+  priceNum: number;
+  oldPrice: string;
+  badge: string;
+  image: string;
+  desc: string;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
+}
+
+export interface QuoteItemPayload {
+  id: string;
+  name: string;
+  category: string;
+  priceNum: number;
+  priceStr: string;
+  quantity: number;
+}
+
+export type QuoteStatus = "pending" | "contacted" | "completed" | "cancelled";
+export type MessageStatus = "unread" | "read" | "replied";
+
+export interface QuoteRecord {
+  id: string;
+  clientName: string;
+  clientPhone: string;
+  clientAddress: string;
+  itemsText: string;
+  items: QuoteItemPayload[];
+  totalEstimate: number;
+  source: "quick_form" | "budget_builder";
+  status: QuoteStatus;
+  createdAtMs: number;
+}
+
+export interface MessageRecord {
+  id: string;
+  name: string;
+  contact: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: MessageStatus;
+  createdAtMs: number;
+}
+
+export interface SubscriberRecord {
+  id: string;
+  email: string;
+  createdAtMs: number;
+}
+
+const VALID_CATEGORIES: ProductCategory[] = [
+  "construcao",
+  "ferramentas",
+  "eletrica",
+  "hidraulica",
+  "tintas",
+  "utilidades",
+];
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function clampStr(val: unknown, maxLen: number, fallback = ""): string {
+  const s = typeof val === "string" ? val.trim() : fallback;
+  return s.slice(0, maxLen);
+}
+
+export function parsePriceToNumber(priceStr: string): number {
+  const cleaned = priceStr
+    .replace(/R\$/gi, "")
+    .replace(/\s+/g, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
+  const parsed = Number.parseFloat(cleaned);
+  if (!Number.isFinite(parsed) || parsed < 0) return 0;
+  return Math.min(1000000, Math.round(parsed * 100) / 100);
+}
+
+export function formatNumberToBRL(value: number): string {
+  return `R$ ${value.toFixed(2).replace(".", ",")}`;
+}
+
+function makeDocId(prefix: string): string {
+  const raw =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}_${raw}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+}
+
+function timestampToMs(ts: unknown): number {
+  if (ts && typeof ts === "object" && "toMillis" in ts && typeof (ts as Timestamp).toMillis === "function") {
+    return (ts as Timestamp).toMillis();
+  }
+  return Date.now();
+}
+
+function normalizeCategory(cat: unknown): ProductCategory {
+  if (typeof cat === "string" && VALID_CATEGORIES.includes(cat as ProductCategory)) {
+    return cat as ProductCategory;
+  }
+  return "construcao";
+}
+
+export function defaultProductsAsDb(): DbProduct[] {
+  return DEFAULT_PRODUCTS.map((p) => ({
+    id: `default_${p.id}`,
+    name: p.name,
+    category: normalizeCategory(p.category),
+    price: p.price,
+    priceNum: parsePriceToNumber(p.price),
+    oldPrice: p.oldPrice,
+    badge: p.badge,
+    image: p.image,
+    desc: p.desc,
+  }));
+}
+
+export async function fetchProducts(): Promise<DbProduct[]> {
+  const path = "products";
+  try {
+    const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const price = clampStr(data["price"], 40, "R$ 0,00");
+      return {
+        id: d.id,
+        name: clampStr(data["name"], 150, "Produto"),
+        category: normalizeCategory(data["category"]),
+        price,
+        priceNum: typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
+        oldPrice: clampStr(data["oldPrice"], 40, ""),
+        badge: clampStr(data["badge"], 40, ""),
+        image: clampStr(data["image"], 500, "/uploads/download.png"),
+        desc: clampStr(data["desc"], 1000, ""),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function createProductInDb(input: {
+  name: string;
+  category: string;
+  price: string;
+  oldPrice: string;
+  badge: string;
+  image?: string;
+  desc: string;
+}): Promise<string> {
+  const id = makeDocId("prod");
+  const path = `products/${id}`;
+  const priceStr = clampStr(input.price, 40, "R$ 0,00") || "R$ 0,00";
+  const payload = {
+    name: clampStr(input.name, 150, "Produto") || "Produto",
+    category: normalizeCategory(input.category),
+    price: priceStr,
+    priceNum: parsePriceToNumber(priceStr),
+    oldPrice: clampStr(input.oldPrice, 40, ""),
+    badge: clampStr(input.badge, 40, "Novo"),
+    image: clampStr(input.image, 500, "/uploads/download.png") || "/uploads/download.png",
+    desc: clampStr(input.desc, 1000, ""),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, "products", id), payload);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateProductInDb(
+  id: string,
+  input: {
+    name: string;
+    category: string;
+    price: string;
+    oldPrice: string;
+    badge: string;
+    image?: string;
+    desc: string;
+  },
+): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `products/${safeId}`;
+  const priceStr = clampStr(input.price, 40, "R$ 0,00") || "R$ 0,00";
+  const payload = {
+    name: clampStr(input.name, 150, "Produto") || "Produto",
+    category: normalizeCategory(input.category),
+    price: priceStr,
+    priceNum: parsePriceToNumber(priceStr),
+    oldPrice: clampStr(input.oldPrice, 40, ""),
+    badge: clampStr(input.badge, 40, "Oferta"),
+    image: clampStr(input.image, 500, "/uploads/download.png") || "/uploads/download.png",
+    desc: clampStr(input.desc, 1000, ""),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await updateDoc(doc(db, "products", safeId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteProductInDb(id: string): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `products/${safeId}`;
+  try {
+    await deleteDoc(doc(db, "products", safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedDefaultProductsInDb(): Promise<void> {
+  for (const prod of DEFAULT_PRODUCTS) {
+    const id = `seed_${prod.id}`;
+    const path = `products/${id}`;
+    try {
+      const existingSnap = await getDoc(doc(db, "products", id));
+      if (!existingSnap.exists()) {
+        await setDoc(doc(db, "products", id), {
+          name: clampStr(prod.name, 150),
+          category: normalizeCategory(prod.category),
+          price: clampStr(prod.price, 40),
+          priceNum: parsePriceToNumber(prod.price),
+          oldPrice: clampStr(prod.oldPrice, 40),
+          badge: clampStr(prod.badge, 40),
+          image: clampStr(prod.image, 500),
+          desc: clampStr(prod.desc, 1000),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  }
+}
+
+export async function fetchLiaSettings(): Promise<LiaConfig> {
+  const path = "settings/lia";
+  try {
+    const snap = await getDoc(doc(db, "settings", "lia"));
+    if (!snap.exists()) return DEFAULT_LIA;
+    const data = snap.data();
+    const rawQuickPrompts = data["quickPrompts"];
+    const rawCustomQA = data["customQA"];
+    return {
+      name: clampStr(data["name"], 60, DEFAULT_LIA.name) || DEFAULT_LIA.name,
+      greeting: clampStr(data["greeting"], 600, DEFAULT_LIA.greeting) || DEFAULT_LIA.greeting,
+      subtitle: clampStr(data["subtitle"], 120, DEFAULT_LIA.subtitle) || DEFAULT_LIA.subtitle,
+      quickPrompts: Array.isArray(rawQuickPrompts)
+        ? rawQuickPrompts.filter((p): p is string => typeof p === "string").slice(0, 12)
+        : DEFAULT_LIA.quickPrompts,
+      customQA: Array.isArray(rawCustomQA)
+        ? rawCustomQA
+            .filter(
+              (qa): qa is { keyword: string; response: string } =>
+                qa != null && typeof qa.keyword === "string" && typeof qa.response === "string",
+            )
+            .slice(0, 50)
+        : DEFAULT_LIA.customQA,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveLiaSettingsInDb(config: LiaConfig): Promise<void> {
+  const path = "settings/lia";
+  const payload = {
+    name: clampStr(config.name, 60, "Lia") || "Lia",
+    greeting: clampStr(config.greeting, 600, DEFAULT_LIA.greeting) || DEFAULT_LIA.greeting,
+    subtitle: clampStr(config.subtitle, 120, DEFAULT_LIA.subtitle) || DEFAULT_LIA.subtitle,
+    quickPrompts: config.quickPrompts
+      .map((p) => clampStr(p, 120))
+      .filter((p) => p.length > 0)
+      .slice(0, 12),
+    customQA: config.customQA
+      .map((qa) => ({
+        keyword: clampStr(qa.keyword, 100),
+        response: clampStr(qa.response, 1000),
+      }))
+      .filter((qa) => qa.keyword.length > 0 || qa.response.length > 0)
+      .slice(0, 50),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, "settings", "lia"), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+const VALID_BIO_BUTTON_STYLES: readonly BioButtonStyle[] = [
+  "card",
+  "pill",
+  "outline",
+  "soft",
+  "hard",
+  "feature",
+];
+
+function normalizeBioButtonStyle(val: unknown): BioButtonStyle {
+  if (typeof val === "string" && VALID_BIO_BUTTON_STYLES.includes(val as BioButtonStyle)) {
+    return val as BioButtonStyle;
+  }
+  return "card";
+}
+
+function normalizeOptionalBioButtonStyle(val: unknown): BioButtonStyle | undefined {
+  if (typeof val === "string" && VALID_BIO_BUTTON_STYLES.includes(val as BioButtonStyle)) {
+    return val as BioButtonStyle;
+  }
+  return undefined;
+}
+
+function normalizeDividerStyle(val: unknown): BioDividerStyle {
+  if (val === "solid" || val === "dashed" || val === "space") return val;
+  return "solid";
+}
+
+function normalizeDividerSpacing(val: unknown): BioDividerSpacing {
+  if (val === "sm" || val === "md" || val === "lg") return val;
+  return "md";
+}
+
+export async function fetchBioSettings(): Promise<BioConfig> {
+  const path = "settings/bio";
+  try {
+    const snap = await getDoc(doc(db, "settings", "bio"));
+    if (!snap.exists()) return DEFAULT_BIO;
+    const data = snap.data();
+    const rawLinks = data["links"];
+    return {
+      title: clampStr(data["title"], 100, DEFAULT_BIO.title) || DEFAULT_BIO.title,
+      subtitle: clampStr(data["subtitle"], 300, DEFAULT_BIO.subtitle) || DEFAULT_BIO.subtitle,
+      avatar: clampStr(data["avatar"], 500, DEFAULT_BIO.avatar) || DEFAULT_BIO.avatar,
+      buttonStyle: normalizeBioButtonStyle(data["buttonStyle"]),
+      links: Array.isArray(rawLinks)
+        ? rawLinks
+            .filter(
+              (lnk): lnk is Record<string, unknown> =>
+                lnk != null &&
+                typeof lnk === "object" &&
+                typeof (lnk as Record<string, unknown>)["id"] === "string" &&
+                typeof (lnk as Record<string, unknown>)["label"] === "string" &&
+                typeof (lnk as Record<string, unknown>)["url"] === "string" &&
+                typeof (lnk as Record<string, unknown>)["icon"] === "string",
+            )
+            .slice(0, 30)
+            .map((lnk): BioLinkItem => {
+              const isDivider = lnk["type"] === "divider";
+              if (isDivider) {
+                return {
+                  id: clampStr(lnk["id"], 64),
+                  type: "divider",
+                  label: clampStr(lnk["label"], 120, ""),
+                  url: "#divider",
+                  icon: "Minus",
+                  highlight: false,
+                  dividerStyle: normalizeDividerStyle(lnk["dividerStyle"]),
+                  dividerSpacing: normalizeDividerSpacing(lnk["dividerSpacing"]),
+                };
+              }
+              const linkStyle = normalizeOptionalBioButtonStyle(lnk["style"]);
+              const linkDesc = clampStr(lnk["description"], 200, "");
+              const safeIconImage = sanitizeIconImageSrc(lnk["iconImage"]);
+              const safeMapUrl = extractSafeGoogleMapsEmbedUrl(lnk["cardMapUrl"]);
+              const safeImage = safeMapUrl ? null : sanitizeCardImageSrc(lnk["cardImage"]);
+              return {
+                id: clampStr(lnk["id"], 64),
+                label: clampStr(lnk["label"], 120),
+                url: clampStr(lnk["url"], 500),
+                icon: clampStr(lnk["icon"], 40),
+                highlight: Boolean(lnk["highlight"]),
+                ...(linkStyle ? { style: linkStyle } : {}),
+                ...(linkDesc ? { description: linkDesc } : {}),
+                ...(safeIconImage ? { iconImage: safeIconImage } : {}),
+                ...(safeMapUrl
+                  ? { cardMapUrl: safeMapUrl }
+                  : safeImage
+                    ? { cardImage: safeImage }
+                    : {}),
+              };
+            })
+        : DEFAULT_BIO.links,
+      contactCard: (() => {
+        const rawCC = data["contactCard"];
+        if (rawCC != null && typeof rawCC === "object") {
+          const cc = rawCC as Record<string, unknown>;
+          return {
+            title: clampStr(cc["title"], 100, DEFAULT_CONTACT_CARD.title) || DEFAULT_CONTACT_CARD.title,
+            phoneLine: clampStr(cc["phoneLine"], 100, DEFAULT_CONTACT_CARD.phoneLine) || DEFAULT_CONTACT_CARD.phoneLine,
+            hoursLine: clampStr(cc["hoursLine"], 150, DEFAULT_CONTACT_CARD.hoursLine) || DEFAULT_CONTACT_CARD.hoursLine,
+            enabled: typeof cc["enabled"] === "boolean" ? cc["enabled"] : DEFAULT_CONTACT_CARD.enabled,
+          };
+        }
+        return DEFAULT_CONTACT_CARD;
+      })(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveBioSettingsInDb(config: BioConfig): Promise<void> {
+  const path = "settings/bio";
+  const payload = {
+    title: clampStr(config.title, 100, DEFAULT_BIO.title) || DEFAULT_BIO.title,
+    subtitle: clampStr(config.subtitle, 300, DEFAULT_BIO.subtitle) || DEFAULT_BIO.subtitle,
+    avatar: clampStr(config.avatar, 500, DEFAULT_BIO.avatar) || DEFAULT_BIO.avatar,
+    buttonStyle: normalizeBioButtonStyle(config.buttonStyle),
+    links: config.links.slice(0, 30).map((lnk, idx) => {
+      if (lnk.type === "divider") {
+        return {
+          id: clampStr(lnk.id || String(idx + 1), 64) || String(idx + 1),
+          type: "divider" as const,
+          label: clampStr(lnk.label, 120, ""),
+          url: "#divider",
+          icon: "Minus",
+          highlight: false,
+          dividerStyle: normalizeDividerStyle(lnk.dividerStyle),
+          dividerSpacing: normalizeDividerSpacing(lnk.dividerSpacing),
+        };
+      }
+      const linkStyle = normalizeOptionalBioButtonStyle(lnk.style);
+      const linkDesc = clampStr(lnk.description, 200, "");
+      const safeIconImage = sanitizeIconImageSrc(lnk.iconImage);
+      const safeMapUrl = extractSafeGoogleMapsEmbedUrl(lnk.cardMapUrl);
+      const safeImage = safeMapUrl ? null : sanitizeCardImageSrc(lnk.cardImage);
+      return {
+        id: clampStr(lnk.id || String(idx + 1), 64) || String(idx + 1),
+        label: clampStr(lnk.label, 120, "Link") || "Link",
+        url: clampStr(lnk.url, 500, "/") || "/",
+        icon: clampStr(lnk.icon, 40, "ExternalLink") || "ExternalLink",
+        highlight: Boolean(lnk.highlight),
+        ...(linkStyle ? { style: linkStyle } : {}),
+        ...(linkDesc ? { description: linkDesc } : {}),
+        ...(safeIconImage ? { iconImage: safeIconImage } : {}),
+        ...(safeMapUrl
+          ? { cardMapUrl: safeMapUrl }
+          : safeImage
+            ? { cardImage: safeImage }
+            : {}),
+      };
+    }),
+    contactCard: {
+      title: clampStr(config.contactCard?.title, 100, DEFAULT_CONTACT_CARD.title) || DEFAULT_CONTACT_CARD.title,
+      phoneLine: clampStr(config.contactCard?.phoneLine, 100, DEFAULT_CONTACT_CARD.phoneLine) || DEFAULT_CONTACT_CARD.phoneLine,
+      hoursLine: clampStr(config.contactCard?.hoursLine, 150, DEFAULT_CONTACT_CARD.hoursLine) || DEFAULT_CONTACT_CARD.hoursLine,
+      enabled: config.contactCard?.enabled !== false,
+    },
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, "settings", "bio"), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function createQuoteRequest(input: {
+  clientName: string;
+  clientPhone: string;
+  clientAddress?: string;
+  itemsText: string;
+  items?: QuoteItemPayload[];
+  totalEstimate?: number;
+  source: "quick_form" | "budget_builder";
+}): Promise<string> {
+  const id = makeDocId("quote");
+  const path = `quotes/${id}`;
+  const cleanItems = (input.items ?? []).slice(0, 100).map((item) => ({
+    id: clampStr(String(item.id), 128, "item") || "item",
+    name: clampStr(item.name, 150, "Item") || "Item",
+    category: clampStr(item.category, 60, "Geral") || "Geral",
+    priceNum: Number.isFinite(item.priceNum) && item.priceNum >= 0 ? item.priceNum : 0,
+    priceStr: clampStr(item.priceStr, 40, "Sob Consulta") || "Sob Consulta",
+    quantity: Math.max(1, Math.min(100000, Math.floor(item.quantity || 1))),
+  }));
+  const total =
+    typeof input.totalEstimate === "number" && Number.isFinite(input.totalEstimate) && input.totalEstimate >= 0
+      ? Math.round(input.totalEstimate * 100) / 100
+      : 0;
+
+  const payload = {
+    clientName: clampStr(input.clientName, 120, "Cliente") || "Cliente",
+    clientPhone: clampStr(input.clientPhone, 40, "Não informado") || "Não informado",
+    clientAddress: clampStr(input.clientAddress, 250, ""),
+    itemsText: clampStr(input.itemsText, 4000, "Solicitação de orçamento") || "Solicitação de orçamento",
+    items: cleanItems,
+    totalEstimate: total,
+    source: input.source,
+    status: "pending" as const,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, "quotes", id), payload);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchQuotes(): Promise<QuoteRecord[]> {
+  const path = "quotes";
+  try {
+    const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const rawItems = data["items"];
+      const rawTotal = data["totalEstimate"];
+      return {
+        id: d.id,
+        clientName: clampStr(data["clientName"], 120, "Cliente"),
+        clientPhone: clampStr(data["clientPhone"], 40, ""),
+        clientAddress: clampStr(data["clientAddress"], 250, ""),
+        itemsText: clampStr(data["itemsText"], 4000, ""),
+        items: Array.isArray(rawItems) ? (rawItems as QuoteItemPayload[]) : [],
+        totalEstimate: typeof rawTotal === "number" ? rawTotal : 0,
+        source: data["source"] === "budget_builder" ? "budget_builder" : "quick_form",
+        status: (data["status"] as QuoteStatus) || "pending",
+        createdAtMs: timestampToMs(data["createdAt"]),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function updateQuoteStatus(id: string, status: QuoteStatus): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `quotes/${safeId}`;
+  try {
+    await updateDoc(doc(db, "quotes", safeId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteQuoteInDb(id: string): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `quotes/${safeId}`;
+  try {
+    await deleteDoc(doc(db, "quotes", safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function createContactMessage(input: {
+  name: string;
+  contact: string;
+  email?: string;
+  subject?: string;
+  message: string;
+}): Promise<string> {
+  const id = makeDocId("msg");
+  const path = `messages/${id}`;
+  const payload = {
+    name: clampStr(input.name, 120, "Visitante") || "Visitante",
+    contact: clampStr(input.contact, 120, "Não informado") || "Não informado",
+    email: clampStr(input.email, 160, ""),
+    subject: clampStr(input.subject, 100, "Contato Geral") || "Contato Geral",
+    message: clampStr(input.message, 3000, "") || "Mensagem",
+    status: "unread" as const,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, "messages", id), payload);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchContactMessages(): Promise<MessageRecord[]> {
+  const path = "messages";
+  try {
+    const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        name: clampStr(data["name"], 120, "Visitante"),
+        contact: clampStr(data["contact"], 120, ""),
+        email: clampStr(data["email"], 160, ""),
+        subject: clampStr(data["subject"], 100, "Contato"),
+        message: clampStr(data["message"], 3000, ""),
+        status: (data["status"] as MessageStatus) || "unread",
+        createdAtMs: timestampToMs(data["createdAt"]),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function updateContactMessageStatus(id: string, status: MessageStatus): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `messages/${safeId}`;
+  try {
+    await updateDoc(doc(db, "messages", safeId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteContactMessageInDb(id: string): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `messages/${safeId}`;
+  try {
+    await deleteDoc(doc(db, "messages", safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function subscribeNewsletter(emailInput: string): Promise<string> {
+  const email = clampStr(emailInput.toLowerCase(), 160);
+  if (!EMAIL_REGEX.test(email)) {
+    throw new Error("Por favor, informe um e-mail válido.");
+  }
+  const id = makeDocId("sub");
+  const path = `newsletter/${id}`;
+  try {
+    await setDoc(doc(db, "newsletter", id), {
+      email,
+      createdAt: serverTimestamp(),
+    });
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchSubscribers(): Promise<SubscriberRecord[]> {
+  const path = "newsletter";
+  try {
+    const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(100));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        email: clampStr(data["email"], 160, ""),
+        createdAtMs: timestampToMs(data["createdAt"]),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function deleteSubscriberInDb(id: string): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `newsletter/${safeId}`;
+  try {
+    await deleteDoc(doc(db, "newsletter", safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export const PRIMARY_ADMIN_EMAIL = "davigabriel.d3v@gmail.com";
+
+export async function checkIsUserAdmin(
+  uid: string,
+  email: string | null | undefined,
+  emailVerified: boolean,
+  providerEmails: (string | null | undefined)[] = [],
+): Promise<boolean> {
+  if (!emailVerified) return false;
+  const candidateEmails = [email, ...providerEmails]
+    .filter((e): e is string => typeof e === "string" && e.trim().length > 0)
+    .map((e) => e.trim().toLowerCase());
+  if (candidateEmails.includes(PRIMARY_ADMIN_EMAIL)) return true;
+
+  const safeUid = uid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  if (!safeUid) return false;
+  try {
+    const snap = await getDoc(doc(db, "admins", safeUid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function ensurePrimaryAdminRecord(
+  uid: string,
+  email: string | null | undefined,
+  displayName: string | null | undefined,
+): Promise<void> {
+  const normalized = (email ?? "").trim().toLowerCase();
+  if (normalized !== PRIMARY_ADMIN_EMAIL) return;
+  const safeUid = uid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  if (!safeUid) return;
+  const path = `admins/${safeUid}`;
+  try {
+    const ref = doc(db, "admins", safeUid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        email: clampStr(normalized, 160),
+        name: clampStr(displayName || "Administrador Principal", 120) || "Administrador Principal",
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export interface AdminRecord {
+  uid: string;
+  email: string;
+  name: string;
+  createdAtMs: number;
+}
+
+export async function fetchAdmins(): Promise<AdminRecord[]> {
+  const path = "admins";
+  try {
+    const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        uid: d.id,
+        email: clampStr(data["email"], 160, ""),
+        name: clampStr(data["name"], 120, "Administrador"),
+        createdAtMs: timestampToMs(data["createdAt"]),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function addAdminInDb(input: {
+  uid: string;
+  email: string;
+  name: string;
+}): Promise<void> {
+  const safeUid = input.uid.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const email = clampStr(input.email.trim().toLowerCase(), 160);
+  const name = clampStr(input.name.trim(), 120);
+  if (!safeUid || safeUid.length < 4) {
+    throw new Error("Informe um UID válido do Firebase Auth.");
+  }
+  if (!EMAIL_REGEX.test(email)) {
+    throw new Error("Informe um e-mail válido.");
+  }
+  if (!name) {
+    throw new Error("Informe o nome do administrador.");
+  }
+  const path = `admins/${safeUid}`;
+  try {
+    await setDoc(doc(db, "admins", safeUid), {
+      email,
+      name,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteAdminInDb(uid: string): Promise<void> {
+  const safeUid = uid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `admins/${safeUid}`;
+  try {
+    await deleteDoc(doc(db, "admins", safeUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export function dbProductToStoreProduct(p: DbProduct, idx = 0): Product {
+  return {
+    id: idx + 1,
+    name: p.name,
+    category: p.category,
+    price: p.price,
+    oldPrice: p.oldPrice,
+    badge: p.badge,
+    image: p.image,
+    desc: p.desc,
+  };
+}
+
+export interface DbTestimonial {
+  id: string;
+  name: string;
+  role: string;
+  initial: string;
+  content: string;
+  rating: number;
+}
+
+export async function fetchTestimonials(): Promise<DbTestimonial[]> {
+  const path = "testimonials";
+  try {
+    const q = query(collection(db, path), orderBy("createdAt", "desc"), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const rating = typeof data["rating"] === "number" ? Math.max(1, Math.min(5, Math.round(data["rating"]))) : 5;
+      const name = clampStr(data["name"], 120, "Cliente");
+      return {
+        id: d.id,
+        name,
+        role: clampStr(data["role"], 120, "Cliente"),
+        initial: clampStr(data["initial"], 10, name.charAt(0).toUpperCase() || "C"),
+        content: clampStr(data["content"], 1000, ""),
+        rating,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function createTestimonialInDb(input: {
+  name: string;
+  role: string;
+  initial?: string;
+  content: string;
+  rating: number;
+}): Promise<string> {
+  const id = makeDocId("testi");
+  const path = `testimonials/${id}`;
+  const name = clampStr(input.name, 120, "Cliente") || "Cliente";
+  const initial = clampStr(input.initial, 10, name.charAt(0).toUpperCase() || "C") || name.charAt(0).toUpperCase() || "C";
+  const rating = Math.max(1, Math.min(5, Math.round(input.rating || 5)));
+  const payload = {
+    name,
+    role: clampStr(input.role, 120, "Cliente") || "Cliente",
+    initial,
+    content: clampStr(input.content, 1000, "") || "Avaliação",
+    rating,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, "testimonials", id), payload);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateTestimonialInDb(
+  id: string,
+  input: {
+    name: string;
+    role: string;
+    initial?: string;
+    content: string;
+    rating: number;
+  },
+): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `testimonials/${safeId}`;
+  const name = clampStr(input.name, 120, "Cliente") || "Cliente";
+  const initial = clampStr(input.initial, 10, name.charAt(0).toUpperCase() || "C") || name.charAt(0).toUpperCase() || "C";
+  const rating = Math.max(1, Math.min(5, Math.round(input.rating || 5)));
+  const payload = {
+    name,
+    role: clampStr(input.role, 120, "Cliente") || "Cliente",
+    initial,
+    content: clampStr(input.content, 1000, "") || "Avaliação",
+    rating,
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await updateDoc(doc(db, "testimonials", safeId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteTestimonialInDb(id: string): Promise<void> {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const path = `testimonials/${safeId}`;
+  try {
+    await deleteDoc(doc(db, "testimonials", safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedDefaultTestimonialsInDb(): Promise<void> {
+  for (const t of DEFAULT_TESTIMONIALS) {
+    const id = `seed_${t.id}`;
+    const path = `testimonials/${id}`;
+    try {
+      const existingSnap = await getDoc(doc(db, "testimonials", id));
+      if (!existingSnap.exists()) {
+        await setDoc(doc(db, "testimonials", id), {
+          name: clampStr(t.name, 120),
+          role: clampStr(t.role, 120),
+          initial: clampStr(t.initial, 10),
+          content: clampStr(t.content, 1000),
+          rating: t.rating,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  }
+}
+
+export function dbTestimonialToStoreTestimonial(t: DbTestimonial): Testimonial {
+  return {
+    id: t.id,
+    name: t.name,
+    role: t.role,
+    initial: t.initial,
+    content: t.content,
+    rating: t.rating,
+  };
+}
+

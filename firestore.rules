@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        ('email' in request.auth.token && request.auth.token.email.lower() == 'davigabriel.d3v@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Helpers
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'category', 'price', 'priceNum', 'oldPrice', 'badge', 'image', 'desc', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'category', 'price', 'priceNum', 'oldPrice', 'badge', 'image', 'desc', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+        data.category is string && data.category in ['construcao', 'ferramentas', 'eletrica', 'hidraulica', 'tintas', 'utilidades'] &&
+        data.price is string && data.price.size() >= 1 && data.price.size() <= 40 &&
+        (data.priceNum is int || data.priceNum is float) && data.priceNum >= 0 && data.priceNum <= 1000000 &&
+        data.oldPrice is string && data.oldPrice.size() <= 40 &&
+        data.badge is string && data.badge.size() <= 40 &&
+        data.image is string && data.image.size() <= 500 &&
+        data.desc is string && data.desc.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLiaSettings(data) {
+      return data.keys().hasAll(['name', 'greeting', 'subtitle', 'quickPrompts', 'customQA', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'greeting', 'subtitle', 'quickPrompts', 'customQA', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.greeting is string && data.greeting.size() >= 1 && data.greeting.size() <= 600 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 120 &&
+        data.quickPrompts is list && data.quickPrompts.size() <= 12 &&
+        (data.quickPrompts.size() == 0 || (data.quickPrompts[0] is string && data.quickPrompts[0].size() <= 120)) &&
+        data.customQA is list && data.customQA.size() <= 50 &&
+        (data.customQA.size() == 0 || (
+          data.customQA[0] is map &&
+          data.customQA[0].keys().hasAll(['keyword', 'response']) &&
+          data.customQA[0].keys().hasOnly(['keyword', 'response']) &&
+          data.customQA[0].keyword is string && data.customQA[0].keyword.size() <= 100 &&
+          data.customQA[0].response is string && data.customQA[0].response.size() <= 1000
+        )) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBioSettings(data) {
+      return data.keys().hasAll(['title', 'subtitle', 'avatar', 'links', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'subtitle', 'avatar', 'buttonStyle', 'links', 'contactCard', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 300 &&
+        data.avatar is string && data.avatar.size() <= 500 &&
+        (!('buttonStyle' in data) || (data.buttonStyle is string && data.buttonStyle.size() <= 20 && data.buttonStyle in ['card', 'pill', 'outline', 'soft', 'hard', 'feature'])) &&
+        data.links is list && data.links.size() <= 30 &&
+        (data.links.size() == 0 || (
+          data.links[0] is map &&
+          data.links[0].keys().hasAll(['id', 'label', 'url', 'icon', 'highlight']) &&
+          data.links[0].keys().hasOnly(['id', 'label', 'url', 'icon', 'highlight', 'type', 'dividerStyle', 'dividerSpacing', 'style', 'description', 'iconImage', 'cardMapUrl', 'cardImage']) &&
+          data.links[0].id is string && data.links[0].id.size() <= 64 &&
+          data.links[0].label is string && data.links[0].label.size() <= 120 &&
+          data.links[0].url is string && data.links[0].url.size() <= 500 &&
+          data.links[0].icon is string && data.links[0].icon.size() <= 40 &&
+          data.links[0].highlight is bool &&
+          (!('type' in data.links[0]) || (data.links[0].type is string && data.links[0].type in ['link', 'divider'])) &&
+          (!('dividerStyle' in data.links[0]) || (data.links[0].dividerStyle is string && data.links[0].dividerStyle in ['solid', 'dashed', 'space'])) &&
+          (!('dividerSpacing' in data.links[0]) || (data.links[0].dividerSpacing is string && data.links[0].dividerSpacing in ['sm', 'md', 'lg'])) &&
+          (!('style' in data.links[0]) || (data.links[0].style is string && data.links[0].style.size() <= 20 && data.links[0].style in ['card', 'pill', 'outline', 'soft', 'hard', 'feature'])) &&
+          (!('description' in data.links[0]) || (data.links[0].description is string && data.links[0].description.size() <= 200)) &&
+          (!('iconImage' in data.links[0]) || (data.links[0].iconImage is string && data.links[0].iconImage.size() <= 80000 && (data.links[0].iconImage == '' || data.links[0].iconImage.matches('^https://.*') || data.links[0].iconImage.matches('^/[^/].*') || data.links[0].iconImage.matches('^data:image/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$')))) &&
+          (!('cardMapUrl' in data.links[0]) || (data.links[0].cardMapUrl is string && data.links[0].cardMapUrl.size() <= 1500 && (data.links[0].cardMapUrl == '' || data.links[0].cardMapUrl.matches('^https://(www\\.|maps\\.)?google\\.com(\\.br)?/maps.*')))) &&
+          (!('cardImage' in data.links[0]) || (data.links[0].cardImage is string && data.links[0].cardImage.size() <= 150000 && (data.links[0].cardImage == '' || data.links[0].cardImage.matches('^https://.*') || data.links[0].cardImage.matches('^/[^/].*') || data.links[0].cardImage.matches('^data:image/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$')))) &&
+          !(('cardMapUrl' in data.links[0] && data.links[0].cardMapUrl.size() > 0) && ('cardImage' in data.links[0] && data.links[0].cardImage.size() > 0))
+        )) &&
+        (!('contactCard' in data) || (
+          data.contactCard is map &&
+          data.contactCard.keys().hasOnly(['title', 'phoneLine', 'hoursLine', 'enabled']) &&
+          (!('title' in data.contactCard) || (data.contactCard.title is string && data.contactCard.title.size() <= 100)) &&
+          (!('phoneLine' in data.contactCard) || (data.contactCard.phoneLine is string && data.contactCard.phoneLine.size() <= 100)) &&
+          (!('hoursLine' in data.contactCard) || (data.contactCard.hoursLine is string && data.contactCard.hoursLine.size() <= 150)) &&
+          (!('enabled' in data.contactCard) || data.contactCard.enabled is bool)
+        )) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuote(data) {
+      return data.keys().hasAll(['clientName', 'clientPhone', 'clientAddress', 'itemsText', 'items', 'totalEstimate', 'source', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['clientName', 'clientPhone', 'clientAddress', 'itemsText', 'items', 'totalEstimate', 'source', 'status', 'createdAt', 'updatedAt']) &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120 &&
+        data.clientPhone is string && data.clientPhone.size() >= 1 && data.clientPhone.size() <= 40 &&
+        data.clientAddress is string && data.clientAddress.size() <= 250 &&
+        data.itemsText is string && data.itemsText.size() >= 1 && data.itemsText.size() <= 4000 &&
+        data.items is list && data.items.size() <= 100 &&
+        (data.items.size() == 0 || (
+          data.items[0] is map &&
+          data.items[0].keys().hasAll(['id', 'name', 'category', 'priceNum', 'priceStr', 'quantity']) &&
+          data.items[0].keys().hasOnly(['id', 'name', 'category', 'priceNum', 'priceStr', 'quantity']) &&
+          data.items[0].id is string && data.items[0].id.size() <= 128 &&
+          data.items[0].name is string && data.items[0].name.size() <= 150 &&
+          data.items[0].category is string && data.items[0].category.size() <= 60 &&
+          (data.items[0].priceNum is int || data.items[0].priceNum is float) && data.items[0].priceNum >= 0 &&
+          data.items[0].priceStr is string && data.items[0].priceStr.size() <= 40 &&
+          data.items[0].quantity is int && data.items[0].quantity >= 1 && data.items[0].quantity <= 100000
+        )) &&
+        (data.totalEstimate is int || data.totalEstimate is float) && data.totalEstimate >= 0 && data.totalEstimate <= 100000000 &&
+        data.source is string && data.source in ['quick_form', 'budget_builder'] &&
+        data.status is string && data.status in ['pending', 'contacted', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['name', 'contact', 'email', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'contact', 'email', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.contact is string && data.contact.size() >= 1 && data.contact.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 3000 &&
+        data.status is string && data.status in ['unread', 'read', 'replied'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'name', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'name', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['name', 'role', 'initial', 'content', 'rating', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'role', 'initial', 'content', 'rating', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.role is string && data.role.size() <= 120 &&
+        data.initial is string && data.initial.size() <= 10 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 &&
+        (data.rating is int || data.rating is float) && data.rating >= 1 && data.rating <= 5 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connection check document
+    match /test/connection {
+      allow get: if isSignedIn() || !isSignedIn();
+    }
+
+    // Products Catalog
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if isSignedIn() || !isSignedIn();
+      allow create: if isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'priceNum', 'oldPrice', 'badge', 'image', 'desc', 'updatedAt']);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Settings: Lia Assistant
+    match /settings/lia {
+      allow get: if isSignedIn() || !isSignedIn();
+      allow create: if isValidLiaSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidLiaSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'greeting', 'subtitle', 'quickPrompts', 'customQA', 'updatedAt']);
+    }
+
+    // Settings: Bio Links Page
+    match /settings/bio {
+      allow get: if isSignedIn() || !isSignedIn();
+      allow create: if isValidBioSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidBioSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'avatar', 'buttonStyle', 'links', 'contactCard', 'updatedAt']);
+    }
+
+    // Customer Quotes (PII isolated to Admins for read/update/delete)
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(quoteId) &&
+        isValidQuote(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId) &&
+        isValidQuote(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    // Contact Messages (PII isolated to Admins for read/update/delete)
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) &&
+        isValidMessage(incoming()) &&
+        incoming().status == 'unread' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(messageId) &&
+        isValidMessage(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // Newsletter Subscribers (PII isolated to Admins for read/delete)
+    match /newsletter/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) &&
+        isValidSubscriber(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    // Customer Testimonials
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId);
+      allow list: if isSignedIn() || !isSignedIn();
+      allow create: if isValidId(testimonialId) &&
+        isValidTestimonial(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(testimonialId) &&
+        isValidTestimonial(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'initial', 'content', 'rating', 'updatedAt']);
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    // Admin Users
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) &&
+        isValidAdmin(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+  }
+}

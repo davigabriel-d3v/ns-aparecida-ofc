@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product sold by NS Aparecida Home Center",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Product display name"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["construcao", "ferramentas", "eletrica", "hidraulica", "tintas", "utilidades"],
+          "maxLength": 40,
+          "description": "Department category slug"
+        },
+        "price": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted currency price string"
+        },
+        "priceNum": {
+          "type": "number",
+          "description": "Numeric unit price for budget calculation"
+        },
+        "oldPrice": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Formatted previous price string"
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Promotional badge label"
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Image path or URL"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Short product description"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "price",
+        "priceNum",
+        "oldPrice",
+        "badge",
+        "image",
+        "desc",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiaSettings": {
+      "title": "LiaSettings",
+      "description": "Configuration for the Lia virtual assistant chat",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Assistant display name"
+        },
+        "greeting": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "description": "Initial greeting message"
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Assistant subtitle"
+        },
+        "quickPrompts": {
+          "type": "array",
+          "description": "Suggested quick prompt chips (max 12)"
+        },
+        "customQA": {
+          "type": "array",
+          "description": "Custom keyword-to-response rules (max 50)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": ["name", "greeting", "subtitle", "quickPrompts", "customQA", "updatedAt"]
+    },
+    "BioSettings": {
+      "title": "BioSettings",
+      "description": "Configuration for the /bio links page",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Bio header title"
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Bio subtitle description"
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Avatar image URL or path"
+        },
+        "buttonStyle": {
+          "type": "string",
+          "enum": ["card", "pill", "outline", "soft", "hard", "feature"],
+          "maxLength": 20,
+          "description": "Default visual style preset for link buttons on /bio"
+        },
+        "links": {
+          "type": "array",
+          "description": "List of bio blocks (max 30): link buttons or line/spacer dividers (type: link|divider, dividerStyle: solid|dashed|space, dividerSpacing: sm|md|lg), optional independent style, card description, iconImage (<= 80000 chars), and at most one media field (cardMapUrl <= 1500 chars or cardImage <= 150000 chars)"
+        },
+        "contactCard": {
+          "type": "object",
+          "description": "Optional configurable Central de Atendimento card settings",
+          "properties": {
+            "title": { "type": "string", "maxLength": 100 },
+            "phoneLine": { "type": "string", "maxLength": 100 },
+            "hoursLine": { "type": "string", "maxLength": 150 },
+            "enabled": { "type": "boolean" }
+          }
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": ["title", "subtitle", "avatar", "links", "updatedAt"]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Customer budget or quote request submitted from the website",
+      "type": "object",
+      "properties": {
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Customer name"
+        },
+        "clientPhone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Customer phone or WhatsApp"
+        },
+        "clientAddress": {
+          "type": "string",
+          "maxLength": 250,
+          "description": "Optional construction site address"
+        },
+        "itemsText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Human-readable list of requested items"
+        },
+        "items": {
+          "type": "array",
+          "description": "Structured cart items if submitted from the budget builder"
+        },
+        "totalEstimate": {
+          "type": "number",
+          "description": "Estimated subtotal"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["quick_form", "budget_builder"],
+          "description": "Origin form of the quote request"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "contacted", "completed", "cancelled"],
+          "description": "Workflow status of the quote request"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "clientName",
+        "clientPhone",
+        "clientAddress",
+        "itemsText",
+        "items",
+        "totalEstimate",
+        "source",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Customer message submitted via contact forms",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Sender name"
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Sender phone, WhatsApp, or email"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional sender email"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Message subject"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000,
+          "description": "Message body"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unread", "read", "replied"],
+          "description": "Message triage status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "name",
+        "contact",
+        "email",
+        "subject",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Newsletter email subscription",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+          "description": "Subscriber email address"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user record",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Admin email address"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Admin display name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": ["email", "name", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable catalog products; admin-only writes"
+    },
+    "/settings/lia": {
+      "schema": { "$ref": "#/entities/LiaSettings" },
+      "description": "Publicly readable Lia assistant configuration; admin-only writes"
+    },
+    "/settings/bio": {
+      "schema": { "$ref": "#/entities/BioSettings" },
+      "description": "Publicly readable /bio links configuration; admin-only writes"
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Customer quote requests; public create with status=pending, admin-only read/update/delete"
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Customer contact messages; public create with status=unread, admin-only read/update/delete"
+    },
+    "/newsletter/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter subscribers; public create, admin-only read/delete"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin UIDs for role lookup"
+    }
+  }
+}

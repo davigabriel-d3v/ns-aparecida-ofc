@@ -1,0 +1,697 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  Building2, Wrench, Zap, Droplets, Paintbrush, ShieldCheck,
+  Phone, MapPin, Clock, Search, ShoppingCart, ArrowRight,
+  CheckCircle2, Menu, X, Star, Truck, Percent, Calculator, Send, Sparkles
+} from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+
+import logoImg from "/uploads/download.png";
+import heroImg from "@/assets/hero-home-center.jpg";
+import produtosVariosImg from "@/assets/produtos-varios.jpg";
+
+import { useEffect } from "react";
+import { ComoComprar } from "@/components/sections/ComoComprar";
+import { Depoimentos } from "@/components/sections/Depoimentos";
+import { SiteFooter } from "@/components/sections/SiteFooter";
+import { AiAssistantChat } from "@/components/sections/AiAssistantChat";
+import {
+  createContactMessage,
+  createQuoteRequest,
+  defaultProductsAsDb,
+  fetchProducts,
+  type DbProduct,
+} from "@/lib/db";
+import { addItemToBudgetCart } from "@/lib/cart";
+import { ColorSimulatorSection } from "@/components/sections/ColorSimulatorSection";
+import { BudgetBuilderSection } from "@/components/sections/BudgetBuilderSection";
+import { FAQ } from "@/components/sections/FAQ";
+import { useInViewReveal } from "@/lib/animations";
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "NS Aparecida - Home Center | Construção, Reforma e Decoração" },
+      { name: "description", content: "Tudo para construir, reformar e decorar sua casa com o melhor atendimento, entrega rápida e preços imperdíveis em NS Aparecida Home Center." },
+      { property: "og:title", content: "NS Aparecida - Home Center" },
+      { property: "og:description", content: "Tudo para construir, reformar e decorar sua casa." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Index,
+});
+
+const CATEGORIES = [
+  { id: "construcao", name: "Materiais de Construção", icon: Building2, desc: "Cimento, areia, tijolos, argamassa e estruturas" },
+  { id: "ferramentas", name: "Ferramentas & Ferragens", icon: Wrench, desc: "Manuais, elétricas, furadeiras, EPIs e parafusos" },
+  { id: "eletrica", name: "Elétrica & Iluminação", icon: Zap, desc: "Fios, disjuntores, lâmpadas LED e luminárias" },
+  { id: "hidraulica", name: "Hidráulica", icon: Droplets, desc: "Tubos, conexões, caixas d'água e registros" },
+  { id: "tintas", name: "Tintas & Impermeabilizantes", icon: Paintbrush, desc: "Tintas acrílicas, esmaltes, massas e selantes" },
+  { id: "utilidades", name: "Casa & Utilidades", icon: ShieldCheck, desc: "Organizadores, utilidades do lar e jardinagem" },
+];
+
+const FEATURED_PRODUCTS = [
+  {
+    id: 1,
+    name: "Cimento CP II-Z 50kg",
+    category: "Construção",
+    price: "R$ 34,90",
+    oldPrice: "R$ 39,90",
+    badge: "Mais Vendido",
+    image: heroImg,
+  },
+  {
+    id: 2,
+    name: "Furadeira de Impacto 650W Profissional",
+    category: "Ferramentas",
+    price: "R$ 219,90",
+    oldPrice: "R$ 269,90",
+    badge: "15% OFF",
+    image: produtosVariosImg,
+  },
+  {
+    id: 3,
+    name: "Tinta Acrílica Fosco 18L Branco Neve",
+    category: "Tintas",
+    price: "R$ 189,90",
+    oldPrice: "R$ 219,90",
+    badge: "Oferta",
+    image: produtosVariosImg,
+  },
+  {
+    id: 4,
+    name: "Kit Disjuntores e Caixa de Distribuição",
+    category: "Elétrica",
+    price: "R$ 149,00",
+    oldPrice: "R$ 179,00",
+    badge: "Essencial",
+    image: heroImg,
+  },
+];
+
+export function Index({ targetSection }: { targetSection?: string } = {}) {
+  // Reveal animation hooks for key sections
+  const departmentsRef = useInViewReveal<HTMLElement>(0.1);
+  const offersRef = useInViewReveal<HTMLElement>(0.15);
+  const budgetSectionRef = useInViewReveal<HTMLElement>(0.2);
+  const whyUsRef = useInViewReveal<HTMLElement>(0.25);
+
+  useEffect(() => {
+    if (targetSection) {
+      const targetId = targetSection === "orcamento" ? "orcamento" : targetSection;
+      const el = document.getElementById(targetId) || document.getElementById(`montador-${targetId}`);
+      if (el) {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: "smooth" });
+        }, 150);
+      }
+    }
+  }, [targetSection]);
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [budgetItems, setBudgetItems] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [clientPhone, setClientPhone] = useState("");
+  const [budgetSent, setBudgetSent] = useState(false);
+  const [budgetSubmitting, setBudgetSubmitting] = useState(false);
+  const [budgetError, setBudgetError] = useState<string | null>(null);
+
+  const [contactName, setContactName] = useState("");
+  const [contactInfo, setContactInfo] = useState("");
+  const [contactMsg, setContactMsg] = useState("");
+  const [contactSending, setContactSending] = useState(false);
+  const [contactSent, setContactSent] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+
+  const [addedToast, setAddedToast] = useState<string | null>(null);
+
+  // Load products from Firestore (admin editable), fallback to defaults if empty
+  const [allProducts, setAllProducts] = useState<DbProduct[]>([]);
+  useEffect(() => {
+    void fetchProducts()
+      .then((prods) => {
+        if (prods.length > 0) setAllProducts(prods);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleBudgetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!clientName.trim() || !clientPhone.trim() || !budgetItems.trim() || budgetSubmitting) return;
+    setBudgetSubmitting(true);
+    setBudgetError(null);
+    try {
+      await createQuoteRequest({
+        clientName: clientName.trim(),
+        clientPhone: clientPhone.trim(),
+        itemsText: budgetItems.trim(),
+        source: "quick_form",
+      });
+      setBudgetSent(true);
+      const msg = encodeURIComponent(
+        `Olá! Meu nome é ${clientName.trim()} (${clientPhone.trim()}). Gostaria de solicitar orçamento para: ${budgetItems.trim()}`,
+      );
+      window.open(`https://wa.me/?text=${msg}`, "_blank");
+    } catch {
+      setBudgetError("Não foi possível registrar seu orçamento agora. Tente novamente.");
+    } finally {
+      setBudgetSubmitting(false);
+    }
+  };
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactInfo.trim() || !contactMsg.trim() || contactSending) return;
+    setContactSending(true);
+    setContactError(null);
+    try {
+      await createContactMessage({
+        name: contactName.trim(),
+        contact: contactInfo.trim(),
+        email: contactInfo.includes("@") ? contactInfo.trim() : "",
+        subject: "Mensagem via Página Inicial",
+        message: contactMsg.trim(),
+      });
+      setContactSent(true);
+      setContactName("");
+      setContactInfo("");
+      setContactMsg("");
+    } catch {
+      setContactError("Não foi possível enviar sua mensagem. Tente novamente.");
+    } finally {
+      setContactSending(false);
+    }
+  };
+
+  const handleAddFeaturedToBudget = (prod: {
+    id: string | number;
+    name: string;
+    category: string;
+    price: string;
+    priceNum?: number;
+  }) => {
+    const priceNum =
+      typeof prod.priceNum === "number"
+        ? prod.priceNum
+        : parseFloat(prod.price.replace(/R\$/gi, "").replace(/\./g, "").replace(",", ".").trim()) || 0;
+    addItemToBudgetCart({
+      id: String(prod.id),
+      name: prod.name,
+      category: prod.category,
+      priceNum,
+      priceStr: prod.price,
+    });
+    setAddedToast(prod.name);
+    setTimeout(() => setAddedToast(null), 3000);
+    const el = document.getElementById("montador-orcamento");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const defaultList = defaultProductsAsDb().slice(0, 4).map((d, i) => ({
+    ...d,
+    image: FEATURED_PRODUCTS[i]?.image ?? d.image,
+  }));
+  const featuredProductsToDisplay = allProducts.length > 0 ? allProducts.slice(0, 4) : defaultList;
+
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+      {/* Top Banner / Announcement */}
+      <div className="bg-primary text-primary-foreground text-xs sm:text-sm py-2 px-4 text-center font-medium flex flex-wrap items-center justify-center gap-4">
+        <span>Entrega rápida em toda a região para compras acima de R$ 300</span>
+        <span className="hidden md:inline">|</span>
+        <span>Parcele suas compras em até 10x sem juros no cartão</span>
+        <span className="hidden md:inline">|</span>
+        <Link to="/contato" className="underline hover:opacity-85">Fale Conosco</Link>
+      </div>
+
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-3 group">
+            <img src={logoImg} alt="NS Aparecida Home Center" className="h-12 w-12 object-contain rounded-lg shadow-xs group-hover:scale-105 transition-transform" />
+            <div className="flex flex-col">
+              <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground leading-tight">NS APARECIDA</span>
+              <span className="text-xs text-muted-foreground uppercase tracking-widest font-semibold">Home Center</span>
+            </div>
+          </Link>
+
+          {/* Nav Links */}
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
+            <Link to="/" className="text-primary font-bold">Início</Link>
+            <Link to="/produtos" className="hover:text-primary transition-colors">Catálogo</Link>
+            <Link to="/servicos" className="hover:text-primary transition-colors">Serviços</Link>
+            <Link to="/sobre" className="hover:text-primary transition-colors">Quem Somos</Link>
+            <Link to="/contato" className="hover:text-primary transition-colors">Contato</Link>
+          </nav>
+
+          {/* Contact & Actions */}
+          <div className="hidden lg:flex items-center gap-4">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="p-2 bg-primary/10 text-primary rounded-full">
+                <Phone className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">(11) 99999-9999</p>
+                <p className="text-[10px]">Atendimento via WhatsApp</p>
+              </div>
+            </div>
+            <Button asChild className="rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm">
+              <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon className="h-4 w-4" />
+                Orçamento WhatsApp
+              </a>
+            </Button>
+          </div>
+
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="lg:hidden p-2 text-foreground hover:bg-accent rounded-md"
+            aria-label="Abrir menu"
+          >
+            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
+
+        {/* Mobile Dropdown */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden border-b border-border bg-card px-4 py-4 space-y-3 animate-in slide-in-from-top-2">
+            <nav className="flex flex-col space-y-2 pt-2">
+              <Link to="/" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md bg-primary/10 text-primary font-bold">Início</Link>
+              <Link to="/produtos" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Catálogo de Produtos</Link>
+              <Link to="/servicos" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Serviços & Entrega</Link>
+              <Link to="/sobre" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Quem Somos</Link>
+              <Link to="/contato" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Contato</Link>
+              <Button asChild className="w-full bg-accent hover:bg-accent/90 text-white gap-2 mt-2">
+                <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+                  <WhatsAppIcon className="h-4 w-4" />
+                  Chamar no WhatsApp
+                </a>
+              </Button>
+            </nav>
+          </div>
+        )}
+      </header>
+
+      {/* Hero Section */}
+      <section className="relative bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white py-20 lg:py-28 overflow-hidden">
+        <div className="absolute inset-0 opacity-25 mix-blend-overlay">
+          <img src={heroImg} alt="Home Center Interior" className="w-full h-full object-cover" />
+        </div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-12 gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6">
+              <Badge className="bg-primary/25 text-primary-foreground border-primary/30 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-full gap-1.5 inline-flex items-center">
+                <Sparkles className="h-4 w-4 text-primary" /> O maior Home Center da região
+              </Badge>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
+                Tudo para <span className="text-primary">Construir</span>, <span className="text-primary">Reformar</span> e <span className="text-primary">Decorar</span>
+              </h1>
+              <p className="text-lg text-slate-300 max-w-2xl leading-relaxed">
+                Produtos de qualidade superior, desde o alicerce até o acabamento final. Preços competitivos, facilidade no pagamento e entrega pontual na sua obra.
+              </p>
+              <div className="flex flex-wrap gap-4 pt-4">
+                <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full gap-2 px-8 shadow-lg">
+                  <Link to="/orcamento">
+                    <Calculator className="h-5 w-5" />
+                    Fazer Orçamento Rápido
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="border-slate-600 text-white hover:bg-white/10 rounded-full gap-2 px-8">
+                  <Link to="/departamentos">
+                    Ver Departamentos
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 pt-8 border-t border-slate-700/60 mt-8">
+                <div>
+                  <p className="text-2xl sm:text-3xl font-bold text-primary">+15.000</p>
+                  <p className="text-xs sm:text-sm text-slate-400">Itens à pronta entrega</p>
+                </div>
+                <div>
+                  <p className="text-2xl sm:text-3xl font-bold text-primary">10x</p>
+                  <p className="text-xs sm:text-sm text-slate-400">Sem juros no cartão</p>
+                </div>
+                <div>
+                  <p className="text-2xl sm:text-3xl font-bold text-primary">100%</p>
+                  <p className="text-xs sm:text-sm text-slate-400">Garantia e procedência</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 hidden lg:block">
+              <div className="relative rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-700/50 bg-slate-800">
+                <img src={produtosVariosImg} alt="Produtos NS Aparecida" className="w-full h-[400px] object-cover hover:scale-105 transition-transform duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent flex items-end p-6">
+                  <div className="space-y-1">
+                    <span className="bg-primary text-primary-foreground text-xs font-bold px-2.5 py-1 rounded">DESTAQUE DA SEMANA</span>
+                    <h3 className="text-xl font-bold text-white mt-1">Linha Completa de Acabamentos e Ferramentas</h3>
+                    <p className="text-xs text-slate-300">Visite nossa loja física ou solicite seu orçamento online.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Departments Section */}
+      <section ref={departmentsRef} id="departamentos" className="py-20 bg-muted/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+            <h2 className="text-xs sm:text-sm font-bold text-primary tracking-widest uppercase">Nossos Setores</h2>
+            <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">Explore Nossos Departamentos</h3>
+            <p className="text-muted-foreground text-base">Tudo o que você precisa reunido em um só lugar, com orientação técnica especializada para sua obra.</p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {CATEGORIES.map((cat, idx) => {
+              const IconComp = cat.icon;
+              return (
+                <Card key={idx} className="group hover:shadow-xl transition-all duration-300 border-border/80 hover:border-primary/50 overflow-hidden bg-card">
+                  <CardContent className="p-8 flex flex-col items-start space-y-4">
+                    <div className="p-4 bg-primary/10 group-hover:bg-primary group-hover:text-primary-foreground text-primary rounded-2xl transition-colors duration-300">
+                      <IconComp className="h-8 w-8" />
+                    </div>
+                    <h4 className="text-xl font-bold text-foreground group-hover:text-primary transition-colors">{cat.name}</h4>
+                    <p className="text-muted-foreground text-sm leading-relaxed">{cat.desc}</p>
+                    <Link to="/produtos" className="inline-flex items-center text-sm font-semibold text-primary pt-2 group-hover:underline gap-1">
+                      Consultar itens <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Como Comprar Section */}
+      <ComoComprar />
+
+      {/* Featured Offers */}
+      <section ref={offersRef} id="ofertas" className="py-20 bg-muted/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+            <div>
+              <h2 className="text-xs sm:text-sm font-bold text-primary tracking-widest uppercase">Ofertas Especiais</h2>
+              <h3 className="text-3xl font-extrabold text-foreground mt-1">Destaques da Semana</h3>
+            </div>
+            <Button asChild variant="outline" className="rounded-full">
+              <Link to="/produtos">Ver Catálogo Completo <ArrowRight className="ml-2 h-4 w-4" /></Link>
+            </Button>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {featuredProductsToDisplay.map((prod, idx) => (
+              <Card key={idx} className="overflow-hidden hover:shadow-lg transition-shadow border-border flex flex-col justify-between">
+                <div>
+                  <div className="relative h-48 bg-muted overflow-hidden">
+                    <img src={prod.image} alt={prod.name} className="w-full h-full object-cover hover:scale-105 transition-transform" />
+                    <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground font-bold border-none">
+                      {prod.badge}
+                    </Badge>
+                  </div>
+                  <div className="p-5 space-y-2">
+                    <span className="text-xs font-medium text-muted-foreground uppercase">{prod.category}</span>
+                    <h4 className="font-bold text-foreground line-clamp-2">{prod.name}</h4>
+                    <div className="flex items-baseline gap-2 pt-2">
+                      <span className="text-2xl font-extrabold text-primary">{prod.price}</span>
+                      <span className="text-xs text-muted-foreground line-through">{prod.oldPrice}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-5 pt-0">
+                  <Button
+                    type="button"
+                    onClick={() => handleAddFeaturedToBudget(prod)}
+                    className="w-full rounded-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
+                  >
+                    <ShoppingCart className="h-4 w-4" /> Adicionar ao Orçamento
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Budget / Quote Section */}
+      <section ref={budgetSectionRef} id="orcamento" className="py-20 bg-slate-900 text-white relative overflow-hidden">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-center space-y-4 mb-12">
+            <Badge className="bg-primary text-primary-foreground font-bold px-3 py-1">Orçamento Rápido</Badge>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Precisa de materiais para sua obra?</h2>
+            <p className="text-slate-300 text-base max-w-xl mx-auto">
+              Monte sua lista de materiais ou escreva o que precisa abaixo. Nossa equipe comercial responderá com o melhor orçamento em minutos via WhatsApp.
+            </p>
+          </div>
+
+          <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 sm:p-10 shadow-2xl">
+            {budgetSent ? (
+              <div className="text-center py-12 space-y-4">
+                <CheckCircle2 className="h-16 w-16 text-primary mx-auto" />
+                <h3 className="text-2xl font-bold text-white">Orçamento Encaminhado com Sucesso!</h3>
+                <p className="text-slate-300 max-w-md mx-auto">
+                  Você está sendo redirecionado para o WhatsApp com sua lista pronta para envio à nossa equipe.
+                </p>
+                <Button onClick={() => setBudgetSent(false)} variant="outline" className="border-slate-600 text-white mt-4">
+                  Enviar Novo Orçamento
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleBudgetSubmit} className="space-y-6">
+                <div className="grid sm:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-200">Seu Nome *</label>
+                    <Input
+                      placeholder="Ex: João da Silva"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      required
+                      className="bg-slate-900 border-slate-700 text-white placeholder:text-slate-500"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-200">Seu WhatsApp / Telefone *</label>
+                    <Input
+                      placeholder="Ex: (11) 98888-8888"
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      required
+                      className="bg-slate-900 border-slate-700 text-white placeholder:text-slate-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-200">Lista de Materiais / Produtos Necessários *</label>
+                  <Textarea
+                    placeholder="Ex: 20 sacos de cimento, 3m³ de areia média, 500 tijolos baiana, 2 tubos de PVC 100mm..."
+                    rows={4}
+                    value={budgetItems}
+                    onChange={(e) => setBudgetItems(e.target.value)}
+                    required
+                    className="bg-slate-900 border-slate-700 text-white placeholder:text-slate-500"
+                  />
+                </div>
+
+                {budgetError && (
+                  <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
+                    {budgetError}
+                  </p>
+                )}
+
+                <Button type="submit" disabled={budgetSubmitting} size="lg" className="w-full bg-accent hover:bg-accent/90 text-white font-bold py-4 rounded-xl gap-2 shadow-lg">
+                  <WhatsAppIcon className="h-5 w-5" />
+                  {budgetSubmitting ? "Salvando Orçamento..." : "Enviar Orçamento via WhatsApp"}
+                </Button>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose Us */}
+      <section ref={whyUsRef} id="sobre" className="py-20 bg-background">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+            <h2 className="text-xs sm:text-sm font-bold text-primary tracking-widest uppercase">Nossos Diferenciais</h2>
+            <h3 className="text-3xl font-extrabold text-foreground">Por que escolher a NS Aparecida?</h3>
+            <p className="text-muted-foreground">Tradição, confiança e compromisso com o seu projeto do início ao fim.</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center">
+              <div className="p-4 bg-primary/10 text-primary rounded-full">
+                <Truck className="h-8 w-8" />
+              </div>
+              <h4 className="text-xl font-bold">Entrega Garantida na Obra</h4>
+              <p className="text-muted-foreground text-sm leading-relaxed">Frota própria equipada para entregar seus materiais com rapidez, segurança e pontualidade no endereço da obra.</p>
+            </div>
+
+            <div className="p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center">
+              <div className="p-4 bg-primary/10 text-primary rounded-full">
+                <Star className="h-8 w-8" />
+              </div>
+              <h4 className="text-xl font-bold">Atendimento Especializado</h4>
+              <p className="text-muted-foreground text-sm leading-relaxed">Equipe com anos de experiência pronta para orientar sobre quantidades, melhores materiais e soluções para sua construção.</p>
+            </div>
+
+            <div className="p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center">
+              <div className="p-4 bg-primary/10 text-primary rounded-full">
+                <Percent className="h-8 w-8" />
+              </div>
+              <h4 className="text-xl font-bold">Preço Justo e Condições</h4>
+              <p className="text-muted-foreground text-sm leading-relaxed">Melhores condições de pagamento do mercado, parcerias com construtores e descontos especiais para grandes volumes.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <Depoimentos />
+
+      {/* Color Simulator Live Section */}
+      <ColorSimulatorSection />
+
+      {/* Budget Builder (Cart / PDF Exporter) */}
+      <BudgetBuilderSection />
+
+      {/* FAQ Section */}
+      <FAQ />
+
+      {/* Store Location & Contact */}
+      <section id="contato" className="py-20 bg-muted/30 border-t border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="space-y-6">
+              <Badge className="bg-primary/20 text-primary font-bold">Localização e Horários</Badge>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Visite Nossa Loja Física</h2>
+              <p className="text-muted-foreground leading-relaxed">
+                Venha tomar um café conosco e conhecer nosso showroom completo com ferramentas, materiais de construção e artigos de decoração.
+              </p>
+
+              <div className="space-y-4 pt-2">
+                <div className="flex items-start gap-4">
+                  <div className="p-3 bg-primary/10 text-primary rounded-lg shrink-0">
+                    <MapPin className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-foreground">Endereço</h4>
+                    <p className="text-muted-foreground text-sm">Av. Principal, 1000 - Centro - São Paulo / SP</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="p-3 bg-primary/10 text-primary rounded-lg shrink-0">
+                    <Clock className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-foreground">Horário de Funcionamento</h4>
+                    <p className="text-muted-foreground text-sm">Segunda a Sexta: das 07:30 às 18:00</p>
+                    <p className="text-muted-foreground text-sm">Sábado: das 08:00 às 14:00</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="p-3 bg-primary/10 text-primary rounded-lg shrink-0">
+                    <Phone className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-foreground">Contato Direto</h4>
+                    <p className="text-muted-foreground text-sm">Telefone / WhatsApp: (11) 99999-9999</p>
+                    <p className="text-muted-foreground text-sm">E-mail: contato@nsaparecidahomecenter.com.br</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-card border border-border rounded-2xl p-8 shadow-lg space-y-6">
+              <h3 className="text-xl font-bold">Envie sua Dúvida ou Mensagem</h3>
+              {contactSent ? (
+                <div className="py-8 text-center space-y-3">
+                  <CheckCircle2 className="h-12 w-12 text-primary mx-auto" />
+                  <h4 className="font-bold text-lg">Mensagem enviada com sucesso!</h4>
+                  <p className="text-sm text-muted-foreground">Sua mensagem foi registrada e retornaremos em breve.</p>
+                  <Button type="button" variant="outline" onClick={() => setContactSent(false)}>
+                    Enviar outra mensagem
+                  </Button>
+                </div>
+              ) : (
+                <form onSubmit={handleContactSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Nome</label>
+                    <Input
+                      placeholder="Seu nome completo"
+                      value={contactName}
+                      onChange={(e) => setContactName(e.target.value)}
+                      required
+                      className="bg-muted/50"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">E-mail ou Telefone</label>
+                    <Input
+                      placeholder="Seu e-mail ou WhatsApp"
+                      value={contactInfo}
+                      onChange={(e) => setContactInfo(e.target.value)}
+                      required
+                      className="bg-muted/50"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Mensagem</label>
+                    <Textarea
+                      placeholder="Como podemos te ajudar hoje?"
+                      rows={3}
+                      value={contactMsg}
+                      onChange={(e) => setContactMsg(e.target.value)}
+                      required
+                      className="bg-muted/50"
+                    />
+                  </div>
+                  {contactError && (
+                    <p className="text-xs text-destructive">{contactError}</p>
+                  )}
+                  <Button type="submit" disabled={contactSending} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-3">
+                    {contactSending ? "Enviando..." : "Enviar Mensagem"}
+                  </Button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {addedToast && (
+        <div className="fixed bottom-6 left-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 animate-in fade-in slide-in-from-bottom-4">
+          <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
+          <span className="text-sm"><strong>{addedToast}</strong> adicionado ao Montador de Orçamento!</span>
+        </div>
+      )}
+
+      {/* Footer */}
+      <SiteFooter />
+
+      {/* AI Floating Assistant */}
+      <AiAssistantChat />
+    </div>
+  );
+}
+
+export const HomePage = Index;
+

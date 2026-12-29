@@ -1,0 +1,4972 @@
+import { createFileRoute, Link, useLocation, useNavigate, Outlet } from "@tanstack/react-router";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import {
+  ShieldCheck,
+  LogOut,
+  Package,
+  Bot,
+  Sparkles,
+  Plus,
+  Trash2,
+  Edit3,
+  Save,
+  CheckCircle2,
+  ArrowLeft,
+  Globe,
+  ClipboardList,
+  MessageSquare,
+  Mail,
+  RefreshCw,
+  AlertCircle,
+  Loader2,
+  Download,
+  Copy,
+  Phone,
+  MapPin,
+  LayoutDashboard,
+  Users,
+  Search,
+  Menu,
+  X,
+  ArrowUp,
+  ArrowDown,
+  ExternalLink,
+  Send,
+  FileSpreadsheet,
+  CopyPlus,
+  Clock,
+  Check,
+  XCircle,
+  Eye,
+  Reply,
+  ImageOff,
+  ChevronDown,
+  ImagePlus,
+  Upload,
+  Palette,
+  Calculator,
+  Instagram,
+  Minus,
+  GripVertical,
+} from "lucide-react";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from "recharts";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DEFAULT_LIA,
+  DEFAULT_BIO,
+  DEFAULT_TESTIMONIALS,
+  getStoredTestimonials,
+  saveStoredTestimonials,
+  BIO_BUTTON_STYLE_OPTIONS,
+  type LiaConfig,
+  type BioConfig,
+  type Testimonial,
+} from "@/lib/store";
+import {
+  getBioButtonVisualClasses,
+  resolveBioButtonStyle,
+} from "@/lib/bio-styles";
+import {
+  extractSafeGoogleMapsEmbedUrl,
+  sanitizeCardImageSrc,
+  sanitizeIconImageSrc,
+  compressImageFileToDataUrl,
+  compressIconFileToDataUrl,
+} from "@/lib/bio-media";
+import { useAuth } from "@/lib/auth-context";
+import {
+  fetchProducts,
+  createProductInDb,
+  updateProductInDb,
+  deleteProductInDb,
+  seedDefaultProductsInDb,
+  fetchLiaSettings,
+  saveLiaSettingsInDb,
+  fetchBioSettings,
+  saveBioSettingsInDb,
+  fetchQuotes,
+  updateQuoteStatus,
+  deleteQuoteInDb,
+  fetchContactMessages,
+  updateContactMessageStatus,
+  deleteContactMessageInDb,
+  fetchSubscribers,
+  deleteSubscriberInDb,
+  fetchTestimonials,
+  createTestimonialInDb,
+  updateTestimonialInDb,
+  deleteTestimonialInDb,
+  seedDefaultTestimonialsInDb,
+  dbTestimonialToStoreTestimonial,
+  fetchAdmins,
+  addAdminInDb,
+  deleteAdminInDb,
+  formatNumberToBRL,
+  parsePriceToNumber,
+  PRIMARY_ADMIN_EMAIL,
+  type DbProduct,
+  type QuoteRecord,
+  type QuoteStatus,
+  type MessageRecord,
+  type MessageStatus,
+  type SubscriberRecord,
+  type AdminRecord,
+  type DbTestimonial,
+} from "@/lib/db";
+import logoImg from "/uploads/download.png";
+
+export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "Painel Administrativo | NS Aparecida Home Center" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: AdminPage,
+});
+
+type AdminSection =
+  | "overview"
+  | "products"
+  | "quotes"
+  | "messages"
+  | "lia"
+  | "bio"
+  | "whalink"
+  | "testimonials"
+  | "newsletter"
+  | "admins";
+
+const SECTION_LABELS: Record<AdminSection, string> = {
+  overview: "Visão Geral",
+  products: "Catálogo de Produtos",
+  quotes: "Orçamentos",
+  messages: "Mensagens",
+  lia: "Assistente IA Lia",
+  bio: "Página /bio",
+  whalink: "WhaLink",
+  testimonials: "Avaliações",
+  newsletter: "Newsletter",
+  admins: "Equipe & Administradores",
+};
+
+export const ADMIN_SECTION_PATHS: Record<AdminSection, string> = {
+  overview: "visao-geral",
+  products: "produtos",
+  quotes: "orcamentos",
+  messages: "mensagens",
+  lia: "lia",
+  bio: "bio",
+  whalink: "whalink",
+  testimonials: "avaliacoes",
+  newsletter: "newsletter",
+  admins: "administradores",
+};
+
+export const PATH_TO_ADMIN_SECTION: Record<string, AdminSection> = {
+  "visao-geral": "overview",
+  overview: "overview",
+  produtos: "products",
+  products: "products",
+  orcamentos: "quotes",
+  quotes: "quotes",
+  mensagens: "messages",
+  messages: "messages",
+  lia: "lia",
+  bio: "bio",
+  whalink: "whalink",
+  avaliacoes: "testimonials",
+  depoimentos: "testimonials",
+  testimonials: "testimonials",
+  newsletter: "newsletter",
+  administradores: "admins",
+  admins: "admins",
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  construcao: "Construção",
+  ferramentas: "Ferramentas",
+  eletrica: "Elétrica",
+  hidraulica: "Hidráulica",
+  tintas: "Tintas",
+  utilidades: "Utilidades",
+};
+
+const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
+  pending: "Pendente",
+  contacted: "Em Atendimento",
+  completed: "Concluído",
+  cancelled: "Cancelado",
+};
+
+const MESSAGE_STATUS_LABELS: Record<MessageStatus, string> = {
+  unread: "Não lida",
+  read: "Lida",
+  replied: "Respondida",
+};
+
+function formatDateTimePt(ms: number): string {
+  try {
+    return new Date(ms).toLocaleString("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+  } catch {
+    return "";
+  }
+}
+
+function formatDateShortPt(ms: number): string {
+  try {
+    return new Date(ms).toLocaleDateString("pt-BR");
+  } catch {
+    return "";
+  }
+}
+
+function sanitizePhoneForWhatsApp(phone: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  if (digits.startsWith("55")) return digits;
+  return `55${digits}`;
+}
+
+function downloadCsv(filename: string, headers: string[], rows: string[][]) {
+  const escapeCell = (cell: string) => `"${cell.replace(/"/g, '""')}"`;
+  const csvContent = [
+    headers.map(escapeCell).join(","),
+    ...rows.map((r) => r.map((c) => escapeCell(c ?? "")).join(",")),
+  ].join("\n");
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function ProductThumb({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !src) {
+    return (
+      <div className="h-10 w-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0">
+        <ImageOff className="h-4 w-4" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="h-10 w-10 rounded-lg object-cover border border-slate-200 bg-slate-50 shrink-0"
+    />
+  );
+}
+
+function QuoteStatusIndicator({ status }: { status: QuoteStatus }) {
+  switch (status) {
+    case "pending":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+          <Clock className="h-3.5 w-3.5 text-amber-600" />
+          {QUOTE_STATUS_LABELS[status]}
+        </span>
+      );
+    case "contacted":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700">
+          <MessageSquare className="h-3.5 w-3.5 text-blue-600" />
+          {QUOTE_STATUS_LABELS[status]}
+        </span>
+      );
+    case "completed":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+          {QUOTE_STATUS_LABELS[status]}
+        </span>
+      );
+    case "cancelled":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700">
+          <XCircle className="h-3.5 w-3.5 text-red-600" />
+          {QUOTE_STATUS_LABELS[status]}
+        </span>
+      );
+  }
+}
+
+function MessageStatusIndicator({ status }: { status: MessageStatus }) {
+  switch (status) {
+    case "unread":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+          <Mail className="h-3.5 w-3.5 text-amber-600" />
+          {MESSAGE_STATUS_LABELS[status]}
+        </span>
+      );
+    case "read":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+          <Eye className="h-3.5 w-3.5 text-slate-500" />
+          {MESSAGE_STATUS_LABELS[status]}
+        </span>
+      );
+    case "replied":
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+          <Check className="h-3.5 w-3.5 text-emerald-600" />
+          {MESSAGE_STATUS_LABELS[status]}
+        </span>
+      );
+  }
+}
+
+function AdminPage() {
+  const { authReady, user, isAdmin, adminChecked, signInWithGoogle, logout } =
+    useAuth();
+
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentPathSegment = useMemo(() => {
+    const parts = location.pathname.split("/").filter(Boolean);
+    if (parts.length >= 2 && parts[0] === "admin") {
+      return parts[1]?.toLowerCase() || "";
+    }
+    return "";
+  }, [location.pathname]);
+
+  const activeSection: AdminSection = useMemo(() => {
+    if (!currentPathSegment) return "overview";
+    return PATH_TO_ADMIN_SECTION[currentPathSegment] || "overview";
+  }, [currentPathSegment]);
+
+  const changeSection = useCallback(
+    (sec: AdminSection) => {
+      const slug = ADMIN_SECTION_PATHS[sec];
+      void navigate({ to: `/admin/${slug}` as any });
+      setMobileSidebarOpen(false);
+    },
+    [navigate],
+  );
+
+  const setActiveSection = changeSection;
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Database entities
+  const [products, setProducts] = useState<DbProduct[]>([]);
+  const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
+  const [messages, setMessages] = useState<MessageRecord[]>([]);
+  const [subscribers, setSubscribers] = useState<SubscriberRecord[]>([]);
+  const [admins, setAdmins] = useState<AdminRecord[]>([]);
+  const [lia, setLia] = useState<LiaConfig>(DEFAULT_LIA);
+  const [bio, setBio] = useState<BioConfig>(DEFAULT_BIO);
+
+  const [dataLoading, setDataLoading] = useState(false);
+  const [initialLoaded, setInitialLoaded] = useState(false);
+  const [savingAction, setSavingAction] = useState(false);
+  const [toast, setToast] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  // Products state & filters
+  const [prodSearch, setProdSearch] = useState("");
+  const [prodFilterCat, setProdFilterCat] = useState("all");
+  const [prodSort, setProdSort] = useState<"recent" | "name" | "price_asc" | "price_desc">("recent");
+  const [productDialogOpen, setProductDialogOpen] = useState(false);
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
+  const [prodName, setProdName] = useState("");
+  const [prodCat, setProdCat] = useState("construcao");
+  const [prodPrice, setProdPrice] = useState("");
+  const [prodOldPrice, setProdOldPrice] = useState("");
+  const [prodBadge, setProdBadge] = useState("Oferta");
+  const [prodImage, setProdImage] = useState("/uploads/download.png");
+  const [prodDesc, setProdDesc] = useState("");
+
+  // Quotes filters
+  const [quoteSearch, setQuoteSearch] = useState("");
+  const [quoteFilterStatus, setQuoteFilterStatus] = useState<"all" | QuoteStatus>("all");
+
+  // Messages filters & selected view
+  const [msgSearch, setMsgSearch] = useState("");
+  const [msgFilterStatus, setMsgFilterStatus] = useState<"all" | MessageStatus>("all");
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
+
+  // Lia simulator preview
+  const [liaPreviewInput, setLiaPreviewInput] = useState("");
+  const [liaPreviewReply, setLiaPreviewReply] = useState<string | null>(null);
+
+  // Newsletter filter
+  const [subSearch, setSubSearch] = useState("");
+
+  // WhaLink generator
+  const [whaNumber, setWhaNumber] = useState("");
+  const [whaMessage, setWhaMessage] = useState("");
+  const [whaCopied, setWhaCopied] = useState(false);
+
+  // Admin team form
+  const [newAdminUid, setNewAdminUid] = useState("");
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [newAdminName, setNewAdminName] = useState("");
+
+  // Testimonials state
+  const [testimonials, setTestimonials] = useState<Testimonial[]>(getStoredTestimonials());
+  const [testimonialDialogOpen, setTestimonialDialogOpen] = useState(false);
+  const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | null>(null);
+  const [testiName, setTestiName] = useState("");
+  const [testiRole, setTestiRole] = useState("");
+  const [testiInitial, setTestiInitial] = useState("");
+  const [testiContent, setTestiContent] = useState("");
+  const [testiRating, setTestiRating] = useState(5);
+
+  const handleOpenNewTestimonial = () => {
+    setEditingTestimonial(null);
+    setTestiName("");
+    setTestiRole("");
+    setTestiInitial("");
+    setTestiContent("");
+    setTestiRating(5);
+    setTestimonialDialogOpen(true);
+  };
+
+  const handleOpenEditTestimonial = (t: Testimonial) => {
+    setEditingTestimonial(t);
+    setTestiName(t.name);
+    setTestiRole(t.role);
+    setTestiInitial(t.initial);
+    setTestiContent(t.content);
+    setTestiRating(t.rating);
+    setTestimonialDialogOpen(true);
+  };
+
+  const handleSaveTestimonial = async () => {
+    if (!testiName.trim() || !testiContent.trim()) {
+      showToast("Preencha o nome e o depoimento do cliente.", "error");
+      return;
+    }
+    setSavingAction(true);
+    try {
+      if (editingTestimonial) {
+        await updateTestimonialInDb(editingTestimonial.id, {
+          name: testiName,
+          role: testiRole,
+          initial: testiInitial || testiName.charAt(0).toUpperCase(),
+          content: testiContent,
+          rating: testiRating,
+        });
+        showToast("Avaliação atualizada com sucesso!");
+      } else {
+        await createTestimonialInDb({
+          name: testiName,
+          role: testiRole,
+          initial: testiInitial || testiName.charAt(0).toUpperCase(),
+          content: testiContent,
+          rating: testiRating,
+        });
+        showToast("Avaliação cadastrada com sucesso!");
+      }
+      setTestimonialDialogOpen(false);
+      const updated = await fetchTestimonials();
+      const mapped = updated.map(dbTestimonialToStoreTestimonial);
+      setTestimonials(mapped);
+      saveStoredTestimonials(mapped);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erro ao salvar avaliação", "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleDeleteTestimonial = async (id: string) => {
+    if (!window.confirm("Deseja realmente excluir esta avaliação?")) return;
+    setSavingAction(true);
+    try {
+      await deleteTestimonialInDb(id);
+      showToast("Avaliação excluída com sucesso!");
+      const updated = await fetchTestimonials();
+      const mapped = updated.map(dbTestimonialToStoreTestimonial);
+      setTestimonials(mapped);
+      saveStoredTestimonials(mapped);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erro ao excluir avaliação", "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleSeedDefaultTestimonials = async () => {
+    setSavingAction(true);
+    try {
+      await seedDefaultTestimonialsInDb();
+      showToast("Avaliações padrão carregadas!");
+      const updated = await fetchTestimonials();
+      const mapped = updated.map(dbTestimonialToStoreTestimonial);
+      setTestimonials(mapped);
+      saveStoredTestimonials(mapped);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erro ao carregar avaliações padrão", "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  // Bio card media (minimized drawer per link)
+  const [expandedBioMediaId, setExpandedBioMediaId] = useState<string | null>(null);
+  const [bioMediaModeById, setBioMediaModeById] = useState<Record<string, "map" | "image">>({});
+  const [bioMapDraftById, setBioMapDraftById] = useState<Record<string, string>>({});
+  const [bioImageDraftById, setBioImageDraftById] = useState<Record<string, string>>({});
+  const [bioMediaErrorById, setBioMediaErrorById] = useState<Record<string, string>>({});
+  const [bioMediaBusyId, setBioMediaBusyId] = useState<string | null>(null);
+  const [bioIconBusyId, setBioIconBusyId] = useState<string | null>(null);
+  const [bioIconErrorById, setBioIconErrorById] = useState<Record<string, string>>({});
+  const [bioDirty, setBioDirty] = useState(false);
+  const previewListRef = useRef<HTMLDivElement | null>(null);
+  const [previewDrag, setPreviewDrag] = useState<{
+    fromIdx: number;
+    insertSlot: number;
+    startX: number;
+    startY: number;
+    currentX: number;
+    currentY: number;
+    active: boolean;
+    label: string;
+  } | null>(null);
+  const previewDragRef = useRef(previewDrag);
+  previewDragRef.current = previewDrag;
+
+  const updateBioState = useCallback((next: BioConfig) => {
+    setBio(next);
+    setBioDirty(true);
+  }, []);
+
+  const showToast = useCallback(
+    (text: string, type: "success" | "error" = "success") => {
+      setToast({ type, text });
+      setTimeout(() => setToast(null), 4000);
+    },
+    [],
+  );
+
+  const loadAllData = useCallback(async () => {
+    setDataLoading(true);
+    try {
+      const [prods, qts, msgs, subs, liaCfg, bioCfg, adminList, testiList] =
+        await Promise.all([
+          fetchProducts(),
+          fetchQuotes(),
+          fetchContactMessages(),
+          fetchSubscribers(),
+          fetchLiaSettings(),
+          fetchBioSettings(),
+          fetchAdmins(),
+          fetchTestimonials(),
+        ]);
+      setProducts(prods);
+      setQuotes(qts);
+      setMessages(msgs);
+      setSubscribers(subs);
+      setLia(liaCfg);
+      setBio(bioCfg);
+      setBioDirty(false);
+      setAdmins(adminList);
+      if (testiList && testiList.length > 0) {
+        const mappedTesti = testiList.map(dbTestimonialToStoreTestimonial);
+        setTestimonials(mappedTesti);
+        saveStoredTestimonials(mappedTesti);
+      }
+      setInitialLoaded(true);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao carregar dados do banco.";
+      showToast(msg, "error");
+    } finally {
+      setDataLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    if (authReady && user && adminChecked && isAdmin) {
+      void loadAllData();
+    }
+  }, [authReady, user, adminChecked, isAdmin, loadAllData]);
+
+  const handleGoogleLogin = async () => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Não foi possível entrar com o Google.";
+      setAuthError(msg);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao sair.";
+      showToast(msg, "error");
+    }
+  };
+
+  // Products handlers
+  const resetProductForm = () => {
+    setEditingProdId(null);
+    setProdName("");
+    setProdCat("construcao");
+    setProdPrice("");
+    setProdOldPrice("");
+    setProdBadge("Oferta");
+    setProdImage("/uploads/download.png");
+    setProdDesc("");
+  };
+
+  const openNewProductModal = () => {
+    resetProductForm();
+    setProductDialogOpen(true);
+  };
+
+  const openEditProductModal = (p: DbProduct) => {
+    setEditingProdId(p.id);
+    setProdName(p.name);
+    setProdCat(p.category);
+    setProdPrice(p.price);
+    setProdOldPrice(p.oldPrice);
+    setProdBadge(p.badge);
+    setProdImage(p.image || "/uploads/download.png");
+    setProdDesc(p.desc);
+    setProductDialogOpen(true);
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prodName.trim() || !prodPrice.trim()) return;
+    setSavingAction(true);
+    try {
+      if (editingProdId !== null) {
+        await updateProductInDb(editingProdId, {
+          name: prodName,
+          category: prodCat,
+          price: prodPrice,
+          oldPrice: prodOldPrice,
+          badge: prodBadge,
+          image: prodImage || "/uploads/download.png",
+          desc: prodDesc,
+        });
+        showToast("Produto atualizado com sucesso!");
+      } else {
+        await createProductInDb({
+          name: prodName,
+          category: prodCat,
+          price: prodPrice,
+          oldPrice: prodOldPrice,
+          badge: prodBadge || "Novo",
+          image: prodImage || "/uploads/download.png",
+          desc: prodDesc || "Produto de qualidade garantida.",
+        });
+        showToast("Produto cadastrado com sucesso!");
+      }
+      setProductDialogOpen(false);
+      resetProductForm();
+      const prods = await fetchProducts();
+      setProducts(prods);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao salvar produto.";
+      showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleDuplicateProduct = async (p: DbProduct) => {
+    setSavingAction(true);
+    try {
+      await createProductInDb({
+        name: `${p.name} (Cópia)`,
+        category: p.category,
+        price: p.price,
+        oldPrice: p.oldPrice,
+        badge: p.badge || "Novo",
+        image: p.image || "/uploads/download.png",
+        desc: p.desc,
+      });
+      const prods = await fetchProducts();
+      setProducts(prods);
+      showToast("Produto duplicado no catálogo.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao duplicar produto.";
+      showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    setSavingAction(true);
+    try {
+      await deleteProductInDb(id);
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      if (editingProdId === id) resetProductForm();
+      showToast("Produto removido do catálogo.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao remover produto.";
+      showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleSeedProducts = async () => {
+    setSavingAction(true);
+    try {
+      await seedDefaultProductsInDb();
+      const prods = await fetchProducts();
+      setProducts(prods);
+      showToast("Catálogo inicial importado com sucesso!");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao importar catálogo.";
+      showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  // Quotes handlers
+  const handleQuoteStatus = async (id: string, status: QuoteStatus) => {
+    try {
+      await updateQuoteStatus(id, status);
+      setQuotes((prev) =>
+        prev.map((q) => (q.id === id ? { ...q, status } : q)),
+      );
+      showToast("Status do orçamento atualizado.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao atualizar status.";
+      showToast(msg, "error");
+    }
+  };
+
+  const handleDeleteQuote = async (id: string) => {
+    try {
+      await deleteQuoteInDb(id);
+      setQuotes((prev) => prev.filter((q) => q.id !== id));
+      showToast("Orçamento excluído.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao excluir orçamento.";
+      showToast(msg, "error");
+    }
+  };
+
+  // Messages handlers
+  const handleMessageStatus = async (id: string, status: MessageStatus) => {
+    try {
+      await updateContactMessageStatus(id, status);
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, status } : m)),
+      );
+      showToast("Status da mensagem atualizado.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao atualizar mensagem.";
+      showToast(msg, "error");
+    }
+  };
+
+  const handleDeleteMessage = async (id: string) => {
+    try {
+      await deleteContactMessageInDb(id);
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+      if (selectedMessageId === id) setSelectedMessageId(null);
+      showToast("Mensagem excluída.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao excluir mensagem.";
+      showToast(msg, "error");
+    }
+  };
+
+  // Lia handlers & live test simulator
+  const handleSaveLia = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAction(true);
+    try {
+      await saveLiaSettingsInDb(lia);
+      showToast("Configurações da IA Lia salvas!");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao salvar IA Lia.";
+      showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const simulateLiaReply = (inputText: string) => {
+    const q = inputText.toLowerCase().trim();
+    if (!q) return;
+    for (const qa of lia.customQA) {
+      if (qa.keyword && q.includes(qa.keyword.toLowerCase().trim())) {
+        setLiaPreviewReply(qa.response);
+        return;
+      }
+    }
+    const matchedProd = products.find((p) =>
+      p.name.toLowerCase().includes(q),
+    );
+    if (matchedProd) {
+      setLiaPreviewReply(
+        `Temos ${matchedProd.name} no catálogo por ${matchedProd.price}. ${matchedProd.desc}`,
+      );
+      return;
+    }
+    setLiaPreviewReply(
+      "Posso ajudar com informações sobre nossos produtos, entrega rápida ou montagem de orçamento!",
+    );
+  };
+
+  // Bio handlers
+  const saveBioChanges = async () => {
+    setSavingAction(true);
+    try {
+      await saveBioSettingsInDb(bio);
+      setBioDirty(false);
+      showToast("Página /bio atualizada!");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao salvar página /bio.";
+      showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleSaveBio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveBioChanges();
+  };
+
+  const renderPreviewLinkIcon = (lnk: BioConfig["links"][number]) => {
+    const safeIconImg = sanitizeIconImageSrc(lnk.iconImage);
+    if (safeIconImg) {
+      return (
+        <img
+          src={safeIconImg}
+          alt=""
+          draggable={false}
+          referrerPolicy="no-referrer"
+          className="h-3.5 w-3.5 object-contain rounded-xs"
+        />
+      );
+    }
+    switch (lnk.icon) {
+      case "Palette":
+        return <Palette className="h-3 w-3" />;
+      case "MessageCircle":
+        return <WhatsAppIcon className="h-3 w-3" />;
+      case "Package":
+        return <Package className="h-3 w-3" />;
+      case "Calculator":
+        return <Calculator className="h-3 w-3" />;
+      case "Instagram":
+        return <Instagram className="h-3 w-3" />;
+      case "MapPin":
+        return <MapPin className="h-3 w-3" />;
+      case "ExternalLink":
+        return <ExternalLink className="h-3 w-3" />;
+      case "Sparkles":
+      default:
+        return <Sparkles className="h-3 w-3" />;
+    }
+  };
+
+  const moveBioLink = (idx: number, direction: -1 | 1) => {
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= bio.links.length) return;
+    const copy = [...bio.links];
+    const current = copy[idx];
+    const swap = copy[targetIdx];
+    if (!current || !swap) return;
+    copy[idx] = swap;
+    copy[targetIdx] = current;
+    updateBioState({ ...bio, links: copy });
+  };
+
+  const moveBioLinkToIndex = useCallback(
+    (fromIdx: number, toIdx: number) => {
+      if (
+        fromIdx === toIdx ||
+        fromIdx < 0 ||
+        toIdx < 0 ||
+        fromIdx >= bio.links.length ||
+        toIdx >= bio.links.length
+      ) {
+        return;
+      }
+      const copy = [...bio.links];
+      const [moved] = copy.splice(fromIdx, 1);
+      if (!moved) return;
+      copy.splice(toIdx, 0, moved);
+      updateBioState({ ...bio, links: copy });
+    },
+    [bio, updateBioState],
+  );
+
+  const moveBioLinkToIndexRef = useRef(moveBioLinkToIndex);
+  moveBioLinkToIndexRef.current = moveBioLinkToIndex;
+  const bioLinksCountRef = useRef(bio.links.length);
+  bioLinksCountRef.current = bio.links.length;
+
+  const isPreviewDragging = previewDrag !== null;
+
+  useEffect(() => {
+    if (!isPreviewDragging) return;
+
+    const handlePointerMove = (ev: PointerEvent) => {
+      const current = previewDragRef.current;
+      if (!current) return;
+
+      const dist = Math.hypot(ev.clientX - current.startX, ev.clientY - current.startY);
+      const isActive = current.active || dist >= 5;
+
+      let nextSlot = bioLinksCountRef.current;
+      const container = previewListRef.current;
+      if (container) {
+        const items = Array.from(
+          container.querySelectorAll<HTMLElement>("[data-preview-slot-idx]"),
+        );
+        for (let i = 0; i < items.length; i++) {
+          const el = items[i];
+          if (!el) continue;
+          const rect = el.getBoundingClientRect();
+          const midpoint = rect.top + rect.height / 2;
+          if (ev.clientY < midpoint) {
+            nextSlot = i;
+            break;
+          }
+        }
+      }
+
+      if (isActive) {
+        document.body.style.userSelect = "none";
+      }
+
+      setPreviewDrag((prev) =>
+        prev
+          ? {
+              ...prev,
+              active: isActive,
+              currentX: ev.clientX,
+              currentY: ev.clientY,
+              insertSlot: isActive ? nextSlot : prev.insertSlot,
+            }
+          : null,
+      );
+    };
+
+    const handlePointerUp = () => {
+      const current = previewDragRef.current;
+      document.body.style.userSelect = "";
+      if (current?.active) {
+        const { fromIdx, insertSlot } = current;
+        if (insertSlot !== fromIdx && insertSlot !== fromIdx + 1) {
+          const targetIdx = insertSlot > fromIdx ? insertSlot - 1 : insertSlot;
+          moveBioLinkToIndexRef.current(fromIdx, targetIdx);
+        }
+      }
+      setPreviewDrag(null);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+    return () => {
+      document.body.style.userSelect = "";
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+    };
+  }, [isPreviewDragging]);
+
+  const handlePreviewPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    idx: number,
+    lnk: BioConfig["links"][number],
+  ) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const label =
+      lnk.type === "divider"
+        ? lnk.label.trim()
+          ? `Linha: ${lnk.label.trim()}`
+          : "Linha / Espaçamento"
+        : lnk.label || "Botão";
+    setPreviewDrag({
+      fromIdx: idx,
+      insertSlot: idx,
+      startX: e.clientX,
+      startY: e.clientY,
+      currentX: e.clientX,
+      currentY: e.clientY,
+      active: false,
+      label,
+    });
+  };
+
+  // Newsletter handlers
+  const handleDeleteSubscriber = async (id: string) => {
+    try {
+      await deleteSubscriberInDb(id);
+      setSubscribers((prev) => prev.filter((s) => s.id !== id));
+      showToast("Inscrito removido.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao remover inscrito.";
+      showToast(msg, "error");
+    }
+  };
+
+  const handleCopySubscribers = async () => {
+    if (subscribers.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(
+        subscribers.map((s) => s.email).join(", "),
+      );
+      showToast(`${subscribers.length} e-mail(s) copiados!`);
+    } catch {
+      showToast("Não foi possível copiar os e-mails.", "error");
+    }
+  };
+
+  // Admins handlers
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAction(true);
+    try {
+      await addAdminInDb({
+        uid: newAdminUid,
+        email: newAdminEmail,
+        name: newAdminName,
+      });
+      setNewAdminUid("");
+      setNewAdminEmail("");
+      setNewAdminName("");
+      const updated = await fetchAdmins();
+      setAdmins(updated);
+      showToast("Administrador adicionado!");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao adicionar administrador.";
+      showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleDeleteAdmin = async (uid: string) => {
+    if (user && uid === user.uid) {
+      showToast("Você não pode remover seu próprio acesso.", "error");
+      return;
+    }
+    try {
+      await deleteAdminInDb(uid);
+      setAdmins((prev) => prev.filter((a) => a.uid !== uid));
+      showToast("Administrador removido.");
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao remover administrador.";
+      showToast(msg, "error");
+    }
+  };
+
+  // Computed metrics & filtered lists
+  const pendingQuotesCount = useMemo(
+    () => quotes.filter((q) => q.status === "pending").length,
+    [quotes],
+  );
+  const unreadMessagesCount = useMemo(
+    () => messages.filter((m) => m.status === "unread").length,
+    [messages],
+  );
+  const totalQuotePipeline = useMemo(
+    () =>
+      quotes
+        .filter((q) => q.status !== "cancelled")
+        .reduce((acc, q) => acc + (q.totalEstimate || 0), 0),
+    [quotes],
+  );
+
+  const categoryChartData = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const key of Object.keys(CATEGORY_LABELS)) {
+      counts.set(key, 0);
+    }
+    for (const p of products) {
+      counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).map(([key, total]) => ({
+      category: CATEGORY_LABELS[key] ?? key,
+      total,
+    }));
+  }, [products]);
+
+  const quoteStatusBreakdown = useMemo(() => {
+    const statuses: QuoteStatus[] = ["pending", "contacted", "completed", "cancelled"];
+    return statuses.map((s) => {
+      const matching = quotes.filter((q) => q.status === s);
+      return {
+        status: s,
+        label: QUOTE_STATUS_LABELS[s],
+        count: matching.length,
+        totalValue: matching.reduce((acc, q) => acc + (q.totalEstimate || 0), 0),
+      };
+    });
+  }, [quotes]);
+
+  const filteredProducts = useMemo(() => {
+    const q = prodSearch.trim().toLowerCase();
+    const list = products.filter((p) => {
+      const matchCat = prodFilterCat === "all" || p.category === prodFilterCat;
+      const matchSearch =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.desc.toLowerCase().includes(q) ||
+        p.badge.toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+    if (prodSort === "name") {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (prodSort === "price_asc") {
+      return [...list].sort((a, b) => a.priceNum - b.priceNum);
+    }
+    if (prodSort === "price_desc") {
+      return [...list].sort((a, b) => b.priceNum - a.priceNum);
+    }
+    return list;
+  }, [products, prodSearch, prodFilterCat, prodSort]);
+
+  const filteredQuotes = useMemo(() => {
+    const q = quoteSearch.trim().toLowerCase();
+    return quotes.filter((item) => {
+      const matchStatus =
+        quoteFilterStatus === "all" || item.status === quoteFilterStatus;
+      const matchText =
+        !q ||
+        item.clientName.toLowerCase().includes(q) ||
+        item.clientPhone.toLowerCase().includes(q) ||
+        item.clientAddress.toLowerCase().includes(q) ||
+        item.itemsText.toLowerCase().includes(q);
+      return matchStatus && matchText;
+    });
+  }, [quotes, quoteSearch, quoteFilterStatus]);
+
+  const filteredQuotesTotal = useMemo(
+    () => filteredQuotes.reduce((acc, q) => acc + (q.totalEstimate || 0), 0),
+    [filteredQuotes],
+  );
+
+  const filteredMessages = useMemo(() => {
+    const q = msgSearch.trim().toLowerCase();
+    return messages.filter((m) => {
+      const matchStatus =
+        msgFilterStatus === "all" || m.status === msgFilterStatus;
+      const matchText =
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.contact.toLowerCase().includes(q) ||
+        m.subject.toLowerCase().includes(q) ||
+        m.message.toLowerCase().includes(q);
+      return matchStatus && matchText;
+    });
+  }, [messages, msgSearch, msgFilterStatus]);
+
+  const selectedMessage = useMemo(
+    () =>
+      filteredMessages.find((m) => m.id === selectedMessageId) ??
+      filteredMessages[0] ??
+      null,
+    [filteredMessages, selectedMessageId],
+  );
+
+  const filteredSubscribers = useMemo(() => {
+    const q = subSearch.trim().toLowerCase();
+    return subscribers.filter((s) => !q || s.email.toLowerCase().includes(q));
+  }, [subscribers, subSearch]);
+
+  // Auth loading state
+  if (!authReady || (user && !adminChecked)) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 font-sans">
+        <div className="flex flex-col items-center gap-3 text-slate-500">
+          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          <p className="text-sm font-medium">Verificando sessão administrativa...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Sign-in gate
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6">
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+            <img
+              src={logoImg}
+              alt="NS Aparecida"
+              className="h-11 w-11 rounded-lg object-contain border border-slate-200"
+            />
+            <div>
+              <h1 className="text-lg font-bold tracking-tight text-slate-900 font-[family-name:var(--font-display)]">
+                NS Aparecida Home Center
+              </h1>
+              <p className="text-xs text-slate-500">Console Administrativo</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold text-slate-900 font-[family-name:var(--font-display)]">
+              Acesso ao Painel
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Entre com a conta Google autorizada (<strong className="text-slate-900">{PRIMARY_ADMIN_EMAIL}</strong>) para gerenciar catálogo, orçamentos, mensagens, IA Lia e links da bio.
+            </p>
+          </div>
+
+          {authError && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-lg flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <Button
+            onClick={handleGoogleLogin}
+            disabled={authLoading}
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl gap-2 text-sm"
+          >
+            {authLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ShieldCheck className="h-4 w-4" />
+            )}
+            Entrar com Google
+          </Button>
+
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <Link to="/" className="hover:text-slate-900 inline-flex items-center gap-1.5">
+              <ArrowLeft className="h-3.5 w-3.5" /> Voltar para a loja
+            </Link>
+            <Link to="/bio" className="hover:text-slate-900">
+              Página /bio
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Unauthorized user gate
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6">
+          <div className="flex items-center gap-3 text-red-600">
+            <AlertCircle className="h-6 w-6 shrink-0" />
+            <h1 className="text-xl font-bold text-slate-900 font-[family-name:var(--font-display)]">
+              Acesso Restrito
+            </h1>
+          </div>
+
+          <p className="text-sm text-slate-600 leading-relaxed">
+            A conta <strong className="text-slate-900">{user.email}</strong> não possui permissão de administrador neste painel. Entre com <strong className="text-primary">{PRIMARY_ADMIN_EMAIL}</strong>.
+          </p>
+
+          <div className="flex flex-col gap-2.5">
+            <Button
+              onClick={async () => {
+                await handleLogout();
+                await handleGoogleLogin();
+              }}
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl gap-2"
+            >
+              <ShieldCheck className="h-4 w-4" /> Entrar com {PRIMARY_ADMIN_EMAIL}
+            </Button>
+            <Button
+              onClick={handleLogout}
+              variant="outline"
+              className="w-full border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl gap-2"
+            >
+              <LogOut className="h-4 w-4" /> Sair desta conta
+            </Button>
+            <Button
+              asChild
+              variant="ghost"
+              className="w-full text-slate-600 hover:text-slate-900 rounded-xl"
+            >
+              <Link to="/">Voltar para o site</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const navItems: {
+    id: AdminSection;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    count?: number | undefined;
+  }[] = [
+    { id: "overview", label: "Visão Geral", icon: LayoutDashboard },
+    { id: "products", label: "Produtos", icon: Package, count: products.length },
+    {
+      id: "quotes",
+      label: "Orçamentos",
+      icon: ClipboardList,
+      count: pendingQuotesCount > 0 ? pendingQuotesCount : undefined,
+    },
+    {
+      id: "messages",
+      label: "Mensagens",
+      icon: MessageSquare,
+      count: unreadMessagesCount > 0 ? unreadMessagesCount : undefined,
+    },
+    { id: "lia", label: "IA Lia", icon: Bot },
+    { id: "bio", label: "Página /bio", icon: Sparkles },
+    { id: "whalink", label: "WhaLink", icon: WhatsAppIcon },
+    { id: "testimonials", label: "Avaliações", icon: Star, count: testimonials.length },
+    { id: "newsletter", label: "Newsletter", icon: Mail, count: subscribers.length },
+    { id: "admins", label: "Administradores", icon: Users },
+  ];
+
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="px-5 h-16 flex items-center gap-3 border-b border-slate-200 shrink-0">
+        <img
+          src={logoImg}
+          alt="NS Aparecida"
+          className="h-8 w-8 rounded-md object-contain border border-slate-200"
+        />
+        <span className="font-bold text-sm tracking-tight text-slate-900 whitespace-nowrap font-[family-name:var(--font-display)]">
+          NS Aparecida
+        </span>
+      </div>
+
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeSection === item.id;
+          return (
+            <Link
+              key={item.id}
+              to={`/admin/${ADMIN_SECTION_PATHS[item.id]}` as any}
+              onClick={() => {
+                setMobileSidebarOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              <span className="flex items-center gap-2.5 truncate">
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {typeof item.count === "number" && (
+                <span
+                  className={`text-xs font-mono tabular-nums ${
+                    active ? "text-white/90" : "text-slate-400"
+                  }`}
+                >
+                  {item.count}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="p-4 border-t border-slate-200 space-y-3 shrink-0">
+        <div className="space-y-0.5">
+          <p className="text-xs font-semibold text-slate-900 truncate">
+            {user.displayName || "Administrador"}
+          </p>
+          <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="flex-1 border-slate-200 text-slate-700 hover:bg-slate-100 text-xs h-8 whitespace-nowrap"
+          >
+            <Link to="/bio" target="_blank">
+              Ver /bio
+            </Link>
+          </Button>
+          <Button
+            onClick={handleLogout}
+            variant="outline"
+            size="sm"
+            className="border-slate-200 text-red-600 hover:bg-red-50 hover:border-red-200 text-xs h-8 gap-1 whitespace-nowrap"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Sair
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Compute savings preview for product modal
+  const modalPriceNum = parsePriceToNumber(prodPrice);
+  const modalOldPriceNum = parsePriceToNumber(prodOldPrice);
+  const modalDiscountPct =
+    modalOldPriceNum > modalPriceNum && modalPriceNum > 0
+      ? Math.round(((modalOldPriceNum - modalPriceNum) / modalOldPriceNum) * 100)
+      : 0;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans">
+      {/* Toast notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 border text-sm font-medium ${
+            toast.type === "error"
+              ? "bg-red-600 text-white border-red-700"
+              : "bg-slate-900 text-white border-slate-800"
+          }`}
+        >
+          {toast.type === "error" ? (
+            <AlertCircle className="h-4 w-4 shrink-0" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+          )}
+          <span>{toast.text}</span>
+        </div>
+      )}
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block w-64 bg-white border-r border-slate-200 sticky top-0 h-screen shrink-0">
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-950/40"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[80vw] bg-white border-r border-slate-200 h-full z-10">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="absolute top-4 right-3 p-1.5 text-slate-500 hover:text-slate-900"
+              aria-label="Fechar menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            {renderSidebarContent()}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Breadcrumb Bar */}
+        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900"
+              aria-label="Abrir navegação"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="flex items-center gap-2 text-sm truncate">
+              <span className="text-slate-400 hidden sm:inline">Painel Admin</span>
+              <span className="text-slate-300 hidden sm:inline">/</span>
+              <h1 className="font-bold text-slate-900 truncate font-[family-name:var(--font-display)]">
+                {SECTION_LABELS[activeSection]}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Button
+              onClick={() => void loadAllData()}
+              disabled={dataLoading}
+              variant="outline"
+              size="sm"
+              className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 gap-1.5 text-xs whitespace-nowrap"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${dataLoading ? "animate-spin" : ""}`}
+              />
+              <span className="hidden sm:inline">Atualizar</span>
+            </Button>
+            {activeSection === "products" ? (
+              <Button
+                onClick={openNewProductModal}
+                size="sm"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 text-xs font-semibold whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" /> Novo Produto
+              </Button>
+            ) : (
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 gap-1.5 text-xs whitespace-nowrap"
+              >
+                <Link to="/">
+                  <Globe className="h-3.5 w-3.5" /> Ver Site
+                </Link>
+              </Button>
+            )}
+          </div>
+        </header>
+
+        {/* Main Viewport */}
+        <main className="flex-1 p-4 sm:p-8 max-w-[1440px] w-full mx-auto space-y-8">
+          {/* Initial Loading Skeleton */}
+          {!initialLoaded && dataLoading ? (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((n) => (
+                  <div
+                    key={n}
+                    className="h-28 bg-white border border-slate-200 rounded-xl animate-pulse"
+                  />
+                ))}
+              </div>
+              <div className="h-72 bg-white border border-slate-200 rounded-xl animate-pulse" />
+            </div>
+          ) : null}
+
+          {/* SECTION 1: OVERVIEW */}
+          {activeSection === "overview" && (initialLoaded || !dataLoading) && (
+            <div className="space-y-8">
+              {/* 4-column flat KPI strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+                <div className="p-5 space-y-1.5">
+                  <p className="text-xs font-medium text-slate-500">
+                    Produtos no Catálogo
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
+                    {products.length}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Distribuídos em {Object.keys(CATEGORY_LABELS).length} departamentos
+                  </p>
+                </div>
+
+                <div className="p-5 space-y-1.5">
+                  <p className="text-xs font-medium text-slate-500">
+                    Orçamentos Pendentes
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
+                    {pendingQuotesCount}
+                  </p>
+                  <p className="text-xs text-slate-500 tabular-nums">
+                    De {quotes.length} solicitações registradas
+                  </p>
+                </div>
+
+                <div className="p-5 space-y-1.5">
+                  <p className="text-xs font-medium text-slate-500">
+                    Valor em Orçamentos
+                  </p>
+                  <p className="text-2xl font-bold text-primary font-mono tabular-nums">
+                    {formatNumberToBRL(totalQuotePipeline)}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Excluindo orçamentos cancelados
+                  </p>
+                </div>
+
+                <div className="p-5 space-y-1.5">
+                  <p className="text-xs font-medium text-slate-500">
+                    Mensagens & Newsletter
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
+                    {unreadMessagesCount} <span className="text-sm font-normal text-slate-400">/ {subscribers.length}</span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Mensagens não lidas · Inscritos ativos
+                  </p>
+                </div>
+              </div>
+
+              {/* Analytics + Funnel */}
+              <div className="grid lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                        Produtos por Departamento
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Cobertura atual do catálogo salvo no Firestore
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection("products")}
+                      className="text-xs font-semibold text-primary hover:underline whitespace-nowrap"
+                    >
+                      Gerenciar catálogo
+                    </button>
+                  </div>
+
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={categoryChartData}
+                        margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                        <XAxis
+                          dataKey="category"
+                          tick={{ fontSize: 11, fill: "#64748b" }}
+                          axisLine={{ stroke: "#e2e8f0" }}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          tick={{ fontSize: 11, fill: "#64748b" }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Tooltip
+                          cursor={{ fill: "#f8fafc" }}
+                          contentStyle={{
+                            backgroundColor: "#ffffff",
+                            borderColor: "#e2e8f0",
+                            borderRadius: "8px",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Bar
+                          dataKey="total"
+                          name="Produtos"
+                          fill="#ea580c"
+                          radius={[6, 6, 0, 0]}
+                          maxBarSize={44}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                        Funil de Orçamentos
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Distribuição por etapa de atendimento
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection("quotes")}
+                      className="text-xs font-semibold text-primary hover:underline whitespace-nowrap"
+                    >
+                      Ver todos
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {quoteStatusBreakdown.map((row) => {
+                      const pct =
+                        quotes.length > 0
+                          ? Math.round((row.count / quotes.length) * 100)
+                          : 0;
+                      return (
+                        <div key={row.status} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <QuoteStatusIndicator status={row.status} />
+                            <span className="font-mono tabular-nums text-slate-700 font-medium">
+                              {row.count} ({formatNumberToBRL(row.totalValue)})
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-primary rounded-full transition-all duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Quotes & Recent Messages */}
+              <div className="grid lg:grid-cols-2 gap-6">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                      Últimos Orçamentos
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection("quotes")}
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Abrir fila
+                    </button>
+                  </div>
+                  {quotes.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-slate-500">
+                      Nenhum orçamento recebido até o momento.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {quotes.slice(0, 5).map((q) => (
+                        <div
+                          key={q.id}
+                          className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 truncate">
+                              {q.clientName}
+                            </p>
+                            <p className="text-xs text-slate-500 truncate tabular-nums">
+                              {q.clientPhone} &middot; {formatDateShortPt(q.createdAtMs)}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0 space-y-0.5">
+                            <p className="text-xs font-mono font-semibold text-slate-900 tabular-nums">
+                              {q.totalEstimate > 0
+                                ? formatNumberToBRL(q.totalEstimate)
+                                : "Sob consulta"}
+                            </p>
+                            <QuoteStatusIndicator status={q.status} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                      Mensagens Recentes
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection("messages")}
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      Abrir caixa de entrada
+                    </button>
+                  </div>
+                  {messages.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-slate-500">
+                      Nenhuma mensagem de contato recebida.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {messages.slice(0, 5).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedMessageId(m.id);
+                            setActiveSection("messages");
+                          }}
+                          className="w-full text-left px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 truncate">
+                              {m.name}
+                            </p>
+                            <p className="text-xs text-slate-500 truncate">
+                              {m.subject} &middot; {formatDateShortPt(m.createdAtMs)}
+                            </p>
+                          </div>
+                          <div className="shrink-0">
+                            <MessageStatusIndicator status={m.status} />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 2: PRODUCTS */}
+          {activeSection === "products" && (
+            <div className="space-y-6">
+              {/* Toolbar */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+                <div className="flex flex-col md:flex-row gap-3 justify-between">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Input
+                      placeholder="Buscar por nome, descrição ou etiqueta..."
+                      value={prodSearch}
+                      onChange={(e) => setProdSearch(e.target.value)}
+                      className="pl-9 bg-slate-50 border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={prodSort}
+                      onChange={(e) =>
+                        setProdSort(
+                          e.target.value as "recent" | "name" | "price_asc" | "price_desc",
+                        )
+                      }
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none"
+                    >
+                      <option value="recent">Ordenar: Mais recentes</option>
+                      <option value="name">Ordenar: Nome A–Z</option>
+                      <option value="price_asc">Ordenar: Menor preço</option>
+                      <option value="price_desc">Ordenar: Maior preço</option>
+                    </select>
+
+                    {products.length === 0 && (
+                      <Button
+                        onClick={() => void handleSeedProducts()}
+                        disabled={savingAction}
+                        variant="outline"
+                        size="sm"
+                        className="border-slate-200 text-slate-700 gap-1.5 text-xs whitespace-nowrap"
+                      >
+                        <Download className="h-3.5 w-3.5" /> Importar Catálogo Inicial
+                      </Button>
+                    )}
+
+                    <Button
+                      onClick={openNewProductModal}
+                      size="sm"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 text-xs font-semibold whitespace-nowrap"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Cadastrar Produto
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Category Segmented Filter */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setProdFilterCat("all")}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                      prodFilterCat === "all"
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    Todos ({products.length})
+                  </button>
+                  {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setProdFilterCat(key)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                        prodFilterCat === key
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Products Table */}
+              {filteredProducts.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-3">
+                  <Package className="h-10 w-10 text-slate-300 mx-auto" />
+                  <h3 className="text-base font-bold text-slate-900">
+                    {products.length === 0
+                      ? "Nenhum produto cadastrado no catálogo"
+                      : "Nenhum produto encontrado para o filtro"}
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    {products.length === 0
+                      ? "Cadastre seu primeiro item ou importe o catálogo inicial com um clique."
+                      : "Limpe o campo de busca ou selecione outra categoria."}
+                  </p>
+                  <div className="pt-2 flex flex-wrap justify-center gap-2">
+                    <Button
+                      onClick={openNewProductModal}
+                      size="sm"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
+                    >
+                      <Plus className="h-4 w-4" /> Cadastrar Produto
+                    </Button>
+                    {products.length === 0 && (
+                      <Button
+                        onClick={() => void handleSeedProducts()}
+                        disabled={savingAction}
+                        variant="outline"
+                        size="sm"
+                        className="border-slate-200 gap-1.5"
+                      >
+                        <Download className="h-4 w-4" /> Importar Catálogo Inicial
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                          <th className="py-3 px-4">Produto</th>
+                          <th className="py-3 px-4">Departamento</th>
+                          <th className="py-3 px-4">Etiqueta</th>
+                          <th className="py-3 px-4 text-right">Preço Antigo</th>
+                          <th className="py-3 px-4 text-right">Preço Atual</th>
+                          <th className="py-3 px-4 text-right">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-sm">
+                        {filteredProducts.map((p) => (
+                          <tr
+                            key={p.id}
+                            className="hover:bg-slate-50/80 transition-colors"
+                          >
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-3 min-w-[220px]">
+                                <ProductThumb src={p.image} alt={p.name} />
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-slate-900 truncate max-w-[280px]">
+                                    {p.name}
+                                  </p>
+                                  <p className="text-xs text-slate-500 truncate max-w-[280px]">
+                                    {p.desc || "Sem descrição"}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                              {CATEGORY_LABELS[p.category] ?? p.category}
+                            </td>
+                            <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                              {p.badge || "—"}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-slate-400 line-through whitespace-nowrap">
+                              {p.oldPrice || "—"}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                              {p.price}
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1">
+                                <Button
+                                  onClick={() => openEditProductModal(p)}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 px-2.5 text-xs text-slate-600 hover:text-slate-900"
+                                  title="Editar"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  onClick={() => void handleDuplicateProduct(p)}
+                                  disabled={savingAction}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 px-2.5 text-xs text-slate-600 hover:text-slate-900"
+                                  title="Duplicar"
+                                >
+                                  <CopyPlus className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  onClick={() => void handleDeleteProduct(p.id)}
+                                  disabled={savingAction}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 px-2.5 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  title="Excluir"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SECTION 3: QUOTES */}
+          {activeSection === "quotes" && (
+            <div className="space-y-6">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+                <div className="flex flex-col md:flex-row gap-3 justify-between">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Input
+                      placeholder="Buscar cliente, telefone, endereço ou material..."
+                      value={quoteSearch}
+                      onChange={(e) => setQuoteSearch(e.target.value)}
+                      className="pl-9 bg-slate-50 border-slate-200 text-sm"
+                    />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-slate-500 font-mono tabular-nums">
+                      Total filtrado: <strong className="text-slate-900">{formatNumberToBRL(filteredQuotesTotal)}</strong>
+                    </span>
+                    <Button
+                      onClick={() =>
+                        downloadCsv(
+                          "orcamentos-ns-aparecida.csv",
+                          ["Cliente", "Telefone", "Endereço", "Origem", "Status", "Total", "Data", "Itens"],
+                          filteredQuotes.map((q) => [
+                            q.clientName,
+                            q.clientPhone,
+                            q.clientAddress,
+                            q.source,
+                            QUOTE_STATUS_LABELS[q.status],
+                            formatNumberToBRL(q.totalEstimate),
+                            formatDateTimePt(q.createdAtMs),
+                            q.itemsText,
+                          ]),
+                        )
+                      }
+                      disabled={filteredQuotes.length === 0}
+                      variant="outline"
+                      size="sm"
+                      className="border-slate-200 text-slate-700 gap-1.5 text-xs whitespace-nowrap"
+                    >
+                      <FileSpreadsheet className="h-3.5 w-3.5" /> Exportar CSV
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                  {(
+                    [
+                      ["all", "Todos"],
+                      ["pending", "Pendentes"],
+                      ["contacted", "Em Atendimento"],
+                      ["completed", "Concluídos"],
+                      ["cancelled", "Cancelados"],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setQuoteFilterStatus(val)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                        quoteFilterStatus === val
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredQuotes.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-2">
+                  <ClipboardList className="h-10 w-10 text-slate-300 mx-auto" />
+                  <p className="font-semibold text-slate-900">
+                    Nenhum orçamento encontrado
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Pedidos enviados pelo formulário rápido e pelo Montador de Orçamento aparecem aqui.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredQuotes.map((q) => {
+                    const waPhone = sanitizePhoneForWhatsApp(q.clientPhone);
+                    const waMsg = encodeURIComponent(
+                      `Olá ${q.clientName}! Recebemos seu pedido de orçamento na NS Aparecida Home Center e já estamos preparando os valores para você.`,
+                    );
+                    return (
+                      <div
+                        key={q.id}
+                        className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <h3 className="font-bold text-slate-900 text-base">
+                                {q.clientName}
+                              </h3>
+                              <QuoteStatusIndicator status={q.status} />
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <Phone className="h-3.5 w-3.5 text-slate-400" />
+                                {q.clientPhone}
+                              </span>
+                              {q.clientAddress && (
+                                <>
+                                  <span aria-hidden="true">&middot;</span>
+                                  <span className="inline-flex items-center gap-1">
+                                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                                    {q.clientAddress}
+                                  </span>
+                                </>
+                              )}
+                              <span aria-hidden="true">&middot;</span>
+                              <span>
+                                {q.source === "budget_builder"
+                                  ? "Montador de Orçamento"
+                                  : "Formulário Rápido"}
+                              </span>
+                              <span aria-hidden="true">&middot;</span>
+                              <span className="font-mono tabular-nums">
+                                {formatDateTimePt(q.createdAtMs)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {waPhone && (
+                              <Button
+                                asChild
+                                variant="outline"
+                                size="sm"
+                                className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs gap-1.5 whitespace-nowrap"
+                              >
+                                <a
+                                  href={`https://wa.me/${waPhone}?text=${waMsg}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  <WhatsAppIcon className="h-3.5 w-3.5" /> Responder WhatsApp
+                                </a>
+                              </Button>
+                            )}
+                            <select
+                              value={q.status}
+                              onChange={(e) =>
+                                void handleQuoteStatus(
+                                  q.id,
+                                  e.target.value as QuoteStatus,
+                                )
+                              }
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 outline-none"
+                            >
+                              <option value="pending">Pendente</option>
+                              <option value="contacted">Em Atendimento</option>
+                              <option value="completed">Concluído</option>
+                              <option value="cancelled">Cancelado</option>
+                            </select>
+                            <Button
+                              onClick={() => void handleDeleteQuote(q.id)}
+                              variant="ghost"
+                              size="sm"
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5"
+                              title="Excluir orçamento"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {q.items.length > 0 ? (
+                          <div className="border-t border-slate-100 pt-4">
+                            <table className="w-full text-left border-collapse text-xs">
+                              <thead>
+                                <tr className="text-slate-400 border-b border-slate-100">
+                                  <th className="py-2 font-medium">Item</th>
+                                  <th className="py-2 font-medium text-right">Qtd</th>
+                                  <th className="py-2 font-medium text-right">Unitário</th>
+                                  <th className="py-2 font-medium text-right">Subtotal</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {q.items.map((item, idx) => (
+                                  <tr key={`${item.id}-${idx}`}>
+                                    <td className="py-2 font-medium text-slate-800">
+                                      {item.name}
+                                    </td>
+                                    <td className="py-2 text-right font-mono tabular-nums text-slate-600">
+                                      {item.quantity}
+                                    </td>
+                                    <td className="py-2 text-right font-mono tabular-nums text-slate-600">
+                                      {item.priceStr}
+                                    </td>
+                                    <td className="py-2 text-right font-mono tabular-nums font-semibold text-slate-900">
+                                      {formatNumberToBRL(
+                                        (item.priceNum || 0) * (item.quantity || 1),
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                              {q.totalEstimate > 0 && (
+                                <tfoot>
+                                  <tr className="border-t border-slate-200">
+                                    <td colSpan={3} className="pt-3 font-semibold text-slate-600">
+                                      Estimativa Total
+                                    </td>
+                                    <td className="pt-3 text-right font-mono tabular-nums font-bold text-sm text-primary">
+                                      {formatNumberToBRL(q.totalEstimate)}
+                                    </td>
+                                  </tr>
+                                </tfoot>
+                              )}
+                            </table>
+                          </div>
+                        ) : (
+                          <div className="border-t border-slate-100 pt-3 text-sm text-slate-700 whitespace-pre-wrap">
+                            {q.itemsText}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SECTION 4: MESSAGES */}
+          {activeSection === "messages" && (
+            <div className="space-y-6">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row gap-3 justify-between">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    placeholder="Buscar remetente, assunto ou conteúdo..."
+                    value={msgSearch}
+                    onChange={(e) => setMsgSearch(e.target.value)}
+                    className="pl-9 bg-slate-50 border-slate-200 text-sm"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      ["all", "Todas"],
+                      ["unread", "Não lidas"],
+                      ["read", "Lidas"],
+                      ["replied", "Respondidas"],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setMsgFilterStatus(val)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                        msgFilterStatus === val
+                          ? "bg-slate-900 text-white"
+                          : "text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredMessages.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-2">
+                  <MessageSquare className="h-10 w-10 text-slate-300 mx-auto" />
+                  <p className="font-semibold text-slate-900">
+                    Nenhuma mensagem encontrada
+                  </p>
+                </div>
+              ) : (
+                <div className="grid lg:grid-cols-12 gap-6 items-start">
+                  {/* Inbox List */}
+                  <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                    {filteredMessages.map((m) => {
+                      const active = selectedMessage?.id === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedMessageId(m.id);
+                            if (m.status === "unread") {
+                              void handleMessageStatus(m.id, "read");
+                            }
+                          }}
+                          className={`w-full text-left p-4 space-y-1.5 transition-colors ${
+                            active ? "bg-slate-50" : "hover:bg-slate-50/70"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-sm text-slate-900 truncate">
+                              {m.name}
+                            </span>
+                            <MessageStatusIndicator status={m.status} />
+                          </div>
+                          <p className="text-xs font-medium text-slate-700 truncate">
+                            {m.subject}
+                          </p>
+                          <p className="text-xs text-slate-500 line-clamp-2">
+                            {m.message}
+                          </p>
+                          <p className="text-[11px] text-slate-400 font-mono tabular-nums">
+                            {formatDateTimePt(m.createdAtMs)}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Message Reader */}
+                  <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                    {selectedMessage ? (
+                      <>
+                        <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                          <div className="space-y-1">
+                            <h3 className="text-lg font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                              {selectedMessage.subject}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              De <strong className="text-slate-800">{selectedMessage.name}</strong> &middot; {selectedMessage.contact}
+                              {selectedMessage.email ? ` · ${selectedMessage.email}` : ""} &middot;{" "}
+                              <span className="font-mono tabular-nums">
+                                {formatDateTimePt(selectedMessage.createdAtMs)}
+                              </span>
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={selectedMessage.status}
+                              onChange={(e) =>
+                                void handleMessageStatus(
+                                  selectedMessage.id,
+                                  e.target.value as MessageStatus,
+                                )
+                              }
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 outline-none"
+                            >
+                              <option value="unread">Não lida</option>
+                              <option value="read">Lida</option>
+                              <option value="replied">Respondida</option>
+                            </select>
+                            <Button
+                              onClick={() =>
+                                void handleDeleteMessage(selectedMessage.id)
+                              }
+                              variant="ghost"
+                              size="sm"
+                              className="text-red-600 hover:bg-red-50 px-2.5"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed min-h-[140px]">
+                          {selectedMessage.message}
+                        </div>
+
+                        <div className="pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+                          {selectedMessage.email && (
+                            <Button
+                              asChild
+                              size="sm"
+                              className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 text-xs"
+                            >
+                              <a
+                                href={`mailto:${selectedMessage.email}?subject=${encodeURIComponent(`Re: ${selectedMessage.subject}`)}`}
+                                onClick={() =>
+                                  void handleMessageStatus(selectedMessage.id, "replied")
+                                }
+                              >
+                                <Reply className="h-3.5 w-3.5" /> Responder por E-mail
+                              </a>
+                            </Button>
+                          )}
+                          {sanitizePhoneForWhatsApp(selectedMessage.contact) && (
+                            <Button
+                              asChild
+                              variant="outline"
+                              size="sm"
+                              className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 gap-1.5 text-xs"
+                            >
+                              <a
+                                href={`https://wa.me/${sanitizePhoneForWhatsApp(selectedMessage.contact)}?text=${encodeURIComponent(`Olá ${selectedMessage.name}! Recebemos sua mensagem na NS Aparecida Home Center.`)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() =>
+                                  void handleMessageStatus(selectedMessage.id, "replied")
+                                }
+                              >
+                                <WhatsAppIcon className="h-3.5 w-3.5" /> Responder no WhatsApp
+                              </a>
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SECTION 5: LIA AI */}
+          {activeSection === "lia" && (
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              {/* Editor */}
+              <form
+                onSubmit={handleSaveLia}
+                className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-6"
+              >
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                    Personalização da Assistente Virtual
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Defina apresentação, sugestões de conversa e regras por palavra-chave.
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700">
+                      Nome da Assistente
+                    </label>
+                    <Input
+                      value={lia.name}
+                      onChange={(e) => setLia({ ...lia, name: e.target.value })}
+                      required
+                      className="bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700">
+                      Subtítulo / Especialidade
+                    </label>
+                    <Input
+                      value={lia.subtitle}
+                      onChange={(e) =>
+                        setLia({ ...lia, subtitle: e.target.value })
+                      }
+                      required
+                      className="bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-slate-700">
+                    Saudação Inicial
+                  </label>
+                  <Textarea
+                    rows={3}
+                    value={lia.greeting}
+                    onChange={(e) =>
+                      setLia({ ...lia, greeting: e.target.value })
+                    }
+                    required
+                    className="bg-slate-50 border-slate-200 resize-none"
+                  />
+                </div>
+
+                <div className="space-y-3 pt-4 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-slate-800">
+                      Sugestões Rápidas ({lia.quickPrompts.length})
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setLia({
+                          ...lia,
+                          quickPrompts: [...lia.quickPrompts, "Nova pergunta rápida"],
+                        })
+                      }
+                      className="border-slate-200 text-xs gap-1 h-8"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Adicionar
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {lia.quickPrompts.map((qp, idx) => (
+                      <div key={idx} className="flex gap-2">
+                        <Input
+                          value={qp}
+                          onChange={(e) => {
+                            const updated = [...lia.quickPrompts];
+                            updated[idx] = e.target.value;
+                            setLia({ ...lia, quickPrompts: updated });
+                          }}
+                          className="bg-slate-50 border-slate-200 text-xs"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() =>
+                            setLia({
+                              ...lia,
+                              quickPrompts: lia.quickPrompts.filter(
+                                (_, i) => i !== idx,
+                              ),
+                            })
+                          }
+                          className="text-red-600 hover:bg-red-50 shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-4 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-800">
+                        Regras de Resposta por Palavra-Chave ({lia.customQA.length})
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Respondidas automaticamente antes da busca no catálogo.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setLia({
+                          ...lia,
+                          customQA: [
+                            ...lia.customQA,
+                            { keyword: "", response: "" },
+                          ],
+                        })
+                      }
+                      className="border-slate-200 text-xs gap-1 h-8"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Nova Regra
+                    </Button>
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {lia.customQA.map((qa, idx) => (
+                      <div key={idx} className="py-4 first:pt-1 space-y-2.5">
+                        <div className="flex items-center gap-2">
+                          <Input
+                            placeholder="Palavra-chave (ex: frete, entrega, cimento)"
+                            value={qa.keyword}
+                            onChange={(e) => {
+                              const newQA = lia.customQA.map((item, i) =>
+                                i === idx
+                                  ? { ...item, keyword: e.target.value }
+                                  : item,
+                              );
+                              setLia({ ...lia, customQA: newQA });
+                            }}
+                            className="bg-slate-50 border-slate-200 text-xs font-medium"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              setLia({
+                                ...lia,
+                                customQA: lia.customQA.filter(
+                                  (_, i) => i !== idx,
+                                ),
+                              })
+                            }
+                            className="text-red-600 hover:bg-red-50 shrink-0"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <Textarea
+                          rows={2}
+                          placeholder="Resposta da assistente..."
+                          value={qa.response}
+                          onChange={(e) => {
+                            const newQA = lia.customQA.map((item, i) =>
+                              i === idx
+                                ? { ...item, response: e.target.value }
+                                : item,
+                            );
+                            setLia({ ...lia, customQA: newQA });
+                          }}
+                          className="bg-slate-50 border-slate-200 text-xs resize-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={savingAction}
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl gap-2"
+                >
+                  {savingAction ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  Salvar Configurações da Lia
+                </Button>
+              </form>
+
+              {/* Live Lia Simulator */}
+              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden lg:sticky lg:top-24">
+                <div className="bg-secondary text-secondary-foreground px-5 py-4 flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
+                    <Bot className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm truncate">{lia.name || "Lia"}</p>
+                    <p className="text-[11px] text-slate-300 truncate">
+                      {lia.subtitle || "Assistente Virtual"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 space-y-4 bg-slate-50/50">
+                  <div className="bg-white border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700 leading-relaxed">
+                    {lia.greeting}
+                  </div>
+
+                  {lia.quickPrompts.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {lia.quickPrompts.map((qp, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => {
+                            setLiaPreviewInput(qp);
+                            simulateLiaReply(qp);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-primary/50 text-[11px] font-medium text-slate-700 transition-colors"
+                        >
+                          {qp}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {liaPreviewReply && (
+                    <div className="space-y-2 pt-2 border-t border-slate-200">
+                      <p className="text-[11px] text-slate-400">
+                        Resposta simulada:
+                      </p>
+                      <div className="bg-white border border-primary/30 rounded-xl p-3.5 text-xs text-slate-800 leading-relaxed">
+                        {liaPreviewReply}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex gap-2 pt-2">
+                    <Input
+                      placeholder="Testar palavra-chave ou produto..."
+                      value={liaPreviewInput}
+                      onChange={(e) => setLiaPreviewInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          simulateLiaReply(liaPreviewInput);
+                        }
+                      }}
+                      className="bg-white border-slate-200 text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      onClick={() => simulateLiaReply(liaPreviewInput)}
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
+                    >
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 6: BIO PAGE */}
+          {activeSection === "bio" && (
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              {/* Editor */}
+              <form
+                onSubmit={handleSaveBio}
+                className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-6"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                      Editor da Página /bio
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Organize a ordem, visuais, ícones e destaques dos links oficiais.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="submit"
+                      disabled={savingAction}
+                      size="sm"
+                      className={`text-xs gap-1.5 whitespace-nowrap font-semibold ${
+                        bioDirty
+                          ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                          : "bg-slate-900 hover:bg-slate-800 text-white"
+                      }`}
+                    >
+                      {savingAction ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Save className="h-3.5 w-3.5" />
+                      )}
+                      {bioDirty ? "Salvar Alterações" : "Salvar"}
+                    </Button>
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="border-slate-200 text-xs gap-1.5 whitespace-nowrap"
+                    >
+                      <Link to="/bio" target="_blank">
+                        <ExternalLink className="h-3.5 w-3.5" /> Abrir /bio
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+
+                {bioDirty && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 flex items-center justify-between gap-3 text-xs text-amber-800">
+                    <span>
+                      Você tem alterações não salvas na pré-visualização. Clique em <strong>Salvar</strong> para publicar em /bio.
+                    </span>
+                  </div>
+                )}
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700">
+                      Título da Página
+                    </label>
+                    <Input
+                      value={bio.title}
+                      onChange={(e) => updateBioState({ ...bio, title: e.target.value })}
+                      required
+                      className="bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700">
+                      URL da Foto de Perfil
+                    </label>
+                    <Input
+                      value={bio.avatar}
+                      onChange={(e) =>
+                        updateBioState({ ...bio, avatar: e.target.value })
+                      }
+                      required
+                      className="bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-slate-700">
+                    Subtítulo / Bio
+                  </label>
+                  <Textarea
+                    rows={2}
+                    value={bio.subtitle}
+                    onChange={(e) =>
+                      updateBioState({ ...bio, subtitle: e.target.value })
+                    }
+                    required
+                    className="bg-slate-50 border-slate-200 resize-none"
+                  />
+                </div>
+
+                <div className="space-y-3 pt-4 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-800">
+                        Cartão Central de Atendimento (Rodapé do /bio)
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Edite o telefone, horário e título exibidos no card de atendimento abaixo dos links.
+                      </p>
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700 shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={bio.contactCard?.enabled !== false}
+                        onChange={(e) =>
+                          updateBioState({
+                            ...bio,
+                            contactCard: {
+                              ...(bio.contactCard ?? {}),
+                              enabled: e.target.checked,
+                            },
+                          })
+                        }
+                        className="rounded border-slate-300 text-primary"
+                      />
+                      Exibir card
+                    </label>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-slate-500">
+                        Título do Card
+                      </label>
+                      <Input
+                        value={bio.contactCard?.title ?? "Central de Atendimento"}
+                        onChange={(e) =>
+                          updateBioState({
+                            ...bio,
+                            contactCard: {
+                              ...(bio.contactCard ?? {}),
+                              title: e.target.value,
+                            },
+                          })
+                        }
+                        className="bg-slate-50 border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-slate-500">
+                        Telefone / Região
+                      </label>
+                      <Input
+                        value={bio.contactCard?.phoneLine ?? "(11) 99999-9999 • São Paulo / SP"}
+                        onChange={(e) =>
+                          updateBioState({
+                            ...bio,
+                            contactCard: {
+                              ...(bio.contactCard ?? {}),
+                              phoneLine: e.target.value,
+                            },
+                          })
+                        }
+                        className="bg-slate-50 border-slate-200 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] text-slate-500">
+                      Horário de Atendimento
+                    </label>
+                    <Input
+                      value={bio.contactCard?.hoursLine ?? "Segunda a Sábado: 08h às 18h"}
+                      onChange={(e) =>
+                        updateBioState({
+                          ...bio,
+                          contactCard: {
+                            ...(bio.contactCard ?? {}),
+                            hoursLine: e.target.value,
+                          },
+                        })
+                      }
+                      className="bg-slate-50 border-slate-200 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-800">
+                        Visual Padrão dos Botões
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Aplica aos botões no modo padrão. Para mudar todos de uma vez, clique em &ldquo;Aplicar em todos&rdquo;.
+                      </p>
+                    </div>
+                    {bio.links.some((l) => l.style !== undefined) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          updateBioState({
+                            ...bio,
+                            links: bio.links.map((item) => {
+                              const { style: _removedStyle, ...rest } = item;
+                              return rest;
+                            }),
+                          })
+                        }
+                        className="border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 text-[11px] h-7 px-2.5 font-semibold"
+                      >
+                        Aplicar padrão em todos ({bio.links.filter((l) => l.style !== undefined).length} personalizados)
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {BIO_BUTTON_STYLE_OPTIONS.map((opt) => {
+                      const currentStyle = bio.buttonStyle ?? "card";
+                      const isSelected = currentStyle === opt.id;
+                      const swatchClasses = getBioButtonVisualClasses(opt.id, false);
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => updateBioState({ ...bio, buttonStyle: opt.id })}
+                          className={`text-left p-3 rounded-xl border transition-all space-y-2.5 ${
+                            isSelected
+                              ? "border-primary bg-primary/5 ring-1 ring-primary"
+                              : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                          }`}
+                        >
+                          {opt.id === "feature" ? (
+                            <div
+                              className={`w-full p-2 pointer-events-none space-y-1.5 ${swatchClasses.container}`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span
+                                  className={`h-4 w-4 inline-flex items-center justify-center ${swatchClasses.iconBox}`}
+                                >
+                                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                                </span>
+                                <span className="h-1.5 w-6 rounded-sm bg-slate-200" />
+                              </div>
+                              <div className="h-1.5 w-16 rounded-full bg-slate-700/60" />
+                              <div className="h-1 w-full rounded-full bg-slate-300" />
+                            </div>
+                          ) : (
+                            <div
+                              className={`w-full h-8 px-2.5 flex items-center justify-between pointer-events-none ${swatchClasses.container}`}
+                            >
+                              <span className="flex items-center gap-1.5">
+                                <span
+                                  className={`h-4 w-4 inline-flex items-center justify-center ${swatchClasses.iconBox}`}
+                                >
+                                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                                </span>
+                                <span className="h-1.5 w-12 rounded-full bg-current opacity-30" />
+                              </span>
+                              <ExternalLink className={`h-2.5 w-2.5 ${swatchClasses.arrow}`} />
+                            </div>
+                          )}
+                          <div>
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="text-xs font-semibold text-slate-900">
+                                {opt.label}
+                              </span>
+                              {isSelected && (
+                                <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                              {opt.description}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-4 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-slate-800">
+                      Blocos e Links ({bio.links.length})
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          updateBioState({
+                            ...bio,
+                            links: [
+                              ...bio.links,
+                              {
+                                id: `div_${Date.now()}`,
+                                type: "divider",
+                                label: "",
+                                url: "#divider",
+                                icon: "Minus",
+                                highlight: false,
+                                dividerStyle: "solid",
+                                dividerSpacing: "md",
+                              },
+                            ],
+                          })
+                        }
+                        className="border-slate-200 text-xs gap-1 h-8"
+                      >
+                        <Minus className="h-3.5 w-3.5" /> Adicionar Linha
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          updateBioState({
+                            ...bio,
+                            links: [
+                              ...bio.links,
+                              {
+                                id: `lnk_${Date.now()}`,
+                                label: "Novo Link",
+                                url: "https://",
+                                icon: "ExternalLink",
+                                highlight: false,
+                              },
+                            ],
+                          })
+                        }
+                        className="border-slate-200 text-xs gap-1 h-8"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Adicionar Link
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {bio.links.map((lnk, idx) => {
+                      if (lnk.type === "divider") {
+                        const divStyle = lnk.dividerStyle ?? "solid";
+                        const divSpacing = lnk.dividerSpacing ?? "md";
+                        return (
+                          <div
+                            key={lnk.id}
+                            className="py-3.5 first:pt-1 space-y-3 bg-slate-50/60 -mx-2 px-3 rounded-lg"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                                <Minus className="h-3.5 w-3.5 text-primary" />
+                                Bloco #{idx + 1} · Linha / Espaçamento
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  disabled={idx === 0}
+                                  onClick={() => moveBioLink(idx, -1)}
+                                  className="h-7 w-7 text-slate-500"
+                                  title="Mover para cima"
+                                >
+                                  <ArrowUp className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  disabled={idx === bio.links.length - 1}
+                                  onClick={() => moveBioLink(idx, 1)}
+                                  className="h-7 w-7 text-slate-500"
+                                  title="Mover para baixo"
+                                >
+                                  <ArrowDown className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() =>
+                                    updateBioState({
+                                      ...bio,
+                                      links: bio.links.filter((_, i) => i !== idx),
+                                    })
+                                  }
+                                  className="h-7 w-7 text-red-600 hover:bg-red-50"
+                                  title="Remover"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </div>
+
+                            <div className="grid sm:grid-cols-2 gap-3">
+                              <div className="space-y-1.5">
+                                <label className="text-[11px] text-slate-500 block">
+                                  Estilo da Linha
+                                </label>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {(
+                                    [
+                                      { id: "solid", label: "Linha Sólida" },
+                                      { id: "dashed", label: "Tracejada" },
+                                      { id: "space", label: "Só Espaço" },
+                                    ] as const
+                                  ).map((opt) => (
+                                    <button
+                                      key={opt.id}
+                                      type="button"
+                                      onClick={() => {
+                                        const updated = bio.links.map((item, i) =>
+                                          i === idx
+                                            ? { ...item, dividerStyle: opt.id }
+                                            : item,
+                                        );
+                                        updateBioState({ ...bio, links: updated });
+                                      }}
+                                      className={`px-2.5 py-1 rounded-lg border text-[11px] transition-colors ${
+                                        divStyle === opt.id
+                                          ? "border-primary bg-primary/10 text-primary font-semibold"
+                                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <label className="text-[11px] text-slate-500 block">
+                                  Espaçamento Vertical
+                                </label>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {(
+                                    [
+                                      { id: "sm", label: "Pequeno" },
+                                      { id: "md", label: "Médio" },
+                                      { id: "lg", label: "Grande" },
+                                    ] as const
+                                  ).map((opt) => (
+                                    <button
+                                      key={opt.id}
+                                      type="button"
+                                      onClick={() => {
+                                        const updated = bio.links.map((item, i) =>
+                                          i === idx
+                                            ? { ...item, dividerSpacing: opt.id }
+                                            : item,
+                                        );
+                                        updateBioState({ ...bio, links: updated });
+                                      }}
+                                      className={`px-2.5 py-1 rounded-lg border text-[11px] transition-colors ${
+                                        divSpacing === opt.id
+                                          ? "border-primary bg-primary/10 text-primary font-semibold"
+                                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <label className="text-[11px] text-slate-500">
+                                Texto na linha (opcional)
+                              </label>
+                              <Input
+                                value={lnk.label}
+                                maxLength={120}
+                                placeholder="Deixe vazio para só a linha, ou digite ex: Redes Sociais"
+                                onChange={(e) => {
+                                  const updated = bio.links.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, label: e.target.value }
+                                      : item,
+                                  );
+                                  updateBioState({ ...bio, links: updated });
+                                }}
+                                className="bg-white border-slate-200 text-xs"
+                              />
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      const effectiveLinkStyle = resolveBioButtonStyle(
+                        lnk.style,
+                        bio.buttonStyle,
+                      );
+                      return (
+                        <div key={lnk.id} className="py-4 first:pt-1 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-slate-500">
+                              Botão #{idx + 1}
+                              {lnk.style
+                                ? ` · Visual: ${BIO_BUTTON_STYLE_OPTIONS.find((o) => o.id === lnk.style)?.label ?? lnk.style}`
+                                : " · Usando padrão da página"}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={idx === 0}
+                                onClick={() => moveBioLink(idx, -1)}
+                                className="h-7 w-7 text-slate-500"
+                                title="Mover para cima"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={idx === bio.links.length - 1}
+                                onClick={() => moveBioLink(idx, 1)}
+                                className="h-7 w-7 text-slate-500"
+                                title="Mover para baixo"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() =>
+                                  updateBioState({
+                                    ...bio,
+                                    links: bio.links.filter((_, i) => i !== idx),
+                                  })
+                                }
+                                className="h-7 w-7 text-red-600 hover:bg-red-50"
+                                title="Remover"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="grid sm:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <label className="text-[11px] text-slate-500">
+                                Texto do Botão
+                              </label>
+                              <Input
+                                value={lnk.label}
+                                onChange={(e) => {
+                                  const updated = bio.links.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, label: e.target.value }
+                                      : item,
+                                  );
+                                  updateBioState({ ...bio, links: updated });
+                                }}
+                                className="bg-slate-50 border-slate-200 text-xs"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="text-[11px] text-slate-500">
+                                URL ou Rota (/produtos, #ia, https://...)
+                              </label>
+                              <Input
+                                value={lnk.url}
+                                onChange={(e) => {
+                                  const updated = bio.links.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, url: e.target.value }
+                                      : item,
+                                  );
+                                  updateBioState({ ...bio, links: updated });
+                                }}
+                                className="bg-slate-50 border-slate-200 text-xs"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Independent per-button style selector */}
+                          <div className="space-y-1.5">
+                            <label className="text-[11px] text-slate-500 block">
+                              Visual deste botão (independente)
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updated = bio.links.map((item, i) => {
+                                    if (i !== idx) return item;
+                                    const { style: _removed, ...rest } = item;
+                                    return rest;
+                                  });
+                                  updateBioState({ ...bio, links: updated });
+                                }}
+                                className={`px-2.5 py-1 rounded-lg border text-[11px] transition-colors ${
+                                  lnk.style === undefined
+                                    ? "border-primary bg-primary/10 text-primary font-semibold"
+                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                }`}
+                              >
+                                Padrão da página
+                              </button>
+                              {BIO_BUTTON_STYLE_OPTIONS.map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const updated = bio.links.map((item, i) =>
+                                      i === idx ? { ...item, style: opt.id } : item,
+                                    );
+                                    updateBioState({ ...bio, links: updated });
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg border text-[11px] transition-colors ${
+                                    lnk.style === opt.id
+                                      ? "border-primary bg-primary/10 text-primary font-semibold"
+                                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {effectiveLinkStyle === "feature" && (
+                            <div className="space-y-1">
+                              <label className="text-[11px] text-slate-500">
+                                Descrição do Card (opcional)
+                              </label>
+                              <Input
+                                value={lnk.description ?? ""}
+                                maxLength={200}
+                                placeholder="Ex: Fale com nossa equipe e receba seu orçamento rápido..."
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  const updated = bio.links.map((item, i) => {
+                                    if (i !== idx) return item;
+                                    if (!val) {
+                                      const { description: _removed, ...rest } = item;
+                                      return rest;
+                                    }
+                                    return { ...item, description: val };
+                                  });
+                                  updateBioState({ ...bio, links: updated });
+                                }}
+                                className="bg-slate-50 border-slate-200 text-xs"
+                              />
+                            </div>
+                          )}
+
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <select
+                                value={lnk.icon}
+                                onChange={(e) => {
+                                  const updated = bio.links.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, icon: e.target.value }
+                                      : item,
+                                  );
+                                  updateBioState({ ...bio, links: updated });
+                                }}
+                                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 outline-none"
+                              >
+                                <option value="Sparkles">Sparkles (IA)</option>
+                                <option value="Palette">Palette (Cores)</option>
+                                <option value="MessageCircle">WhatsApp</option>
+                                <option value="Package">Produtos</option>
+                                <option value="Calculator">Orçamento</option>
+                                <option value="Instagram">Instagram</option>
+                                <option value="MapPin">Localização</option>
+                                <option value="ExternalLink">Link Externo</option>
+                              </select>
+
+                              <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer transition-colors">
+                                {bioIconBusyId === lnk.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Upload className="h-3.5 w-3.5 text-slate-500" />
+                                )}
+                                <span>
+                                  {bioIconBusyId === lnk.id
+                                    ? "Enviando..."
+                                    : lnk.iconImage
+                                      ? "Trocar ícone"
+                                      : "Carregar ícone"}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp,image/gif"
+                                  className="sr-only"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    e.target.value = "";
+                                    if (!file) return;
+                                    setBioIconBusyId(lnk.id);
+                                    setBioIconErrorById((prev) => {
+                                      const next = { ...prev };
+                                      delete next[lnk.id];
+                                      return next;
+                                    });
+                                    try {
+                                      const compressedIcon =
+                                        await compressIconFileToDataUrl(file);
+                                      const updated = bio.links.map((item, i) =>
+                                        i === idx
+                                          ? { ...item, iconImage: compressedIcon }
+                                          : item,
+                                      );
+                                      updateBioState({ ...bio, links: updated });
+                                    } catch (err) {
+                                      const msg =
+                                        err instanceof Error
+                                          ? err.message
+                                          : "Erro ao carregar ícone.";
+                                      setBioIconErrorById((prev) => ({
+                                        ...prev,
+                                        [lnk.id]: msg,
+                                      }));
+                                    } finally {
+                                      setBioIconBusyId(null);
+                                    }
+                                  }}
+                                />
+                              </label>
+
+                              {lnk.iconImage && (
+                                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-slate-200 bg-slate-50">
+                                  <img
+                                    src={lnk.iconImage}
+                                    alt="Ícone"
+                                    referrerPolicy="no-referrer"
+                                    className="h-4 w-4 object-contain rounded-xs"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const updated = bio.links.map((item, i) => {
+                                        if (i !== idx) return item;
+                                        const { iconImage: _ic, ...rest } = item;
+                                        return rest;
+                                      });
+                                      updateBioState({ ...bio, links: updated });
+                                    }}
+                                    className="text-[11px] text-red-600 hover:underline font-medium"
+                                  >
+                                    Remover
+                                  </button>
+                                </div>
+                              )}
+
+                              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
+                                <input
+                                  type="checkbox"
+                                  checked={!!lnk.highlight}
+                                  onChange={(e) => {
+                                    const updated = bio.links.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, highlight: e.target.checked }
+                                        : item,
+                                    );
+                                    updateBioState({ ...bio, links: updated });
+                                  }}
+                                  className="rounded border-slate-300 text-primary"
+                                />
+                                Destacar botão
+                              </label>
+                            </div>
+                            {bioIconErrorById[lnk.id] && (
+                              <p className="text-[11px] text-amber-600">
+                                {bioIconErrorById[lnk.id]}
+                              </p>
+                            )}
+                          </div>
+
+                          {effectiveLinkStyle === "feature" && (
+                            <div className="rounded-lg border border-slate-200 bg-slate-50/70 overflow-hidden">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedBioMediaId(
+                                    expandedBioMediaId === lnk.id ? null : lnk.id,
+                                  )
+                                }
+                                className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-slate-100/80 transition-colors"
+                              >
+                                <span className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                                  {lnk.cardMapUrl ? (
+                                    <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                                  ) : lnk.cardImage ? (
+                                    <ImagePlus className="h-3.5 w-3.5 text-primary shrink-0" />
+                                  ) : (
+                                    <ImagePlus className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                                  )}
+                                  <span>Mídia do Card</span>
+                                  <span className="font-normal text-slate-500">
+                                    {lnk.cardMapUrl
+                                      ? "· Google Maps ativo"
+                                      : lnk.cardImage
+                                        ? "· Imagem carregada"
+                                        : "· Mapa ou Imagem (opcional)"}
+                                  </span>
+                                </span>
+                                <ChevronDown
+                                  className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                                    expandedBioMediaId === lnk.id ? "rotate-180" : ""
+                                  }`}
+                                />
+                              </button>
+
+                              {expandedBioMediaId === lnk.id && (() => {
+                                const activeTab =
+                                  bioMediaModeById[lnk.id] ??
+                                  (lnk.cardImage ? "image" : "map");
+                                const mapDraft =
+                                  bioMapDraftById[lnk.id] ?? lnk.cardMapUrl ?? "";
+                                const imageUrlDraft =
+                                  bioImageDraftById[lnk.id] ??
+                                  (lnk.cardImage?.startsWith("data:")
+                                    ? ""
+                                    : (lnk.cardImage ?? ""));
+                                const mediaErr = bioMediaErrorById[lnk.id];
+
+                                const clearMediaOnLink = () => {
+                                  const updated = bio.links.map((item, i) => {
+                                    if (i !== idx) return item;
+                                    const {
+                                      cardMapUrl: _m,
+                                      cardImage: _img,
+                                      ...rest
+                                    } = item;
+                                    return rest;
+                                  });
+                                  updateBioState({ ...bio, links: updated });
+                                  setBioMapDraftById((prev) => ({
+                                    ...prev,
+                                    [lnk.id]: "",
+                                  }));
+                                  setBioImageDraftById((prev) => ({
+                                    ...prev,
+                                    [lnk.id]: "",
+                                  }));
+                                  setBioMediaErrorById((prev) => {
+                                    const next = { ...prev };
+                                    delete next[lnk.id];
+                                    return next;
+                                  });
+                                };
+
+                                const switchMediaTab = (tab: "map" | "image") => {
+                                  setBioMediaModeById((prev) => ({
+                                    ...prev,
+                                    [lnk.id]: tab,
+                                  }));
+                                  setBioMediaErrorById((prev) => {
+                                    const next = { ...prev };
+                                    delete next[lnk.id];
+                                    return next;
+                                  });
+                                  // Enforce mutually exclusive media: clear the opposite field
+                                  const updated = bio.links.map((item, i) => {
+                                    if (i !== idx) return item;
+                                    if (tab === "map") {
+                                      const { cardImage: _img, ...rest } = item;
+                                      return rest;
+                                    }
+                                    const { cardMapUrl: _m, ...rest } = item;
+                                    return rest;
+                                  });
+                                  updateBioState({ ...bio, links: updated });
+                                  if (tab === "image") {
+                                    setBioMapDraftById((prev) => ({
+                                      ...prev,
+                                      [lnk.id]: "",
+                                    }));
+                                  } else {
+                                    setBioImageDraftById((prev) => ({
+                                      ...prev,
+                                      [lnk.id]: "",
+                                    }));
+                                  }
+                                };
+
+                                return (
+                                  <div className="p-3 border-t border-slate-200 bg-white space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() => switchMediaTab("map")}
+                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition-colors ${
+                                            activeTab === "map"
+                                              ? "border-primary bg-primary/10 text-primary font-semibold"
+                                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                          }`}
+                                        >
+                                          <MapPin className="h-3 w-3" />
+                                          Mapa Google Maps
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => switchMediaTab("image")}
+                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition-colors ${
+                                            activeTab === "image"
+                                              ? "border-primary bg-primary/10 text-primary font-semibold"
+                                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                          }`}
+                                        >
+                                          <ImagePlus className="h-3 w-3" />
+                                          Carregar Imagem
+                                        </button>
+                                      </div>
+
+                                      {(lnk.cardMapUrl || lnk.cardImage) && (
+                                        <button
+                                          type="button"
+                                          onClick={clearMediaOnLink}
+                                          className="text-[11px] text-red-600 hover:underline font-medium"
+                                        >
+                                          Remover mídia
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    {activeTab === "map" ? (
+                                      <div className="space-y-1.5">
+                                        <label className="text-[11px] text-slate-500 block">
+                                          Cole o código &lt;iframe&gt; para incorporar do Google Maps
+                                        </label>
+                                        <Textarea
+                                          rows={2}
+                                          value={mapDraft}
+                                          placeholder='<iframe src="https://www.google.com/maps/embed?pb=..." ...></iframe>'
+                                          onChange={(e) => {
+                                            const raw = e.target.value;
+                                            setBioMapDraftById((prev) => ({
+                                              ...prev,
+                                              [lnk.id]: raw,
+                                            }));
+                                            if (!raw.trim()) {
+                                              const updated = bio.links.map((item, i) => {
+                                                if (i !== idx) return item;
+                                                const {
+                                                  cardMapUrl: _m,
+                                                  cardImage: _img,
+                                                  ...rest
+                                                } = item;
+                                                return rest;
+                                              });
+                                              updateBioState({ ...bio, links: updated });
+                                              setBioMediaErrorById((prev) => {
+                                                const next = { ...prev };
+                                                delete next[lnk.id];
+                                                return next;
+                                              });
+                                              return;
+                                            }
+                                            const safeUrl = extractSafeGoogleMapsEmbedUrl(raw);
+                                            if (safeUrl) {
+                                              const updated = bio.links.map((item, i) => {
+                                                if (i !== idx) return item;
+                                                const { cardImage: _img, ...rest } = item;
+                                                return { ...rest, cardMapUrl: safeUrl };
+                                              });
+                                              updateBioState({ ...bio, links: updated });
+                                              setBioMediaErrorById((prev) => {
+                                                const next = { ...prev };
+                                                delete next[lnk.id];
+                                                return next;
+                                              });
+                                            } else {
+                                              setBioMediaErrorById((prev) => ({
+                                                ...prev,
+                                                [lnk.id]:
+                                                  "Cole o código <iframe> ou link de incorporação oficial do Google Maps (Compartilhar → Incorporar um mapa).",
+                                              }));
+                                            }
+                                          }}
+                                          className="bg-slate-50 border-slate-200 text-xs font-mono resize-none"
+                                        />
+                                        {lnk.cardMapUrl && !mediaErr && (
+                                          <p className="text-[11px] text-emerald-600 flex items-center gap-1 font-medium">
+                                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                                            Mapa do Google Maps reconhecido e pronto para exibir.
+                                          </p>
+                                        )}
+                                        {mediaErr && (
+                                          <p className="text-[11px] text-amber-600">
+                                            {mediaErr}
+                                          </p>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <div className="space-y-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer transition-colors">
+                                            {bioMediaBusyId === lnk.id ? (
+                                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                            ) : (
+                                              <Upload className="h-3.5 w-3.5" />
+                                            )}
+                                            <span>
+                                              {bioMediaBusyId === lnk.id
+                                                ? "Processando..."
+                                                : "Carregar imagem do aparelho"}
+                                            </span>
+                                            <input
+                                              type="file"
+                                              accept="image/png,image/jpeg,image/webp,image/gif"
+                                              className="sr-only"
+                                              onChange={async (e) => {
+                                                const file = e.target.files?.[0];
+                                                e.target.value = "";
+                                                if (!file) return;
+                                                setBioMediaBusyId(lnk.id);
+                                                setBioMediaErrorById((prev) => {
+                                                  const next = { ...prev };
+                                                  delete next[lnk.id];
+                                                  return next;
+                                                });
+                                                try {
+                                                  const compressed =
+                                                    await compressImageFileToDataUrl(file);
+                                                  const updated = bio.links.map((item, i) => {
+                                                    if (i !== idx) return item;
+                                                    const { cardMapUrl: _m, ...rest } = item;
+                                                    return { ...rest, cardImage: compressed };
+                                                  });
+                                                  updateBioState({ ...bio, links: updated });
+                                                  setBioImageDraftById((prev) => ({
+                                                    ...prev,
+                                                    [lnk.id]: "",
+                                                  }));
+                                                } catch (err) {
+                                                  const msg =
+                                                    err instanceof Error
+                                                      ? err.message
+                                                      : "Não foi possível carregar a imagem.";
+                                                  setBioMediaErrorById((prev) => ({
+                                                    ...prev,
+                                                    [lnk.id]: msg,
+                                                  }));
+                                                } finally {
+                                                  setBioMediaBusyId(null);
+                                                }
+                                              }}
+                                            />
+                                          </label>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                          <label className="text-[11px] text-slate-500 block">
+                                            Ou informe uma URL https:// da imagem
+                                          </label>
+                                          <Input
+                                            value={imageUrlDraft}
+                                            placeholder="https://..."
+                                            onChange={(e) => {
+                                              const raw = e.target.value;
+                                              setBioImageDraftById((prev) => ({
+                                                ...prev,
+                                                [lnk.id]: raw,
+                                              }));
+                                              const val = raw.trim();
+                                              if (!val) {
+                                                const updated = bio.links.map((item, i) => {
+                                                  if (i !== idx) return item;
+                                                  const {
+                                                    cardImage: _img,
+                                                    cardMapUrl: _m,
+                                                    ...rest
+                                                  } = item;
+                                                  return rest;
+                                                });
+                                                updateBioState({ ...bio, links: updated });
+                                                setBioMediaErrorById((prev) => {
+                                                  const next = { ...prev };
+                                                  delete next[lnk.id];
+                                                  return next;
+                                                });
+                                                return;
+                                              }
+                                              const safeImg = sanitizeCardImageSrc(val);
+                                              if (safeImg) {
+                                                const updated = bio.links.map((item, i) => {
+                                                  if (i !== idx) return item;
+                                                  const { cardMapUrl: _m, ...rest } = item;
+                                                  return { ...rest, cardImage: safeImg };
+                                                });
+                                                updateBioState({ ...bio, links: updated });
+                                                setBioMediaErrorById((prev) => {
+                                                  const next = { ...prev };
+                                                  delete next[lnk.id];
+                                                  return next;
+                                                });
+                                              } else {
+                                                setBioMediaErrorById((prev) => ({
+                                                  ...prev,
+                                                  [lnk.id]:
+                                                    "Informe um link https:// válido para a imagem.",
+                                                }));
+                                              }
+                                            }}
+                                            className="bg-slate-50 border-slate-200 text-xs"
+                                          />
+                                        </div>
+
+                                        {mediaErr && (
+                                          <p className="text-[11px] text-amber-600">
+                                            {mediaErr}
+                                          </p>
+                                        )}
+
+                                        {lnk.cardImage && (
+                                          <div className="flex items-center gap-3 pt-1">
+                                            <img
+                                              src={lnk.cardImage}
+                                              alt={lnk.label}
+                                              referrerPolicy="no-referrer"
+                                              className="h-14 w-24 rounded-md object-cover border border-slate-200 bg-slate-100"
+                                            />
+                                            <span className="text-[11px] text-emerald-600 font-medium">
+                                              Imagem pronta no card.
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={savingAction}
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl gap-2"
+                >
+                  {savingAction ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  Salvar Página /bio
+                </Button>
+              </form>
+
+              {/* Live Mobile /bio Preview */}
+              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 lg:sticky lg:top-24 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-600">
+                      Pré-visualização em Tempo Real
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Arraste qualquer bloco abaixo para mudar a ordem
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={savingAction}
+                    onClick={() => void saveBioChanges()}
+                    className={`h-7 px-2.5 text-[11px] gap-1 ${
+                      bioDirty
+                        ? "bg-primary hover:bg-primary/90 text-primary-foreground"
+                        : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {savingAction ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Save className="h-3 w-3" />
+                    )}
+                    {bioDirty ? "Salvar alterações" : "Salvo"}
+                  </Button>
+                </div>
+                <div className="border border-slate-200 rounded-2xl overflow-hidden bg-background">
+                  <div className="bg-primary text-primary-foreground text-[10px] py-1.5 px-3 text-center font-medium">
+                    NS Aparecida Home Center
+                  </div>
+                  <div className="p-5 flex flex-col items-center text-center space-y-4">
+                    <img
+                      src={bio.avatar || "/uploads/download.png"}
+                      alt={bio.title}
+                      draggable={false}
+                      referrerPolicy="no-referrer"
+                      className="h-16 w-16 rounded-full object-cover border-2 border-slate-200"
+                    />
+                    <div className="space-y-1">
+                      <h3 className="font-bold text-sm text-slate-900">
+                        {bio.title}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 max-w-[240px]">
+                        {bio.subtitle}
+                      </p>
+                    </div>
+                    <div ref={previewListRef} className="w-full space-y-2.5 pt-1 relative">
+                      {bio.links.map((lnk, idx) => {
+                        const isDraggingActive = Boolean(previewDrag?.active);
+                        const isDraggingThis =
+                          isDraggingActive && previewDrag?.fromIdx === idx;
+                        const showDropLineBefore =
+                          isDraggingActive &&
+                          previewDrag !== null &&
+                          previewDrag.insertSlot === idx &&
+                          previewDrag.insertSlot !== previewDrag.fromIdx &&
+                          previewDrag.insertSlot !== previewDrag.fromIdx + 1;
+
+                        const dragStateClass = isDraggingThis
+                          ? "opacity-35 scale-[0.98] ring-2 ring-dashed ring-primary/50"
+                          : "";
+
+                        const dropBar = showDropLineBefore ? (
+                          <div className="relative h-0 z-20 pointer-events-none">
+                            <div className="absolute -top-2.5 inset-x-0 flex items-center">
+                              <span className="h-2.5 w-2.5 rounded-full bg-primary shrink-0 -mr-1 shadow-xs" />
+                              <div className="flex-1 h-0.5 bg-primary rounded-full shadow-xs" />
+                              <span className="ml-1.5 text-[10px] font-bold text-white bg-primary px-2 py-0.5 rounded-full shrink-0 shadow-xs">
+                                Soltar aqui
+                              </span>
+                            </div>
+                          </div>
+                        ) : null;
+
+                        if (lnk.type === "divider") {
+                          const spacingClass =
+                            lnk.dividerSpacing === "sm"
+                              ? "py-1.5"
+                              : lnk.dividerSpacing === "lg"
+                                ? "py-4"
+                                : "py-2.5";
+                          const divStyle = lnk.dividerStyle ?? "solid";
+                          const trimmedLabel = lnk.label.trim();
+                          const lineBorderClass =
+                            divStyle === "dashed"
+                              ? "border-t border-dashed border-slate-300"
+                              : "border-t border-slate-200";
+
+                          return (
+                            <div key={lnk.id} data-preview-slot-idx={idx}>
+                              {dropBar}
+                              <div
+                                onPointerDown={(e) =>
+                                  handlePreviewPointerDown(e, idx, lnk)
+                                }
+                                title="Arraste para mover esta linha"
+                                className={`group/drag w-full flex items-center gap-2 rounded-lg px-1.5 cursor-grab active:cursor-grabbing select-none transition-all hover:bg-slate-100/80 ${spacingClass} ${dragStateClass}`}
+                              >
+                                <GripVertical className="h-3.5 w-3.5 text-slate-300 group-hover/drag:text-slate-500 shrink-0 touch-none" />
+                                {divStyle === "space" ? (
+                                  trimmedLabel ? (
+                                    <span className="mx-auto text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                      {trimmedLabel}
+                                    </span>
+                                  ) : (
+                                    <span className="flex-1 border-t border-dotted border-slate-200/80 group-hover/drag:border-slate-300" />
+                                  )
+                                ) : trimmedLabel ? (
+                                  <>
+                                    <div className={`flex-1 ${lineBorderClass}`} />
+                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
+                                      {trimmedLabel}
+                                    </span>
+                                    <div className={`flex-1 ${lineBorderClass}`} />
+                                  </>
+                                ) : (
+                                  <div className={`flex-1 ${lineBorderClass}`} />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        const effectiveStyle = resolveBioButtonStyle(
+                          lnk.style,
+                          bio.buttonStyle,
+                        );
+                        const previewBtn = getBioButtonVisualClasses(
+                          effectiveStyle,
+                          lnk.highlight,
+                        );
+                        if (effectiveStyle === "feature") {
+                          const previewMapUrl = extractSafeGoogleMapsEmbedUrl(
+                            lnk.cardMapUrl,
+                          );
+                          const previewImg = previewMapUrl
+                            ? null
+                            : sanitizeCardImageSrc(lnk.cardImage);
+                          return (
+                            <div key={lnk.id} data-preview-slot-idx={idx}>
+                              {dropBar}
+                              <div
+                                onPointerDown={(e) =>
+                                  handlePreviewPointerDown(e, idx, lnk)
+                                }
+                                title="Arraste para mover este card"
+                                className={`group/drag w-full p-3.5 text-left transition-all space-y-2 cursor-grab active:cursor-grabbing select-none ${previewBtn.container} ${dragStateClass}`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-1.5">
+                                    <GripVertical
+                                      className={`h-3.5 w-3.5 shrink-0 touch-none transition-opacity ${
+                                        lnk.highlight
+                                          ? "text-white/60 group-hover/drag:text-white"
+                                          : "text-slate-300 group-hover/drag:text-slate-500"
+                                      }`}
+                                    />
+                                    <span
+                                      className={`h-6 w-6 inline-flex items-center justify-center ${previewBtn.iconBox}`}
+                                    >
+                                      {renderPreviewLinkIcon(lnk)}
+                                    </span>
+                                  </div>
+                                  <span
+                                    className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                                      lnk.highlight
+                                        ? "bg-white/15 text-white"
+                                        : "bg-slate-100 text-slate-500"
+                                    }`}
+                                  >
+                                    {previewMapUrl
+                                      ? "Mapa"
+                                      : lnk.highlight
+                                        ? "Destaque"
+                                        : "Card"}
+                                  </span>
+                                </div>
+                                <div className="space-y-0.5">
+                                  <p className="text-xs font-bold leading-snug truncate">
+                                    {lnk.label}
+                                  </p>
+                                  <p
+                                    className={`text-[10px] leading-snug line-clamp-2 ${
+                                      lnk.highlight
+                                        ? "text-white/85"
+                                        : "text-slate-500"
+                                    }`}
+                                  >
+                                    {lnk.description?.trim() ||
+                                      "Clique para abrir este conteúdo."}
+                                  </p>
+                                </div>
+                                {previewMapUrl && (
+                                  <div className="w-full h-48 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 pointer-events-none">
+                                    <iframe
+                                      src={previewMapUrl}
+                                      title={lnk.label}
+                                      loading="lazy"
+                                      referrerPolicy="no-referrer-when-downgrade"
+                                      className="w-full h-full border-0 pointer-events-none"
+                                    />
+                                  </div>
+                                )}
+                                {previewImg && (
+                                  <div className="w-full h-24 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 pointer-events-none">
+                                    <img
+                                      src={previewImg}
+                                      alt={lnk.label}
+                                      draggable={false}
+                                      referrerPolicy="no-referrer"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                )}
+                                <div
+                                  className={`pt-1.5 border-t flex items-center justify-between text-[10px] font-semibold ${
+                                    lnk.highlight
+                                      ? "border-white/20 text-white"
+                                      : "border-slate-200 text-primary"
+                                  }`}
+                                >
+                                  <span>Clique para abrir</span>
+                                  <ExternalLink
+                                    className={`h-3 w-3 ${previewBtn.arrow}`}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div key={lnk.id} data-preview-slot-idx={idx}>
+                            {dropBar}
+                            <div
+                              onPointerDown={(e) =>
+                                handlePreviewPointerDown(e, idx, lnk)
+                              }
+                              title="Arraste para mover este botão"
+                              className={`group/drag w-full px-3 py-2.5 text-xs font-semibold flex items-center justify-between transition-all cursor-grab active:cursor-grabbing select-none ${previewBtn.container} ${dragStateClass}`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <GripVertical
+                                  className={`h-3.5 w-3.5 shrink-0 touch-none transition-opacity ${
+                                    lnk.highlight
+                                      ? "text-white/60 group-hover/drag:text-white"
+                                      : "text-slate-300 group-hover/drag:text-slate-500"
+                                  }`}
+                                />
+                                <span
+                                  className={`h-6 w-6 shrink-0 inline-flex items-center justify-center ${previewBtn.iconBox}`}
+                                >
+                                  {renderPreviewLinkIcon(lnk)}
+                                </span>
+                                <span className="truncate">{lnk.label}</span>
+                              </div>
+                              <ExternalLink
+                                className={`h-3.5 w-3.5 shrink-0 ${previewBtn.arrow}`}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {previewDrag?.active &&
+                        previewDrag.insertSlot === bio.links.length &&
+                        previewDrag.insertSlot !== previewDrag.fromIdx + 1 && (
+                          <div className="relative h-0 z-20 pointer-events-none">
+                            <div className="absolute -top-1.5 inset-x-0 flex items-center">
+                              <span className="h-2.5 w-2.5 rounded-full bg-primary shrink-0 -mr-1 shadow-xs" />
+                              <div className="flex-1 h-0.5 bg-primary rounded-full shadow-xs" />
+                              <span className="ml-1.5 text-[10px] font-bold text-white bg-primary px-2 py-0.5 rounded-full shrink-0 shadow-xs">
+                                Soltar aqui
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                    </div>
+                  </div>
+                </div>
+                {previewDrag?.active && (
+                  <div
+                    className="fixed z-50 pointer-events-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg border border-slate-700"
+                    style={{
+                      left: previewDrag.currentX + 12,
+                      top: previewDrag.currentY - 18,
+                    }}
+                  >
+                    <GripVertical className="h-3.5 w-3.5 text-slate-400" />
+                    <span className="max-w-[180px] truncate">
+                      {previewDrag.label}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 6B: WHALINK */}
+          {activeSection === "whalink" && (() => {
+            const whaDigits = whaNumber.replace(/\D/g, "");
+            const whaFormattedPhone =
+              whaDigits.length === 10 || whaDigits.length === 11
+                ? `55${whaDigits}`
+                : whaDigits.length >= 12 && whaDigits.length <= 15
+                  ? whaDigits
+                  : null;
+            const whaGeneratedUrl = whaFormattedPhone
+              ? `https://wa.me/${whaFormattedPhone}${
+                  whaMessage.trim()
+                    ? `?text=${encodeURIComponent(whaMessage.trim())}`
+                    : ""
+                }`
+              : "";
+
+            const handleCopyWhaLink = async () => {
+              if (!whaGeneratedUrl) return;
+              try {
+                await navigator.clipboard.writeText(whaGeneratedUrl);
+                setWhaCopied(true);
+                showToast("Link do WhatsApp copiado!");
+                setTimeout(() => setWhaCopied(false), 2500);
+              } catch {
+                showToast("Não foi possível copiar o link.", "error");
+              }
+            };
+
+            return (
+              <div className="grid lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+                        <WhatsAppIcon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                          WhaLink · Gerador de Link do WhatsApp
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Digite o número com DDD e a mensagem desejada para gerar o link pronto.
+                        </p>
+                      </div>
+                    </div>
+                    {(whaNumber || whaMessage) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setWhaNumber("");
+                          setWhaMessage("");
+                          setWhaCopied(false);
+                        }}
+                        className="text-xs text-slate-500 hover:text-slate-800 h-8"
+                      >
+                        Limpar
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700">
+                        Número do WhatsApp (com DDD)
+                      </label>
+                      <Input
+                        type="tel"
+                        value={whaNumber}
+                        onChange={(e) => {
+                          setWhaNumber(e.target.value);
+                          setWhaCopied(false);
+                        }}
+                        placeholder="Ex: (11) 99999-9999 ou 5511999999999"
+                        className="bg-slate-50 border-slate-200"
+                      />
+                      <p className="text-[11px] text-slate-500">
+                        Para números do Brasil (10 ou 11 dígitos), o código +55 é incluído automaticamente.
+                      </p>
+                      {whaDigits.length > 0 && !whaFormattedPhone && (
+                        <p className="text-[11px] text-amber-600 font-medium">
+                          Informe um número válido com DDD (mínimo de 10 dígitos).
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700">
+                        Mensagem personalizada (opcional)
+                      </label>
+                      <Textarea
+                        rows={4}
+                        value={whaMessage}
+                        onChange={(e) => {
+                          setWhaMessage(e.target.value);
+                          setWhaCopied(false);
+                        }}
+                        placeholder="Ex: Olá! Gostaria de fazer um orçamento de materiais."
+                        className="bg-slate-50 border-slate-200 resize-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Link Gerado
+                    </h3>
+                    {whaGeneratedUrl && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                        <CheckCircle2 className="h-3 w-3" /> Pronto
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 min-h-[84px] flex items-center">
+                    {whaGeneratedUrl ? (
+                      <p className="text-xs font-mono text-slate-800 break-all select-all leading-relaxed">
+                        {whaGeneratedUrl}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        Digite o número de WhatsApp ao lado para gerar seu link aqui.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <Button
+                      type="button"
+                      disabled={!whaGeneratedUrl}
+                      onClick={() => void handleCopyWhaLink()}
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-5 rounded-xl gap-2"
+                    >
+                      {whaCopied ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                      {whaCopied ? "Link Copiado!" : "Copiar Link"}
+                    </Button>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {whaGeneratedUrl ? (
+                        <Button
+                          asChild
+                          variant="outline"
+                          className="border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl gap-1.5 text-xs"
+                        >
+                          <a
+                            href={whaGeneratedUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" /> Testar Link
+                          </a>
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          disabled
+                          variant="outline"
+                          className="border-slate-200 text-slate-400 rounded-xl gap-1.5 text-xs"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> Testar Link
+                        </Button>
+                      )}
+
+                      <Button
+                        type="button"
+                        disabled={!whaGeneratedUrl}
+                        variant="outline"
+                        onClick={() => {
+                          if (!whaGeneratedUrl) return;
+                          updateBioState({
+                            ...bio,
+                            links: [
+                              ...bio.links,
+                              {
+                                id: `lnk_${Date.now()}`,
+                                label: "Falar no WhatsApp",
+                                url: whaGeneratedUrl,
+                                icon: "MessageCircle",
+                                highlight: false,
+                              },
+                            ],
+                          });
+                          setActiveSection("bio");
+                          showToast("Botão adicionado à prévia da /bio! Clique em Salvar para publicar.");
+                        }}
+                        className="border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl gap-1.5 text-xs"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Usar na /bio
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* SECTION: TESTIMONIALS */}
+          {activeSection === "testimonials" && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white border border-slate-200 rounded-xl p-6">
+                <div>
+                  <h1 className="text-xl font-bold text-slate-900 tracking-tight font-[family-name:var(--font-display)]">
+                    Avaliações & Depoimentos
+                  </h1>
+                  <p className="text-sm text-slate-500 mt-0.5">
+                    Gerencie os depoimentos exibidos na seção "O que nossos clientes dizem" do site.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={handleSeedDefaultTestimonials}
+                    disabled={savingAction}
+                    className="border-slate-200 text-slate-700 hover:bg-slate-50 gap-2"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    Carregar Padrões
+                  </Button>
+                  <Button
+                    onClick={handleOpenNewTestimonial}
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2 font-semibold"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Nova Avaliação
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {testimonials.map((t) => (
+                  <div
+                    key={t.id}
+                    className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col space-y-4 shadow-xs relative group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: 5 }).map((_, s) => (
+                          <Star
+                            key={s}
+                            className={`h-4 w-4 ${s < t.rating ? "fill-amber-400 text-amber-400" : "text-slate-200"}`}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 text-slate-500 hover:text-slate-900"
+                          onClick={() => handleOpenEditTestimonial(t)}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                          onClick={() => handleDeleteTestimonial(t.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <p className="text-sm text-slate-700 leading-relaxed flex-1">
+                      "{t.content}"
+                    </p>
+
+                    <div className="flex items-center gap-3 pt-3 border-t border-slate-100">
+                      <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0">
+                        {t.initial || (t.name ? t.name.charAt(0).toUpperCase() : "C")}
+                      </div>
+                      <div className="overflow-hidden">
+                        <p className="font-bold text-sm text-slate-900 truncate flex items-center gap-1.5">
+                          {t.name}
+                          <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">{t.role}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {testimonials.length === 0 && (
+                  <div className="col-span-full py-16 text-center bg-white border border-slate-200 rounded-xl text-slate-500 space-y-3">
+                    <Star className="h-10 w-10 mx-auto text-slate-300" />
+                    <p className="font-medium">Nenhuma avaliação cadastrada.</p>
+                    <Button onClick={handleOpenNewTestimonial} variant="outline" size="sm">
+                      Cadastrar primeira avaliação
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 7: NEWSLETTER */}
+          {activeSection === "newsletter" && (
+            <div className="space-y-6">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row gap-3 justify-between">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    placeholder="Filtrar por e-mail..."
+                    value={subSearch}
+                    onChange={(e) => setSubSearch(e.target.value)}
+                    className="pl-9 bg-slate-50 border-slate-200 text-sm"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    onClick={() => void handleCopySubscribers()}
+                    disabled={filteredSubscribers.length === 0}
+                    variant="outline"
+                    size="sm"
+                    className="border-slate-200 text-slate-700 gap-1.5 text-xs whitespace-nowrap"
+                  >
+                    <Copy className="h-3.5 w-3.5" /> Copiar E-mails
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      downloadCsv(
+                        "newsletter-ns-aparecida.csv",
+                        ["E-mail", "Data de Cadastro"],
+                        filteredSubscribers.map((s) => [
+                          s.email,
+                          formatDateTimePt(s.createdAtMs),
+                        ]),
+                      )
+                    }
+                    disabled={filteredSubscribers.length === 0}
+                    variant="outline"
+                    size="sm"
+                    className="border-slate-200 text-slate-700 gap-1.5 text-xs whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5" /> Exportar CSV
+                  </Button>
+                </div>
+              </div>
+
+              {filteredSubscribers.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-2">
+                  <Mail className="h-10 w-10 text-slate-300 mx-auto" />
+                  <p className="font-semibold text-slate-900">
+                    Nenhum inscrito encontrado
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                        <th className="py-3 px-4">E-mail</th>
+                        <th className="py-3 px-4">Data de Inscrição</th>
+                        <th className="py-3 px-4 text-right">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {filteredSubscribers.map((sub) => (
+                        <tr key={sub.id} className="hover:bg-slate-50/80">
+                          <td className="py-3 px-4 font-medium text-slate-900">
+                            {sub.email}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-500 font-mono tabular-nums">
+                            {formatDateTimePt(sub.createdAtMs)}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <Button
+                              onClick={() => void handleDeleteSubscriber(sub.id)}
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 px-2.5 text-xs text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SECTION 8: ADMINS */}
+          {activeSection === "admins" && (
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                    Autorizar Novo Administrador
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Além do administrador principal ({PRIMARY_ADMIN_EMAIL}), você pode conceder acesso via UID do Firebase Authentication.
+                  </p>
+                </div>
+
+                <div className="bg-slate-50 rounded-lg p-3.5 space-y-1.5 text-xs">
+                  <p className="font-semibold text-slate-700">
+                    Seu UID atual conectado:
+                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="font-mono text-[11px] text-slate-600 truncate">
+                      {user.uid}
+                    </code>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(user.uid);
+                        showToast("UID copiado!");
+                      }}
+                      className="h-7 px-2 text-xs shrink-0"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+
+                <form onSubmit={handleAddAdmin} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700">
+                      Nome Completo *
+                    </label>
+                    <Input
+                      placeholder="Ex: Maria Oliveira"
+                      value={newAdminName}
+                      onChange={(e) => setNewAdminName(e.target.value)}
+                      required
+                      className="bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700">
+                      E-mail Google *
+                    </label>
+                    <Input
+                      type="email"
+                      placeholder="equipe@nsparecida.com.br"
+                      value={newAdminEmail}
+                      onChange={(e) => setNewAdminEmail(e.target.value)}
+                      required
+                      className="bg-slate-50 border-slate-200"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700">
+                      UID do Usuário no Firebase *
+                    </label>
+                    <Input
+                      placeholder="UID alfanumérico"
+                      value={newAdminUid}
+                      onChange={(e) => setNewAdminUid(e.target.value)}
+                      required
+                      className="bg-slate-50 border-slate-200 font-mono text-xs"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={savingAction}
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl gap-2"
+                  >
+                    {savingAction ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                    Conceder Acesso Admin
+                  </Button>
+                </form>
+              </div>
+
+              <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200">
+                  <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
+                    Administradores Autorizados
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Contas com permissão de leitura e escrita total no painel.
+                  </p>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {/* Primary bootstrapped admin always shown */}
+                  <div className="px-6 py-4 flex items-center justify-between gap-4 bg-slate-50/40">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        Administrador Principal
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {PRIMARY_ADMIN_EMAIL} &middot; Permissão permanente nas regras
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 shrink-0">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600" /> Principal
+                    </span>
+                  </div>
+
+                  {admins.map((adm) => (
+                    <div
+                      key={adm.uid}
+                      className="px-6 py-4 flex items-center justify-between gap-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-900 truncate">
+                          {adm.name}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">
+                          {adm.email} &middot;{" "}
+                          <span className="font-mono">{adm.uid}</span> &middot;{" "}
+                          <span className="font-mono tabular-nums">
+                            {formatDateShortPt(adm.createdAtMs)}
+                          </span>
+                        </p>
+                      </div>
+                      {adm.uid !== user.uid && (
+                        <Button
+                          onClick={() => void handleDeleteAdmin(adm.uid)}
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-600 hover:bg-red-50 px-2.5 shrink-0"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Product Create / Edit Dialog */}
+      <Dialog open={productDialogOpen} onOpenChange={setProductDialogOpen}>
+        <DialogContent className="sm:max-w-xl bg-white border-slate-200 text-slate-900">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-lg font-[family-name:var(--font-display)]">
+              {editingProdId ? "Editar Produto" : "Cadastrar Novo Produto"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveProduct} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-700">
+                Nome do Produto *
+              </label>
+              <Input
+                placeholder="Ex: Cimento CP II-Z 50kg"
+                value={prodName}
+                onChange={(e) => setProdName(e.target.value)}
+                required
+                className="bg-slate-50 border-slate-200"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700">
+                  Departamento
+                </label>
+                <select
+                  value={prodCat}
+                  onChange={(e) => setProdCat(e.target.value)}
+                  className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none"
+                >
+                  <option value="construcao">Materiais de Construção</option>
+                  <option value="ferramentas">Ferramentas</option>
+                  <option value="eletrica">Elétrica</option>
+                  <option value="hidraulica">Hidráulica</option>
+                  <option value="tintas">Tintas</option>
+                  <option value="utilidades">Utilidades</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700">
+                  Etiqueta / Destaque
+                </label>
+                <Input
+                  placeholder="Oferta / Mais Vendido"
+                  value={prodBadge}
+                  onChange={(e) => setProdBadge(e.target.value)}
+                  className="bg-slate-50 border-slate-200"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700">
+                  Preço Atual *
+                </label>
+                <Input
+                  placeholder="R$ 34,90"
+                  value={prodPrice}
+                  onChange={(e) => setProdPrice(e.target.value)}
+                  required
+                  className="bg-slate-50 border-slate-200 font-mono"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700">
+                  Preço Antigo (opcional){" "}
+                  {modalDiscountPct > 0 ? `· ${modalDiscountPct}% OFF` : ""}
+                </label>
+                <Input
+                  placeholder="R$ 39,90"
+                  value={prodOldPrice}
+                  onChange={(e) => setProdOldPrice(e.target.value)}
+                  className="bg-slate-50 border-slate-200 font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-700">
+                URL da Imagem
+              </label>
+              <div className="flex items-center gap-3">
+                <ProductThumb src={prodImage} alt={prodName || "Preview"} />
+                <Input
+                  placeholder="/uploads/download.png"
+                  value={prodImage}
+                  onChange={(e) => setProdImage(e.target.value)}
+                  className="bg-slate-50 border-slate-200 flex-1"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-700">
+                Descrição
+              </label>
+              <Textarea
+                rows={3}
+                placeholder="Aplicação, rendimento, especificações técnicas..."
+                value={prodDesc}
+                onChange={(e) => setProdDesc(e.target.value)}
+                className="bg-slate-50 border-slate-200 resize-none"
+              />
+            </div>
+
+            <DialogFooter className="gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setProductDialogOpen(false)}
+                className="border-slate-200"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingAction}
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+              >
+                {savingAction ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {editingProdId ? "Salvar Alterações" : "Cadastrar Produto"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {/* Testimonial Dialog */}
+      <Dialog open={testimonialDialogOpen} onOpenChange={setTestimonialDialogOpen}>
+        <DialogContent className="sm:max-w-md bg-white border-slate-200 text-slate-900">
+          <DialogHeader>
+            <DialogTitle className="font-bold text-lg font-[family-name:var(--font-display)]">
+              {editingTestimonial ? "Editar Avaliação" : "Cadastrar Nova Avaliação"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-700">Nome do Cliente *</label>
+              <Input
+                placeholder="Ex: Carlos Andrade"
+                value={testiName}
+                onChange={(e) => setTestiName(e.target.value)}
+                className="bg-slate-50 border-slate-200"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-700">Cargo / Profissão</label>
+              <Input
+                placeholder="Ex: Mestre de Obras / Arquiteta"
+                value={testiRole}
+                onChange={(e) => setTestiRole(e.target.value)}
+                className="bg-slate-50 border-slate-200"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700">Inicial (Avatar)</label>
+                <Input
+                  placeholder="Ex: C"
+                  value={testiInitial}
+                  onChange={(e) => setTestiInitial(e.target.value)}
+                  maxLength={2}
+                  className="bg-slate-50 border-slate-200"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700">Nota (1 a 5)</label>
+                <select
+                  value={testiRating}
+                  onChange={(e) => setTestiRating(Number(e.target.value))}
+                  className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none"
+                >
+                  <option value={5}>5 - Excelente (⭐⭐⭐⭐⭐)</option>
+                  <option value={4}>4 - Muito Bom (⭐⭐⭐⭐)</option>
+                  <option value={3}>3 - Bom (⭐⭐⭐)</option>
+                  <option value={2}>2 - Regular (⭐⭐)</option>
+                  <option value={1}>1 - Ruim (⭐)</option>
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-700">Depoimento *</label>
+              <Textarea
+                rows={4}
+                placeholder="Escreva a avaliação do cliente..."
+                value={testiContent}
+                onChange={(e) => setTestiContent(e.target.value)}
+                className="bg-slate-50 border-slate-200 resize-none"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setTestimonialDialogOpen(false)}
+              className="border-slate-200"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={savingAction}
+              onClick={handleSaveTestimonial}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+            >
+              {savingAction && <Loader2 className="h-4 w-4 animate-spin" />}
+              Salvar Avaliação
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Outlet />
+    </div>
+  );
+}
