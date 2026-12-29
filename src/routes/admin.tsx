@@ -161,6 +161,7 @@ type AdminSection =
   | "testimonials"
   | "newsletter"
   | "admins"
+  | "automation"
   | "siteSettings";
 
 const SECTION_LABELS: Record<AdminSection, string> = {
@@ -174,6 +175,7 @@ const SECTION_LABELS: Record<AdminSection, string> = {
   testimonials: "Avaliações",
   newsletter: "Newsletter",
   admins: "Equipe & Administradores",
+  automation: "Automação",
   siteSettings: "Configurações do Site",
 };
 
@@ -188,6 +190,7 @@ export const ADMIN_SECTION_PATHS: Record<AdminSection, string> = {
   testimonials: "avaliacoes",
   newsletter: "newsletter",
   admins: "administradores",
+  automation: "automacao",
   siteSettings: "configuracoes-do-site",
 };
 
@@ -209,6 +212,8 @@ export const PATH_TO_ADMIN_SECTION: Record<string, AdminSection> = {
   newsletter: "newsletter",
   administradores: "admins",
   admins: "admins",
+  automacao: "automation",
+  automation: "automation",
   "configuracoes-do-site": "siteSettings",
   "configuracoes": "siteSettings",
   siteSettings: "siteSettings",
@@ -1471,6 +1476,7 @@ function AdminPage() {
     { id: "testimonials", label: "Avaliações", icon: Star, count: testimonials.length },
     { id: "newsletter", label: "Newsletter", icon: Mail, count: subscribers.length },
     { id: "admins", label: "Administradores", icon: Users },
+    { id: "automation", label: "Automação", icon: Sparkles },
     { id: "siteSettings", label: "Configurações do Site", icon: Globe },
   ];
 
@@ -1682,6 +1688,58 @@ function AdminPage() {
             </div>
           ) : null}
 
+
+          {/* AUTOMATION: VISUAL PLACEHOLDER ONLY */}
+          {activeSection === "automation" && (
+            <div className="space-y-6">
+              <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-6 sm:p-8 text-white shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="max-w-2xl space-y-2">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-indigo-100">
+                      <Sparkles className="h-3.5 w-3.5" /> CENTRAL DE AUTOMAÇÃO
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-bold">Automação</h2>
+                    <p className="text-sm leading-relaxed text-slate-300">Espaço de organização das futuras automações da NS Aparecida. Esta área é apenas visual e ainda não executa ações nem integra serviços.</p>
+                  </div>
+                  <div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/10">
+                    <Bot className="h-8 w-8 text-indigo-200" />
+                  </div>
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {[
+                  { title: "Atendimento", description: "Organização visual de fluxos para mensagens e atendimento ao cliente.", icon: MessageSquare },
+                  { title: "Orçamentos", description: "Espaço previsto para acompanhar etapas e avisos de solicitações de orçamento.", icon: Calculator },
+                  { title: "Catálogo", description: "Área prevista para futuras rotinas relacionadas aos produtos cadastrados.", icon: Package },
+                  { title: "Notificações", description: "Central visual para estruturar alertas e lembretes administrativos.", icon: Mail },
+                  { title: "Tarefas programadas", description: "Espaço reservado para futuras rotinas recorrentes.", icon: Clock },
+                  { title: "Integrações", description: "Área para organizar possíveis conexões com plataformas externas.", icon: Globe },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Icon className="h-5 w-5" /></div>
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">Planejamento</span>
+                      </div>
+                      <h3 className="mt-4 text-sm font-bold text-slate-900">{item.title}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{item.description}</p>
+                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-slate-300" />Somente interface demonstrativa</div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-lg bg-amber-50 p-2 text-amber-600"><AlertCircle className="h-4 w-4" /></div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">Modo demonstrativo</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500">Os cartões acima são elementos de apresentação. Nenhuma automação está configurada, agendada ou em execução nesta versão.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* SITE SETTINGS: FOOTER */}
           {activeSection === "siteSettings" && (
