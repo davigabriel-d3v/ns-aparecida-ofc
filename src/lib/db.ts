@@ -35,13 +35,18 @@ import {
   sanitizeIconImageSrc,
 } from "@/lib/bio-media";
 
-export type ProductCategory =
-  | "construcao"
-  | "ferramentas"
-  | "eletrica"
-  | "hidraulica"
-  | "tintas"
-  | "utilidades";
+export type ProductCategory = string;
+
+export interface ProductCategoryRecord { id: string; name: string; }
+
+const DEFAULT_PRODUCT_CATEGORIES: ProductCategoryRecord[] = [
+  { id: "construcao", name: "Materiais de Construção" },
+  { id: "ferramentas", name: "Ferramentas" },
+  { id: "eletrica", name: "Elétrica" },
+  { id: "hidraulica", name: "Hidráulica" },
+  { id: "tintas", name: "Tintas" },
+  { id: "utilidades", name: "Utilidades" },
+];
 
 export interface DbProduct {
   id: string;
@@ -99,15 +104,6 @@ export interface SubscriberRecord {
   createdAtMs: number;
 }
 
-const VALID_CATEGORIES: ProductCategory[] = [
-  "construcao",
-  "ferramentas",
-  "eletrica",
-  "hidraulica",
-  "tintas",
-  "utilidades",
-];
-
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function clampStr(val: unknown, maxLen: number, fallback = ""): string {
@@ -146,10 +142,45 @@ function timestampToMs(ts: unknown): number {
 }
 
 function normalizeCategory(cat: unknown): ProductCategory {
-  if (typeof cat === "string" && VALID_CATEGORIES.includes(cat as ProductCategory)) {
-    return cat as ProductCategory;
-  }
-  return "construcao";
+  return typeof cat === "string" && cat.trim() ? cat.trim().slice(0, 80) : "construcao";
+}
+
+function categoryIdFromName(name: string): string {
+  const id = name.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  return id || makeDocId("categoria");
+}
+
+export async function fetchProductCategories(): Promise<ProductCategoryRecord[]> {
+  const path = "productCategories";
+  try {
+    const snap = await getDocs(query(collection(db, path), orderBy("name", "asc"), limit(100)));
+    const stored = snap.docs.map((d) => ({ id: d.id, name: clampStr(d.data()["name"], 80, d.id) })).filter((c) => c.name);
+    const byId = new Map(DEFAULT_PRODUCT_CATEGORIES.map((c) => [c.id, c]));
+    stored.forEach((c) => byId.set(c.id, c));
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  } catch (error) { handleFirestoreError(error, OperationType.LIST, path); }
+}
+
+export async function createProductCategoryInDb(nameInput: string): Promise<string> {
+  const name = clampStr(nameInput, 80);
+  if (!name) throw new Error("Informe o nome da categoria.");
+  const id = categoryIdFromName(name);
+  if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.id === id)) throw new Error("Essa categoria já existe.");
+  const path = `productCategories/${id}`;
+  try {
+    const ref = doc(db, "productCategories", id);
+    if ((await getDoc(ref)).exists()) throw new Error("Já existe uma categoria com esse nome.");
+    await setDoc(ref, { name, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    return id;
+  } catch (error) { handleFirestoreError(error, OperationType.CREATE, path); }
+}
+
+export async function deleteProductCategoryInDb(idInput: string): Promise<void> {
+  const id = idInput.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.id === id)) throw new Error("As categorias padrão não podem ser excluídas.");
+  const path = `productCategories/${id}`;
+  try { await deleteDoc(doc(db, "productCategories", id)); }
+  catch (error) { handleFirestoreError(error, OperationType.DELETE, path); }
 }
 
 export function defaultProductsAsDb(): DbProduct[] {
