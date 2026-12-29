@@ -2120,19 +2120,19 @@ function AdminPage() {
 
           {/* SECTION 2: PRODUCTS */}
           {activeSection === "products" && (
-            <div className="space-y-6">
-              <div className="flex gap-2 border-b border-slate-200 pb-3">
+            <div className="min-w-0 space-y-4 sm:space-y-6">
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-3 [scrollbar-width:thin] sm:flex-wrap">
                 <Button type="button" size="sm" variant={productSubView === "products" ? "default" : "outline"} onClick={() => setProductSubView("products")}>Produtos</Button>
                 <Button type="button" size="sm" variant={productSubView === "quick" ? "default" : "outline"} onClick={() => { resetQuickProductForm(); setProductSubView("quick"); }}>Cadastro rápido</Button>
                 <Button type="button" size="sm" variant={productSubView === "categories" ? "default" : "outline"} onClick={() => setProductSubView("categories")}>Categorias</Button>
               </div>
               {productSubView === "quick" ? (
-                <form onSubmit={handleQuickProductSave} className="max-w-3xl bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+                <form onSubmit={handleQuickProductSave} className="w-full min-w-0 max-w-3xl bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Cadastro rápido</h2>
                     <p className="text-sm text-slate-500 mt-1">Cadastre um produto com imagem, nome, categoria e preço.</p>
                   </div>
-                  <div className="grid gap-5 sm:grid-cols-[180px_1fr]">
+                  <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
                     <div className="space-y-2">
                       <label className="text-xs font-semibold text-slate-700">Imagem do produto</label>
                       <label className="flex min-h-[160px] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center hover:border-primary">
@@ -2159,9 +2159,9 @@ function AdminPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
-                    <Button type="button" variant="outline" onClick={resetQuickProductForm} disabled={savingAction}>Limpar</Button>
-                    <Button type="submit" disabled={savingAction || !quickProdName.trim() || !quickProdCategory || !quickProdPrice.trim()} className="gap-2">
+                  <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-4 sm:flex sm:justify-end">
+                    <Button type="button" variant="outline" onClick={resetQuickProductForm} disabled={savingAction} className="w-full sm:w-auto">Limpar</Button>
+                    <Button type="submit" disabled={savingAction || !quickProdName.trim() || !quickProdCategory || !quickProdPrice.trim()} className="w-full gap-2 sm:w-auto">
                       {savingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salvar produto
                     </Button>
                   </div>
@@ -2185,8 +2185,8 @@ function AdminPage() {
                 </div>
               ) : <>
               {/* Toolbar */}
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
-                <div className="flex flex-col md:flex-row gap-3 justify-between">
+              <div className="min-w-0 bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-4">
+                <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div className="relative flex-1 max-w-md">
                     <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <Input
@@ -2196,7 +2196,7 @@ function AdminPage() {
                       className="pl-9 bg-slate-50 border-slate-200 text-sm"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
                     <select
                       value={prodSort}
                       onChange={(e) =>
@@ -2204,7 +2204,7 @@ function AdminPage() {
                           e.target.value as "recent" | "name" | "price_asc" | "price_desc",
                         )
                       }
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none"
+                      className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 outline-none sm:w-auto"
                     >
                       <option value="recent">Ordenar: Mais recentes</option>
                       <option value="name">Ordenar: Nome A–Z</option>
@@ -2227,7 +2227,7 @@ function AdminPage() {
                     <Button
                       onClick={openNewProductModal}
                       size="sm"
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 text-xs font-semibold whitespace-nowrap"
+                      className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 text-xs font-semibold sm:w-auto"
                     >
                       <Plus className="h-3.5 w-3.5" /> Cadastrar Produto
                     </Button>
@@ -2235,7 +2235,7 @@ function AdminPage() {
                 </div>
 
                 {/* Category Segmented Filter */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto pt-2 px-1 border-t border-slate-100 [scrollbar-width:thin]">
                   <button
                     type="button"
                     onClick={() => setProdFilterCat("all")}
@@ -2310,7 +2310,24 @@ function AdminPage() {
                   </div>
                 </div>
               ) : (
-                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div className="space-y-2 md:hidden">
+                  {filteredProducts.map((p) => (
+                    <article key={p.id} className="flex min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                      <ProductThumb src={p.image} alt={p.name} />
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-semibold text-slate-900">{p.name}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">{productCategories.find((category) => category.id === p.category)?.name ?? CATEGORY_LABELS[p.category] ?? p.category}</p>
+                        <p className="mt-1 text-sm font-bold text-slate-900">{p.price}</p>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          <Button onClick={() => openEditProductModal(p)} variant="outline" size="sm" className="h-8 px-2 text-xs"><Edit3 className="mr-1 h-3.5 w-3.5" />Editar</Button>
+                          <Button onClick={() => void handleDuplicateProduct(p)} disabled={savingAction} variant="outline" size="sm" className="h-8 px-2 text-xs"><CopyPlus className="mr-1 h-3.5 w-3.5" />Duplicar</Button>
+                          <Button onClick={() => void handleDeleteProduct(p.id)} disabled={savingAction} variant="outline" size="sm" className="h-8 px-2 text-xs text-red-600"><Trash2 className="mr-1 h-3.5 w-3.5" />Excluir</Button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
