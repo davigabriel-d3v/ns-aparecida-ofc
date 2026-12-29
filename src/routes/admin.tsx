@@ -455,6 +455,7 @@ function AdminPage() {
 
   // Testimonials state
   const [testimonials, setTestimonials] = useState<Testimonial[]>(getStoredTestimonials());
+  const [testimonialDeleteId, setTestimonialDeleteId] = useState<string | null>(null);
   const [testimonialDialogOpen, setTestimonialDialogOpen] = useState(false);
   const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | null>(null);
   const [testiName, setTestiName] = useState("");
@@ -521,16 +522,18 @@ function AdminPage() {
     }
   };
 
-  const handleDeleteTestimonial = async (id: string) => {
-    if (!window.confirm("Deseja realmente excluir esta avaliação?")) return;
+  const handleDeleteTestimonial = async () => {
+    if (!testimonialDeleteId) return;
     setSavingAction(true);
     try {
-      await deleteTestimonialInDb(id);
+      await deleteTestimonialInDb(testimonialDeleteId);
+      setTestimonials((current) => {
+        const updated = current.filter((item) => item.id !== testimonialDeleteId);
+        saveStoredTestimonials(updated);
+        return updated;
+      });
+      setTestimonialDeleteId(null);
       showToast("Avaliação excluída com sucesso!");
-      const updated = await fetchTestimonials();
-      const mapped = updated.map(dbTestimonialToStoreTestimonial);
-      setTestimonials(mapped);
-      saveStoredTestimonials(mapped);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Erro ao excluir avaliação", "error");
     } finally {
@@ -4406,10 +4409,14 @@ function AdminPage() {
                           <Edit3 className="h-4 w-4" />
                         </Button>
                         <Button
+                          type="button"
                           size="icon"
                           variant="ghost"
+                          aria-label={`Excluir avaliação de ${t.name}`}
+                          title="Excluir avaliação"
+                          disabled={savingAction}
                           className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
-                          onClick={() => handleDeleteTestimonial(t.id)}
+                          onClick={() => setTestimonialDeleteId(t.id)}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -4819,6 +4826,26 @@ function AdminPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      {/* Confirm delete testimonial */}
+      <Dialog open={testimonialDeleteId !== null} onOpenChange={(open) => { if (!open && !savingAction) setTestimonialDeleteId(null); }}>
+        <DialogContent className="sm:max-w-md bg-white border-slate-200 text-slate-900">
+          <DialogHeader>
+            <DialogTitle>Excluir avaliação?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-slate-600">
+            Esta avaliação será removida permanentemente do site. Essa ação não pode ser desfeita.
+          </p>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" disabled={savingAction} onClick={() => setTestimonialDeleteId(null)}>
+              Cancelar
+            </Button>
+            <Button type="button" variant="destructive" disabled={savingAction} onClick={handleDeleteTestimonial}>
+              {savingAction && <Loader2 className="h-4 w-4 animate-spin" />}
+              Excluir avaliação
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       {/* Testimonial Dialog */}
