@@ -395,10 +395,10 @@ function WhatsAppAutomationFlow() {
   const nodeLabel = "text-[9px] font-bold uppercase tracking-wider text-slate-400";
   return (
     <div className="space-y-5">
-      <style>{".wabot-wire{stroke:#10b981;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-dasharray:7 7;animation:wabot-flow 1.1s linear infinite}@keyframes wabot-flow{to{stroke-dashoffset:-24}}.wabot-paused .wabot-wire{animation-play-state:paused}.wabot-node-active{border-color:#10b981!important;box-shadow:0 0 0 3px #10b98122,0 8px 24px #0f766e18!important}@media(prefers-reduced-motion:reduce){.wabot-wire{animation:none!important}}"} </style>
+      <style>{".flow-wire{stroke:#10b981;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-dasharray:7 7;animation:flow-flow 1.1s linear infinite}@keyframes flow-flow{to{stroke-dashoffset:-24}}.flow-paused .flow-wire{animation-play-state:paused}.flow-node-active{border-color:#10b981!important;box-shadow:0 0 0 3px #10b98122,0 8px 24px #0f766e18!important}@media(prefers-reduced-motion:reduce){.flow-wire{animation:none!important}}"} </style>
       <div className="rounded-2xl bg-gradient-to-br from-[#092e25] via-[#123b32] to-slate-900 p-5 text-white shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300"><WhatsAppIcon className="h-7 w-7" /></div><div><div className="text-[10px] font-bold tracking-[.18em] text-emerald-300">EDITOR VISUAL · FLUXO WABOT</div><h2 className="mt-1 text-xl font-bold sm:text-2xl">NS APARECIDA - HOME CENTER</h2><p className="mt-1 text-xs text-emerald-50/70">Diagrama de nós e conexões baseado no arquivo enviado, com demonstração interativa do percurso.</p></div></div>
+          <div className="flex items-center gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300"><WhatsAppIcon className="h-7 w-7" /></div><div><div className="text-[10px] font-bold tracking-[.18em] text-emerald-300">EDITOR VISUAL · FLUXO FLUXO</div><h2 className="mt-1 text-xl font-bold sm:text-2xl">NS APARECIDA - HOME CENTER</h2><p className="mt-1 text-xs text-emerald-50/70">Diagrama de nós e conexões baseado no arquivo enviado, com demonstração interativa do percurso.</p></div></div>
           <span className="rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[10px] text-white">Gatilho: qualquer mensagem · 7s · 3 opções</span>
         </div>
       </div>
@@ -413,7 +413,7 @@ function WhatsAppAutomationFlow() {
             <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 1120 790" aria-hidden="true">
               {(["trigger|wait","wait|menu","menu|products","menu|quote","menu|human","products|productEnd","quote|quoteEnd","human|condition"]).map((edge)=>{
                 const [from,to]=edge.split("|"); const p=nodePositions[from],q=nodePositions[to]; const sx=p.x+110,sy=p.y+70,ex=q.x+110,ey=q.y; const bend=Math.max(36,Math.abs(ey-sy)*.45); const d="M "+sx+" "+sy+" C "+sx+" "+(sy+bend)+", "+ex+" "+(ey-bend)+", "+ex+" "+ey;
-                return <g key={edge}><path d={d} stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeDasharray="8 9" fill="none" opacity=".2"/><path className={isAnimating?"wabot-wire":""} d={d} stroke="#059669" strokeWidth="3" strokeLinecap="round" strokeDasharray="8 9" fill="none"/><circle r="4" fill="#10b981"><animateMotion dur="2.4s" repeatCount="indefinite" path={d}/></circle></g>;
+                return <g key={edge}><path d={d} stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeDasharray="8 9" fill="none" opacity=".2"/><path className={isAnimating?"flow-wire":""} d={d} stroke="#059669" strokeWidth="3" strokeLinecap="round" strokeDasharray="8 9" fill="none"/><circle r="4" fill="#10b981"><animateMotion dur="2.4s" repeatCount="indefinite" path={d}/></circle></g>;
               })}
             </svg>
             {([
