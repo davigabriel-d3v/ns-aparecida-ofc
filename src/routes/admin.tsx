@@ -843,13 +843,28 @@ function AdminPage() {
   // Lia handlers & live test simulator
   const handleSaveLia = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!lia.name.trim() || !lia.subtitle.trim() || !lia.greeting.trim()) {
+      showToast("Preencha o nome, a especialidade e a saudação da assistente.", "error");
+      return;
+    }
+    const incompleteRule = lia.customQA.find((qa) => !qa.keyword.trim() || !qa.response.trim());
+    if (incompleteRule) {
+      showToast("Complete ou exclua todas as regras sem palavra-chave ou resposta.", "error");
+      return;
+    }
+    const normalizedKeywords = lia.customQA.flatMap((qa) =>
+      qa.keyword.split(/[,;|]/).map((term) => term.trim().toLocaleLowerCase("pt-BR")).filter(Boolean),
+    );
+    if (new Set(normalizedKeywords).size !== normalizedKeywords.length) {
+      showToast("Há palavras-chave repetidas. Revise as regras antes de salvar.", "error");
+      return;
+    }
     setSavingAction(true);
     try {
       await saveLiaSettingsInDb(lia);
       showToast("Configurações da IA Lia salvas!");
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Erro ao salvar IA Lia.";
+      const msg = err instanceof Error ? err.message : "Erro ao salvar IA Lia.";
       showToast(msg, "error");
     } finally {
       setSavingAction(false);
@@ -857,26 +872,27 @@ function AdminPage() {
   };
 
   const simulateLiaReply = (inputText: string) => {
-    const q = inputText.toLowerCase().trim();
+    const normalize = (value: string) =>
+      value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+    const q = normalize(inputText);
     if (!q) return;
-    for (const qa of lia.customQA) {
-      if (qa.keyword && q.includes(qa.keyword.toLowerCase().trim())) {
-        setLiaPreviewReply(qa.response);
-        return;
-      }
-    }
-    const matchedProd = products.find((p) =>
-      p.name.toLowerCase().includes(q),
-    );
-    if (matchedProd) {
-      setLiaPreviewReply(
-        `Temos ${matchedProd.name} no catálogo por ${matchedProd.price}. ${matchedProd.desc}`,
-      );
+    const matchedRule = [...lia.customQA]
+      .map((qa) => ({
+        ...qa,
+        terms: qa.keyword.split(/[,;|]/).map((term) => normalize(term)).filter(Boolean),
+      }))
+      .sort((a, b) => Math.max(...b.terms.map((term) => term.length), 0) - Math.max(...a.terms.map((term) => term.length), 0))
+      .find((qa) => qa.terms.some((term) => q.includes(term)));
+    if (matchedRule) {
+      setLiaPreviewReply(matchedRule.response);
       return;
     }
-    setLiaPreviewReply(
-      "Posso ajudar com informações sobre nossos produtos, entrega rápida ou montagem de orçamento!",
-    );
+    const matchedProd = products.find((p) => normalize(p.name).includes(q) || q.includes(normalize(p.name)));
+    if (matchedProd) {
+      setLiaPreviewReply(`Temos ${matchedProd.name} no catálogo por ${matchedProd.price}. ${matchedProd.desc}`);
+      return;
+    }
+    setLiaPreviewReply("Ainda não encontrei uma resposta cadastrada para essa pergunta. Adicione uma regra com palavras-chave relacionadas ou consulte nossa equipe para confirmar a informação.");
   };
 
   // Bio handlers
@@ -2478,283 +2494,195 @@ function AdminPage() {
 
           {/* SECTION 5: LIA AI */}
           {activeSection === "lia" && (
-            <div className="grid lg:grid-cols-12 gap-6 items-start">
-              {/* Editor */}
-              <form
-                onSubmit={handleSaveLia}
-                className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-6"
-              >
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
-                    Personalização da Assistente Virtual
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Defina apresentação, sugestões de conversa e regras por palavra-chave.
-                  </p>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700">
-                      Nome da Assistente
-                    </label>
-                    <Input
-                      value={lia.name}
-                      onChange={(e) => setLia({ ...lia, name: e.target.value })}
-                      required
-                      className="bg-slate-50 border-slate-200"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700">
-                      Subtítulo / Especialidade
-                    </label>
-                    <Input
-                      value={lia.subtitle}
-                      onChange={(e) =>
-                        setLia({ ...lia, subtitle: e.target.value })
-                      }
-                      required
-                      className="bg-slate-50 border-slate-200"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-700">
-                    Saudação Inicial
-                  </label>
-                  <Textarea
-                    rows={3}
-                    value={lia.greeting}
-                    onChange={(e) =>
-                      setLia({ ...lia, greeting: e.target.value })
-                    }
-                    required
-                    className="bg-slate-50 border-slate-200 resize-none"
-                  />
-                </div>
-
-                <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-slate-800">
-                      Sugestões Rápidas ({lia.quickPrompts.length})
-                    </label>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setLia({
-                          ...lia,
-                          quickPrompts: [...lia.quickPrompts, "Nova pergunta rápida"],
-                        })
-                      }
-                      className="border-slate-200 text-xs gap-1 h-8"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Adicionar
-                    </Button>
-                  </div>
-                  <div className="space-y-2">
-                    {lia.quickPrompts.map((qp, idx) => (
-                      <div key={idx} className="flex gap-2">
-                        <Input
-                          value={qp}
-                          onChange={(e) => {
-                            const updated = [...lia.quickPrompts];
-                            updated[idx] = e.target.value;
-                            setLia({ ...lia, quickPrompts: updated });
-                          }}
-                          className="bg-slate-50 border-slate-200 text-xs"
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() =>
-                            setLia({
-                              ...lia,
-                              quickPrompts: lia.quickPrompts.filter(
-                                (_, i) => i !== idx,
-                              ),
-                            })
-                          }
-                          className="text-red-600 hover:bg-red-50 shrink-0"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <div className="flex items-center justify-between">
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-indigo-50 p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+                      <Bot className="h-5 w-5" />
+                    </div>
                     <div>
-                      <h3 className="text-xs font-semibold text-slate-800">
-                        Regras de Resposta por Palavra-Chave ({lia.customQA.length})
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Respondidas automaticamente antes da busca no catálogo.
+                      <p className="text-xs font-semibold uppercase tracking-wider text-violet-700">Central de configuração</p>
+                      <h2 className="mt-1 text-xl font-bold text-slate-900">Treine e personalize a {lia.name || "Lia"}</h2>
+                      <p className="mt-1 max-w-2xl text-sm text-slate-600">
+                        Ajuste a apresentação, as perguntas sugeridas e as respostas cadastradas. Teste as alterações ao lado antes de salvar.
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setLia({
-                          ...lia,
-                          customQA: [
-                            ...lia.customQA,
-                            { keyword: "", response: "" },
-                          ],
-                        })
-                      }
-                      className="border-slate-200 text-xs gap-1 h-8"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Nova Regra
-                    </Button>
                   </div>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <span className="rounded-full border border-violet-200 bg-white px-3 py-1.5 font-medium text-violet-800">{lia.quickPrompts.length}/12 sugestões</span>
+                    <span className="rounded-full border border-violet-200 bg-white px-3 py-1.5 font-medium text-violet-800">{lia.customQA.length}/50 regras</span>
+                  </div>
+                </div>
+              </div>
 
-                  <div className="divide-y divide-slate-100">
-                    {lia.customQA.map((qa, idx) => (
-                      <div key={idx} className="py-4 first:pt-1 space-y-2.5">
-                        <div className="flex items-center gap-2">
-                          <Input
-                            placeholder="Palavra-chave (ex: frete, entrega, cimento)"
-                            value={qa.keyword}
-                            onChange={(e) => {
-                              const newQA = lia.customQA.map((item, i) =>
-                                i === idx
-                                  ? { ...item, keyword: e.target.value }
-                                  : item,
-                              );
-                              setLia({ ...lia, customQA: newQA });
-                            }}
-                            className="bg-slate-50 border-slate-200 text-xs font-medium"
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() =>
-                              setLia({
-                                ...lia,
-                                customQA: lia.customQA.filter(
-                                  (_, i) => i !== idx,
-                                ),
-                              })
-                            }
-                            className="text-red-600 hover:bg-red-50 shrink-0"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+              <div className="grid items-start gap-5 xl:grid-cols-12">
+                <form onSubmit={handleSaveLia} className="space-y-5 xl:col-span-7">
+                  <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <div className="mb-5 flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700"><Bot className="h-4 w-4" /></div>
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900">Identidade e apresentação</h3>
+                        <p className="text-xs text-slate-500">Como a assistente se apresenta ao iniciar uma conversa.</p>
+                      </div>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-700">Nome da assistente</label>
+                        <Input value={lia.name} maxLength={60} onChange={(e) => setLia({ ...lia, name: e.target.value })} required placeholder="Ex.: Lia" className="bg-slate-50" />
+                        <p className="text-right text-[10px] text-slate-400">{lia.name.length}/60</p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-700">Especialidade exibida</label>
+                        <Input value={lia.subtitle} maxLength={120} onChange={(e) => setLia({ ...lia, subtitle: e.target.value })} required placeholder="Ex.: Especialista em construção e reformas" className="bg-slate-50" />
+                        <p className="text-right text-[10px] text-slate-400">{lia.subtitle.length}/120</p>
+                      </div>
+                    </div>
+                    <div className="mt-4 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-slate-700">Mensagem de boas-vindas</label>
+                        <span className="text-[10px] text-slate-400">{lia.greeting.length}/600</span>
+                      </div>
+                      <Textarea rows={4} maxLength={600} value={lia.greeting} onChange={(e) => setLia({ ...lia, greeting: e.target.value })} required placeholder="Escreva como a Lia deve receber os visitantes..." className="resize-y bg-slate-50" />
+                      <p className="text-[11px] text-slate-500">Dica: diga quem ela é, em que pode ajudar e convide o cliente a explicar o que precisa.</p>
+                    </div>
+                  </section>
+
+                  <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><MessageSquare className="h-4 w-4" /></div>
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-900">Sugestões de conversa</h3>
+                          <p className="text-xs text-slate-500">Atalhos que aparecem para o cliente iniciar o atendimento.</p>
                         </div>
-                        <Textarea
-                          rows={2}
-                          placeholder="Resposta da assistente..."
-                          value={qa.response}
-                          onChange={(e) => {
-                            const newQA = lia.customQA.map((item, i) =>
-                              i === idx
-                                ? { ...item, response: e.target.value }
-                                : item,
-                            );
-                            setLia({ ...lia, customQA: newQA });
-                          }}
-                          className="bg-slate-50 border-slate-200 text-xs resize-none"
-                        />
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={savingAction}
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl gap-2"
-                >
-                  {savingAction ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  Salvar Configurações da Lia
-                </Button>
-              </form>
-
-              {/* Live Lia Simulator */}
-              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden lg:sticky lg:top-24">
-                <div className="bg-secondary text-secondary-foreground px-5 py-4 flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
-                    <Bot className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm truncate">{lia.name || "Lia"}</p>
-                    <p className="text-[11px] text-slate-300 truncate">
-                      {lia.subtitle || "Assistente Virtual"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-5 space-y-4 bg-slate-50/50">
-                  <div className="bg-white border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700 leading-relaxed">
-                    {lia.greeting}
-                  </div>
-
-                  {lia.quickPrompts.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {lia.quickPrompts.map((qp, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => {
-                            setLiaPreviewInput(qp);
-                            simulateLiaReply(qp);
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-primary/50 text-[11px] font-medium text-slate-700 transition-colors"
-                        >
-                          {qp}
-                        </button>
-                      ))}
+                      <Button type="button" variant="outline" size="sm" disabled={lia.quickPrompts.length >= 12} onClick={() => setLia({ ...lia, quickPrompts: [...lia.quickPrompts, "Nova pergunta"] })} className="gap-1.5">
+                        <Plus className="h-3.5 w-3.5" /> Adicionar
+                      </Button>
                     </div>
-                  )}
-
-                  {liaPreviewReply && (
-                    <div className="space-y-2 pt-2 border-t border-slate-200">
-                      <p className="text-[11px] text-slate-400">
-                        Resposta simulada:
-                      </p>
-                      <div className="bg-white border border-primary/30 rounded-xl p-3.5 text-xs text-slate-800 leading-relaxed">
-                        {liaPreviewReply}
+                    {lia.quickPrompts.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center">
+                        <p className="text-sm font-medium text-slate-700">Nenhuma sugestão cadastrada</p>
+                        <p className="mt-1 text-xs text-slate-500">Adicione perguntas frequentes para facilitar o primeiro contato.</p>
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="space-y-2">
+                        {lia.quickPrompts.map((qp, idx) => (
+                          <div key={idx} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                            <span className="w-5 shrink-0 text-center text-[10px] font-bold text-slate-400">{idx + 1}</span>
+                            <Input value={qp} maxLength={120} onChange={(e) => { const updated = [...lia.quickPrompts]; updated[idx] = e.target.value; setLia({ ...lia, quickPrompts: updated }); }} placeholder="Ex.: Vocês fazem entrega?" className="h-9 border-0 bg-white text-xs shadow-none" />
+                            <Button type="button" variant="ghost" size="icon" aria-label="Remover sugestão" onClick={() => setLia({ ...lia, quickPrompts: lia.quickPrompts.filter((_, i) => i !== idx) })} className="h-9 w-9 shrink-0 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="mt-3 text-[11px] text-slate-500">Você pode cadastrar até 12 sugestões, com no máximo 120 caracteres cada.</p>
+                  </section>
 
-                  <div className="flex gap-2 pt-2">
-                    <Input
-                      placeholder="Testar palavra-chave ou produto..."
-                      value={liaPreviewInput}
-                      onChange={(e) => setLiaPreviewInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          simulateLiaReply(liaPreviewInput);
-                        }
-                      }}
-                      className="bg-white border-slate-200 text-xs"
-                    />
-                    <Button
-                      type="button"
-                      size="icon"
-                      onClick={() => simulateLiaReply(liaPreviewInput)}
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
-                    >
-                      <Send className="h-4 w-4" />
+                  <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700"><Sparkles className="h-4 w-4" /></div>
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-900">Base de respostas personalizadas</h3>
+                          <p className="text-xs text-slate-500">Associe termos que o cliente pode escrever a uma resposta preparada.</p>
+                        </div>
+                      </div>
+                      <Button type="button" variant="outline" size="sm" disabled={lia.customQA.length >= 50} onClick={() => setLia({ ...lia, customQA: [...lia.customQA, { keyword: "", response: "" }] })} className="gap-1.5">
+                        <Plus className="h-3.5 w-3.5" /> Nova regra
+                      </Button>
+                    </div>
+                    <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900">
+                      <strong>Como funciona:</strong> a Lia procura os termos cadastrados na mensagem. Separe sinônimos por vírgula, por exemplo: <em>frete, entrega, caminhão</em>. Quando encontrar um deles, envia a resposta correspondente.
+                    </div>
+                    {lia.customQA.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center">
+                        <p className="text-sm font-medium text-slate-700">Sua base ainda está vazia</p>
+                        <p className="mt-1 text-xs text-slate-500">Crie uma regra para perguntas sobre entrega, pagamento, produtos ou horário.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {lia.customQA.map((qa, idx) => (
+                          <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4">
+                            <div className="mb-3 flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Regra {String(idx + 1).padStart(2, "0")}</span>
+                              <Button type="button" variant="ghost" size="sm" onClick={() => setLia({ ...lia, customQA: lia.customQA.filter((_, i) => i !== idx) })} className="h-8 gap-1.5 px-2 text-xs text-red-600 hover:bg-red-50"><Trash2 className="h-3.5 w-3.5" /> Excluir</Button>
+                            </div>
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold text-slate-700">Palavras ou expressões que ativam a regra</label>
+                              <Input value={qa.keyword} maxLength={100} onChange={(e) => { const next = lia.customQA.map((item, i) => i === idx ? { ...item, keyword: e.target.value } : item); setLia({ ...lia, customQA: next }); }} placeholder="Ex.: frete, entrega, caminhão" className="bg-white text-xs" />
+                            </div>
+                            <div className="mt-3 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-semibold text-slate-700">Resposta que a Lia deve enviar</label>
+                                <span className="text-[10px] text-slate-400">{qa.response.length}/1000</span>
+                              </div>
+                              <Textarea rows={3} maxLength={1000} value={qa.response} onChange={(e) => { const next = lia.customQA.map((item, i) => i === idx ? { ...item, response: e.target.value } : item); setLia({ ...lia, customQA: next }); }} placeholder="Escreva uma resposta clara, cordial e objetiva..." className="resize-y bg-white text-xs" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="mt-3 text-[11px] text-slate-500">Até 50 regras. Cada palavra-chave pode ter até 100 caracteres e cada resposta até 1.000 caracteres.</p>
+                  </section>
+
+                  <div className="sticky bottom-3 z-10 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+                    <Button type="submit" disabled={savingAction} className="w-full gap-2 rounded-xl bg-primary py-5 font-semibold text-primary-foreground hover:bg-primary/90">
+                      {savingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      {savingAction ? "Salvando configurações..." : "Salvar configurações da IA"}
                     </Button>
+                    <p className="mt-2 text-center text-[10px] text-slate-500">As alterações só entram em vigor no site depois de salvar.</p>
                   </div>
-                </div>
+                </form>
+
+                <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white xl:sticky xl:top-24 xl:col-span-5">
+                  <div className="border-b border-slate-200 bg-slate-900 px-5 py-4 text-white">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-violet-200"><Bot className="h-5 w-5" /></div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold">{lia.name || "Lia"}</p>
+                          <p className="truncate text-[11px] text-slate-300">{lia.subtitle || "Assistente virtual"}</p>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">Prévia</span>
+                    </div>
+                  </div>
+                  <div className="space-y-4 bg-slate-50 p-4 sm:p-5">
+                    <div className="flex items-start gap-2.5">
+                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700"><Bot className="h-3.5 w-3.5" /></div>
+                      <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700 shadow-sm">{lia.greeting || "A mensagem de boas-vindas aparecerá aqui."}</div>
+                    </div>
+                    {lia.quickPrompts.length > 0 && (
+                      <div className="space-y-2 pl-9">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Sugestões para testar</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {lia.quickPrompts.map((qp, i) => (
+                            <button key={i} type="button" onClick={() => { setLiaPreviewInput(qp); simulateLiaReply(qp); }} className="rounded-full border border-violet-200 bg-white px-3 py-1.5 text-left text-[11px] font-medium text-violet-800 transition-colors hover:border-violet-400 hover:bg-violet-50">{qp}</button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {liaPreviewReply && (
+                      <div className="flex items-start gap-2.5">
+                        <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700"><Bot className="h-3.5 w-3.5" /></div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="text-[10px] font-semibold text-slate-400">RESPOSTA DA SIMULAÇÃO</p>
+                          <div className="rounded-2xl rounded-tl-sm border border-violet-200 bg-white p-3.5 text-xs leading-relaxed text-slate-800 shadow-sm">{liaPreviewReply}</div>
+                        </div>
+                      </div>
+                    )}
+                    <div className="border-t border-slate-200 pt-3">
+                      <label className="mb-2 block text-[11px] font-semibold text-slate-600">Envie uma mensagem de teste</label>
+                      <div className="flex gap-2">
+                        <Input placeholder="Ex.: Vocês entregam na minha região?" value={liaPreviewInput} onChange={(e) => setLiaPreviewInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); simulateLiaReply(liaPreviewInput); } }} className="min-w-0 bg-white text-xs" />
+                        <Button type="button" size="icon" aria-label="Testar mensagem" disabled={!liaPreviewInput.trim()} onClick={() => simulateLiaReply(liaPreviewInput)} className="shrink-0 bg-primary text-primary-foreground"><Send className="h-4 w-4" /></Button>
+                      </div>
+                      <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Esta prévia testa as regras cadastradas e a busca simples no catálogo. Ela não é uma conversa com um modelo de IA generativa.</p>
+                    </div>
+                  </div>
+                </aside>
               </div>
             </div>
           )}
