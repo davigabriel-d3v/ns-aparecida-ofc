@@ -2310,6 +2310,7 @@ function AdminPage() {
                   </div>
                 </div>
               ) : (
+                <>
                 <div className="space-y-2 md:hidden">
                   {filteredProducts.map((p) => (
                     <article key={p.id} className="flex min-w-0 gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -2410,6 +2411,7 @@ function AdminPage() {
                     </table>
                   </div>
                 </div>
+                </>
               )}
               </>}
             </div>
