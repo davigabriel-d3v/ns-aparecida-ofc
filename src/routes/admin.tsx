@@ -371,6 +371,12 @@ function WhatsAppAutomationFlow() {
   const [simulation, setSimulation] = useState<"idle" | "running" | "done">("idle");
   const [selectedPath, setSelectedPath] = useState<"products" | "quote" | "human">("products");
   const [step, setStep] = useState(0);
+  const [nodePositions, setNodePositions] = useState<Record<string,{x:number;y:number}>>({
+    trigger:{x:450,y:24},wait:{x:450,y:145},menu:{x:450,y:266},
+    products:{x:70,y:450},quote:{x:450,y:450},human:{x:830,y:450},
+    productEnd:{x:70,y:650},quoteEnd:{x:450,y:650},condition:{x:830,y:650}
+  });
+  const [draggingNode,setDraggingNode]=useState<{id:string;dx:number;dy:number}|null>(null);
   const paths = [
     { id: "products" as const, n: "01", title: "Ver produtos", icon: Package, tone: "blue", opening: "Olá! Tudo bem? Como posso te ajudar hoje? Me conta o que você está procurando que te envio as melhores opções 😊", objective: "Entender o que o cliente procura; mostrar produtos disponíveis, fotos, preços e condições de pagamento.", fields: "Nome do Produto (obrigatório)", finish: "Encaminha para atendente finalizar a compra." },
     { id: "quote" as const, n: "02", title: "Solicitar orçamento", icon: Calculator, tone: "amber", opening: "Olá! Tudo bem? Para eu te indicar as melhores opções que façam sentido para você, você já tem um orçamento ou faixa de valor em mente? 😊", objective: "Identificar produtos, montar lista, coletar dados, revisar solicitação e encaminhar.", fields: "Produtos e valor do orçamento (obrigatórios)", finish: "Encaminha a solicitação completa para atendente." },
@@ -399,24 +405,39 @@ function WhatsAppAutomationFlow() {
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3"><div><h3 className="text-sm font-bold text-slate-900">Mapa visual do fluxo</h3><p className="text-[10px] text-slate-500">Caixas representam nós; linhas mostram as conexões e saídas configuradas.</p></div><button type="button" onClick={() => setIsAnimating((v) => !v)} className="rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-600">{isAnimating ? "Pausar conectores" : "Animar conectores"}</button></div>
-        <div className={"overflow-x-auto p-4 sm:p-6 " + (isAnimating ? "" : "wabot-paused")}>
-          <div className="mx-auto min-w-[900px] max-w-[1180px]">
-            <div className="mx-auto max-w-[360px] space-y-2">
-              <div className={nodeClass + " border-emerald-300"}><div className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-emerald-600" /><div><div className={nodeLabel}>GATILHO · INÍCIO</div><div className="text-xs font-bold text-slate-900">Qualquer mensagem recebida</div><div className="text-[9px] text-slate-500">Prioridade 100 · reentrada a cada 1 dia</div></div></div></div>
-              <div className="mx-auto h-7 w-px bg-emerald-500" />
-              <div className={nodeClass}><div className="flex items-center gap-2"><Clock className="h-4 w-4 text-sky-600" /><div><div className={nodeLabel}>AÇÃO · DIGITAÇÃO</div><div className="text-xs font-bold text-slate-900">Aguardar 7 segundos</div></div></div></div>
-              <div className="mx-auto h-7 w-px bg-emerald-500" />
-              <div className={nodeClass + " border-violet-200"}><div className="flex items-center gap-2"><ClipboardList className="h-4 w-4 text-violet-600" /><div><div className={nodeLabel}>MENU · 1 RETENTATIVA</div><div className="text-xs font-bold text-slate-900">Olá! 👋 Seja bem-vindo à NS Aparecida Home Center. Como podemos ajudar?</div></div></div><div className="mt-3 grid grid-cols-3 gap-2">{paths.map((path) => <button key={path.id} type="button" onClick={() => beginSimulation(path.id)} className={"rounded-lg border px-2 py-2 text-[10px] font-bold transition hover:-translate-y-0.5 " + tones[path.tone]}>{path.title}</button>)}</div></div>
-            </div>
-            <div className="relative h-16"><svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 1180 64" preserveAspectRatio="none" aria-hidden="true"><path className="wabot-wire" d="M590 0 V20 H190 V64" /><path className="wabot-wire" d="M590 20 V64" /><path className="wabot-wire" d="M590 20 H990 V64" /></svg></div>
-            <div className="grid grid-cols-3 gap-5">
-              {paths.map((path) => { const Icon = path.icon; const active = simulation === "running" && selectedPath === path.id; return <div key={path.id} className="min-w-0 space-y-2">
-                <div className={"rounded-xl border-2 bg-white p-3 shadow-sm " + (active ? "border-emerald-500 wabot-node-active" : "border-slate-200")}><div className="flex items-center gap-2"><Icon className="h-4 w-4 text-emerald-600" /><div className={nodeLabel}>ASSISTENTE IA · {path.n}</div></div><div className="mt-1 text-sm font-bold text-slate-900">{path.title}</div><p className="mt-2 text-[10px] leading-relaxed text-slate-600">{path.opening}</p><div className="mt-2 rounded-lg bg-slate-50 p-2 text-[9px] text-slate-600"><strong>Coleta:</strong> {path.fields}</div></div>
-                <div className="mx-auto h-6 w-px bg-emerald-500" />
-                {path.id !== "human" ? <><div className={nodeClass + " border-emerald-200"}><div className={nodeLabel}>SAÍDA · CONCLUÍDO</div><div className="mt-1 text-[11px] font-bold text-slate-800">Encaminhar para atendente</div><p className="mt-1 text-[9px] text-slate-500">{path.finish}</p></div><div className="mx-auto h-6 w-px bg-emerald-500" /><div className={nodeClass + " border-indigo-200"}><div className={nodeLabel}>TRANSFERÊNCIA HUMANA</div><div className="mt-1 text-[11px] font-bold text-slate-800">Notificar equipe de vendas</div><p className="mt-1 text-[9px] text-slate-500">Envia nome, telefone e interesse; no orçamento, também o valor.</p></div></> : <><div className={nodeClass + " border-violet-200"}><div className={nodeLabel}>CONDIÇÃO · ÚLTIMA RESPOSTA</div><div className="mt-1 text-[11px] font-bold text-slate-800">Identificar intenção do cliente</div><p className="mt-1 text-[9px] text-slate-500">“ver produto” · “orçamento” · “falar com um humano”.</p></div><div className="mx-auto h-6 w-px bg-emerald-500" /><div className={nodeClass + " border-slate-300"}><div className={nodeLabel}>SAÍDAS DA CONDIÇÃO</div><div className="mt-1 space-y-1 text-[9px] text-slate-600"><div className="rounded bg-blue-50 px-2 py-1 text-blue-700">→ Assistente de produtos</div><div className="rounded bg-amber-50 px-2 py-1 text-amber-700">→ Assistente de orçamento</div><div className="rounded bg-emerald-50 px-2 py-1 text-emerald-700">→ Encerrar / atendimento humano</div></div></div></>}
-                <div className="grid grid-cols-2 gap-2"><div className="rounded-lg border border-rose-200 bg-rose-50 p-2"><div className="text-[8px] font-bold text-rose-700">ERRO / 8 TURNOS</div><p className="mt-1 text-[9px] text-rose-800">Envia aviso de erro e encerra.</p></div><div className="rounded-lg border border-amber-200 bg-amber-50 p-2"><div className="text-[8px] font-bold text-amber-700">TIMEOUT</div><p className="mt-1 text-[9px] text-amber-800">Envia lembrete; depois encaminha ou encerra.</p></div></div>
-              </div>; })}
-            </div>
+        <div className="overflow-auto bg-slate-100 p-4 sm:p-6">
+          <div className="mb-3 flex items-center gap-2 text-[10px] text-slate-500"><span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Conexões animadas</span><span>Arraste qualquer caixa para reorganizar o diagrama. As linhas acompanham os nós.</span></div>
+          <div data-flow-canvas="true" className="relative mx-auto touch-none rounded-xl border border-slate-200 bg-white shadow-inner" style={{ width:1120,height:790,minWidth:1120,backgroundImage:"radial-gradient(#cbd5e1 1px, transparent 1px)",backgroundSize:"18px 18px" }}
+            onPointerMove={(event) => { if (!draggingNode) return; const rect=event.currentTarget.getBoundingClientRect(); setNodePositions((current)=>({...current,[draggingNode.id]:{x:Math.max(8,Math.min(890,event.clientX-rect.left-draggingNode.dx)),y:Math.max(8,Math.min(690,event.clientY-rect.top-draggingNode.dy))}})); }}
+            onPointerUp={()=>setDraggingNode(null)} onPointerCancel={()=>setDraggingNode(null)}>
+            <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 1120 790" aria-hidden="true">
+              {(["trigger|wait","wait|menu","menu|products","menu|quote","menu|human","products|productEnd","quote|quoteEnd","human|condition"]).map((edge)=>{
+                const [from,to]=edge.split("|"); const p=nodePositions[from],q=nodePositions[to]; const sx=p.x+110,sy=p.y+70,ex=q.x+110,ey=q.y; const bend=Math.max(36,Math.abs(ey-sy)*.45); const d="M "+sx+" "+sy+" C "+sx+" "+(sy+bend)+", "+ex+" "+(ey-bend)+", "+ex+" "+ey;
+                return <g key={edge}><path d={d} stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeDasharray="8 9" fill="none" opacity=".2"/><path className={isAnimating?"wabot-wire":""} d={d} stroke="#059669" strokeWidth="3" strokeLinecap="round" strokeDasharray="8 9" fill="none"/><circle r="4" fill="#10b981"><animateMotion dur="2.4s" repeatCount="indefinite" path={d}/></circle></g>;
+              })}
+            </svg>
+            {([
+              {id:"trigger",title:"Gatilho · início",sub:"Qualquer mensagem recebida",detail:"Prioridade 100 · reentrada a cada 1 dia",icon:MessageSquare,color:"border-emerald-300"},
+              {id:"wait",title:"Ação · digitação",sub:"Aguardar 7 segundos",detail:"Pausa antes de apresentar as opções",icon:Clock,color:"border-sky-300"},
+              {id:"menu",title:"Menu principal",sub:"Como podemos ajudar?",detail:"Selecione uma das três opções abaixo",icon:ClipboardList,color:"border-violet-300"},
+              {id:"products",title:"Assistente IA · 01",sub:"Ver produtos",detail:"Coleta: nome do produto (obrigatório)",icon:Package,color:"border-blue-300"},
+              {id:"quote",title:"Assistente IA · 02",sub:"Solicitar orçamento",detail:"Coleta: produtos e valor do orçamento",icon:Calculator,color:"border-amber-300"},
+              {id:"human",title:"Assistente IA · 03",sub:"Falar com atendente",detail:"Atendimento geral e leitura da última resposta",icon:Users,color:"border-emerald-300"},
+              {id:"productEnd",title:"Saída · concluído",sub:"Encaminhar para atendente",detail:"Notificar equipe com dados do interesse",icon:MessageSquare,color:"border-indigo-300"},
+              {id:"quoteEnd",title:"Saída · concluído",sub:"Enviar orçamento para equipe",detail:"Repassar produtos e valor informado",icon:MessageSquare,color:"border-indigo-300"},
+              {id:"condition",title:"Condição · roteamento",sub:"Verificar última resposta",detail:"Produto · orçamento · encerrar/atendente",icon:ClipboardList,color:"border-violet-300"}
+            ] as const).map((node)=>{
+              const Icon=node.icon;
+              return <div key={node.id}
+                onPointerDown={(event)=>{const rect=event.currentTarget.parentElement?.getBoundingClientRect();if(!rect)return;event.preventDefault();setDraggingNode({id:node.id,dx:event.clientX-rect.left-nodePositions[node.id].x,dy:event.clientY-rect.top-nodePositions[node.id].y});}}
+                className={"absolute z-10 w-[220px] cursor-grab select-none rounded-xl border-2 bg-white p-3 shadow-md active:cursor-grabbing "+node.color}
+                style={{left:nodePositions[node.id].x,top:nodePositions[node.id].y}}>
+                <div className="flex items-center gap-2"><Icon className="h-4 w-4 shrink-0 text-emerald-600"/><span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">{node.title}</span><Move className="ml-auto h-3.5 w-3.5 text-slate-300"/></div>
+                <div className="mt-1 text-xs font-bold text-slate-900">{node.sub}</div><p className="mt-1 text-[9px] leading-relaxed text-slate-500">{node.detail}</p>
+                {node.id==="menu"?<div className="mt-2 grid grid-cols-1 gap-1">{paths.map((path)=><button key={path.id} type="button" onPointerDown={(event)=>event.stopPropagation()} onClick={()=>beginSimulation(path.id)} className={"rounded-md border px-2 py-1.5 text-left text-[9px] font-bold "+tones[path.tone]}>{path.title}</button>)}</div>:null}
+                {node.id==="products"||node.id==="quote"||node.id==="human"?<button type="button" onPointerDown={(event)=>event.stopPropagation()} onClick={()=>beginSimulation(node.id)} className="mt-2 rounded-md bg-slate-900 px-2 py-1 text-[9px] font-semibold text-white">Simular este caminho</button>:null}
+              </div>;
+            })}
           </div>
         </div>
       </section>
