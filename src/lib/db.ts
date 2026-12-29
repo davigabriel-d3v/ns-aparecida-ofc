@@ -213,7 +213,7 @@ export async function fetchProducts(): Promise<DbProduct[]> {
         priceNum: typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
         oldPrice: clampStr(data["oldPrice"], 40, ""),
         badge: clampStr(data["badge"], 40, ""),
-        image: clampStr(data["image"], 500, "/uploads/download.png"),
+        image: clampStr(data["image"], 150000, "/uploads/download.png"),
         desc: clampStr(data["desc"], 1000, ""),
       };
     });
@@ -242,7 +242,7 @@ export function subscribeProducts(
           priceNum: typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
           oldPrice: clampStr(data["oldPrice"], 40, ""),
           badge: clampStr(data["badge"], 40, ""),
-          image: clampStr(data["image"], 500, "/uploads/download.png"),
+          image: clampStr(data["image"], 150000, "/uploads/download.png"),
           desc: clampStr(data["desc"], 1000, ""),
         };
       });
@@ -273,7 +273,7 @@ export async function createProductInDb(input: {
     priceNum: parsePriceToNumber(priceStr),
     oldPrice: clampStr(input.oldPrice, 40, ""),
     badge: clampStr(input.badge, 40, "Novo"),
-    image: clampStr(input.image, 500, "/uploads/download.png") || "/uploads/download.png",
+    image: clampStr(input.image, 150000, "/uploads/download.png") || "/uploads/download.png",
     desc: clampStr(input.desc, 1000, ""),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -308,7 +308,7 @@ export async function updateProductInDb(
     priceNum: parsePriceToNumber(priceStr),
     oldPrice: clampStr(input.oldPrice, 40, ""),
     badge: clampStr(input.badge, 40, "Oferta"),
-    image: clampStr(input.image, 500, "/uploads/download.png") || "/uploads/download.png",
+    image: clampStr(input.image, 150000, "/uploads/download.png") || "/uploads/download.png",
     desc: clampStr(input.desc, 1000, ""),
     updatedAt: serverTimestamp(),
   };
@@ -343,7 +343,7 @@ export async function seedDefaultProductsInDb(): Promise<void> {
           priceNum: parsePriceToNumber(prod.price),
           oldPrice: clampStr(prod.oldPrice, 40),
           badge: clampStr(prod.badge, 40),
-          image: clampStr(prod.image, 500),
+          image: clampStr(prod.image, 150000),
           desc: clampStr(prod.desc, 1000),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
