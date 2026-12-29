@@ -73,7 +73,6 @@ import {
 import {
   DEFAULT_LIA,
   DEFAULT_BIO,
-  DEFAULT_TESTIMONIALS,
   saveStoredTestimonials,
   BIO_BUTTON_STYLE_OPTIONS,
   type LiaConfig,
