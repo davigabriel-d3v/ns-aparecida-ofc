@@ -546,6 +546,48 @@ export async function saveBioSettingsInDb(config: BioConfig): Promise<void> {
   }
 }
 
+
+export interface FooterSettings {
+  address: string;
+  hours: string;
+  email: string;
+  phone: string;
+}
+export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
+  address: "Av. Principal, 1000 - Centro - São Paulo / SP",
+  hours: "Seg a Sex: 07:30 - 18:00 · Sáb: 08:00 - 14:00",
+  email: "contato@nsaparecidahomecenter.com.br",
+  phone: "(11) 99999-9999",
+};
+
+export async function fetchFooterSettings(): Promise<FooterSettings> {
+  const path = "settings/footer";
+  try {
+    const snap = await getDoc(doc(db, "settings", "footer"));
+    if (!snap.exists()) return DEFAULT_FOOTER_SETTINGS;
+    const data = snap.data();
+    return {
+      address: clampStr(data["address"], 250, DEFAULT_FOOTER_SETTINGS.address) || DEFAULT_FOOTER_SETTINGS.address,
+      hours: clampStr(data["hours"], 180, DEFAULT_FOOTER_SETTINGS.hours) || DEFAULT_FOOTER_SETTINGS.hours,
+      email: clampStr(data["email"], 160, DEFAULT_FOOTER_SETTINGS.email) || DEFAULT_FOOTER_SETTINGS.email,
+      phone: clampStr(data["phone"], 60, DEFAULT_FOOTER_SETTINGS.phone) || DEFAULT_FOOTER_SETTINGS.phone,
+    };
+  } catch (error) { handleFirestoreError(error, OperationType.GET, path); }
+}
+
+export async function saveFooterSettingsInDb(settings: FooterSettings): Promise<void> {
+  const path = "settings/footer";
+  const payload = {
+    address: clampStr(settings.address, 250, DEFAULT_FOOTER_SETTINGS.address),
+    hours: clampStr(settings.hours, 180, DEFAULT_FOOTER_SETTINGS.hours),
+    email: clampStr(settings.email, 160, DEFAULT_FOOTER_SETTINGS.email),
+    phone: clampStr(settings.phone, 60, DEFAULT_FOOTER_SETTINGS.phone),
+    updatedAt: serverTimestamp(),
+  };
+  try { await setDoc(doc(db, "settings", "footer"), payload); }
+  catch (error) { handleFirestoreError(error, OperationType.WRITE, path); }
+}
+
 export async function createQuoteRequest(input: {
   clientName: string;
   clientPhone: string;
