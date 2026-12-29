@@ -29,7 +29,7 @@ const AdminRoute = AdminRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSectionRoute = AdminSectionRouteImport.update({
-  id: '/$section',
+  id: '/admin/$section',
   path: '/$section',
   getParentRoute: () => AdminRoute,
 } as any)
@@ -74,7 +74,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/admin/$section': typeof AdminSectionRoute
   '/bio': typeof BioRoute
   '/contato': typeof ContatoRoute
   '/produtos': typeof ProdutosRoute
@@ -84,7 +85,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/admin/$section': typeof AdminSectionRoute
   '/bio': typeof BioRoute
   '/contato': typeof ContatoRoute
   '/produtos': typeof ProdutosRoute
