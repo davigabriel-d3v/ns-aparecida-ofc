@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Star, Quote, CheckCircle2 } from "lucide-react";
+import { Star, Quote, BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   saveStoredTestimonials,
@@ -35,30 +35,22 @@ export function Depoimentos() {
             from { transform: translateX(0); }
             to { transform: translateX(-50%); }
           }
-          @keyframes verified-ripple {
-            0% { transform: scale(0.8); opacity: 0.65; }
-            100% { transform: scale(2.1); opacity: 0; }
+          @keyframes verified-pulse {
+            0%, 100% {
+              transform: scale(1);
+              filter: drop-shadow(0 0 0 currentColor);
+            }
+            50% {
+              transform: scale(1.18);
+              filter: drop-shadow(0 0 4px currentColor);
+            }
           }
           .verified-check {
-            position: relative;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            isolation: isolate;
-          }
-          .verified-check::before,
-          .verified-check::after {
-            content: "";
-            position: absolute;
-            inset: -2px;
-            border: 1px solid currentColor;
-            border-radius: 9999px;
-            animation: verified-ripple 1.8s ease-out infinite;
-            pointer-events: none;
-            z-index: -1;
-          }
-          .verified-check::after {
-            animation-delay: 0.9s;
+            transform-origin: center;
+            animation: verified-pulse 1.6s ease-in-out infinite;
           }
           .testimonials-marquee-track {
             display: flex;
@@ -68,8 +60,7 @@ export function Depoimentos() {
           }
           @media (prefers-reduced-motion: reduce) {
             .testimonials-marquee-track { animation: none; }
-            .verified-check::before,
-            .verified-check::after { animation: none; }
+            .verified-check { animation: none; }
           }
         `}</style>
         <div className="overflow-hidden" aria-label="Avaliações de clientes em movimento contínuo">
@@ -103,7 +94,7 @@ export function Depoimentos() {
                         <p className="font-bold text-sm text-foreground flex items-center gap-1.5">
                           {t.name}
                           <span className="verified-check text-primary" aria-label="Cliente verificado">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <BadgeCheck className="h-4 w-4" />
                           </span>
                         </p>
                         <p className="text-xs text-muted-foreground">{t.role}</p>
