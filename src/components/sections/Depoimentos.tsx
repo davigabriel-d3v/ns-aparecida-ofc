@@ -5,19 +5,18 @@ import {
   saveStoredTestimonials,
   type Testimonial,
 } from "@/lib/store";
-import { fetchTestimonials, dbTestimonialToStoreTestimonial } from "@/lib/db";
+import { subscribeTestimonials, dbTestimonialToStoreTestimonial } from "@/lib/db";
 
 export function Depoimentos() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
 
   useEffect(() => {
-    fetchTestimonials()
-      .then((dbList) => {
-        const mapped = dbList.map(dbTestimonialToStoreTestimonial);
-        setTestimonials(mapped);
-        saveStoredTestimonials(mapped);
-      })
-      .catch(() => {});
+    const unsubscribe = subscribeTestimonials((dbList) => {
+      const mapped = dbList.map(dbTestimonialToStoreTestimonial);
+      setTestimonials(mapped);
+      saveStoredTestimonials(mapped);
+    });
+    return unsubscribe;
   }, []);
 
   const listToRender = testimonials;
