@@ -503,7 +503,11 @@ function AdminPage() {
   // Database entities
   const [products, setProducts] = useState<DbProduct[]>([]);
   const [productCategories, setProductCategories] = useState<ProductCategoryRecord[]>([]);
-  const [productSubView, setProductSubView] = useState<"products" | "categories">("products");
+  const [productSubView, setProductSubView] = useState<"products" | "categories" | "quick">("products");
+  const [quickProdName, setQuickProdName] = useState("");
+  const [quickProdCategory, setQuickProdCategory] = useState("");
+  const [quickProdPrice, setQuickProdPrice] = useState("");
+  const [quickProdImage, setQuickProdImage] = useState("");
   const [newCategoryName, setNewCategoryName] = useState("");
   const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
   const [messages, setMessages] = useState<MessageRecord[]>([]);
@@ -893,6 +897,51 @@ function AdminPage() {
       const msg =
         err instanceof Error ? err.message : "Erro ao importar catálogo.";
       showToast(msg, "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleQuickProductImage = async (file?: File) => {
+    if (!file) return;
+    try {
+      setQuickProdImage(await compressImageFileToDataUrl(file));
+      showToast("Imagem carregada e otimizada.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível carregar a imagem.", "error");
+    }
+  };
+
+  const resetQuickProductForm = () => {
+    setQuickProdName("");
+    setQuickProdCategory(productCategories[0]?.id || "");
+    setQuickProdPrice("");
+    setQuickProdImage("");
+  };
+
+  const handleQuickProductSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickProdName.trim() || !quickProdCategory || !quickProdPrice.trim()) {
+      showToast("Preencha nome, categoria e preço do produto.", "error");
+      return;
+    }
+    setSavingAction(true);
+    try {
+      await createProductInDb({
+        name: quickProdName.trim(),
+        category: quickProdCategory,
+        price: quickProdPrice,
+        oldPrice: "",
+        badge: "Novo",
+        image: quickProdImage || "/uploads/download.png",
+        desc: "",
+      });
+      setProducts(await fetchProducts());
+      resetQuickProductForm();
+      showToast("Produto cadastrado com sucesso!");
+      setProductSubView("products");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erro ao cadastrar produto.", "error");
     } finally {
       setSavingAction(false);
     }
@@ -2074,9 +2123,50 @@ function AdminPage() {
             <div className="space-y-6">
               <div className="flex gap-2 border-b border-slate-200 pb-3">
                 <Button type="button" size="sm" variant={productSubView === "products" ? "default" : "outline"} onClick={() => setProductSubView("products")}>Produtos</Button>
+                <Button type="button" size="sm" variant={productSubView === "quick" ? "default" : "outline"} onClick={() => { resetQuickProductForm(); setProductSubView("quick"); }}>Cadastro rápido</Button>
                 <Button type="button" size="sm" variant={productSubView === "categories" ? "default" : "outline"} onClick={() => setProductSubView("categories")}>Categorias</Button>
               </div>
-              {productSubView === "categories" ? (
+              {productSubView === "quick" ? (
+                <form onSubmit={handleQuickProductSave} className="max-w-3xl bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Cadastro rápido</h2>
+                    <p className="text-sm text-slate-500 mt-1">Cadastre um produto com imagem, nome, categoria e preço.</p>
+                  </div>
+                  <div className="grid gap-5 sm:grid-cols-[180px_1fr]">
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold text-slate-700">Imagem do produto</label>
+                      <label className="flex min-h-[160px] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center hover:border-primary">
+                        {quickProdImage ? <img src={quickProdImage} alt="Prévia do produto" className="h-40 w-full object-contain" /> : <><ImagePlus className="h-8 w-8 text-slate-400" /><span className="text-xs font-semibold text-slate-600">Carregar imagem</span><span className="text-[10px] text-slate-400">JPG, PNG ou WebP</span></>}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { void handleQuickProductImage(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+                      </label>
+                      {quickProdImage && <Button type="button" size="sm" variant="outline" onClick={() => setQuickProdImage("")} className="w-full text-xs">Remover imagem</Button>}
+                    </div>
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-700">Nome do produto</label>
+                        <Input value={quickProdName} onChange={(e) => setQuickProdName(e.target.value)} placeholder="Ex.: Cimento CP II 50 kg" maxLength={150} required className="bg-slate-50 border-slate-200" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-700">Categoria</label>
+                        <select value={quickProdCategory} onChange={(e) => setQuickProdCategory(e.target.value)} required className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/20">
+                          <option value="" disabled>Selecione uma categoria</option>
+                          {productCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-700">Preço</label>
+                        <Input value={quickProdPrice} onChange={(e) => setQuickProdPrice(e.target.value)} placeholder="Ex.: 39,90" inputMode="decimal" maxLength={40} required className="bg-slate-50 border-slate-200" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+                    <Button type="button" variant="outline" onClick={resetQuickProductForm} disabled={savingAction}>Limpar</Button>
+                    <Button type="submit" disabled={savingAction || !quickProdName.trim() || !quickProdCategory || !quickProdPrice.trim()} className="gap-2">
+                      {savingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salvar produto
+                    </Button>
+                  </div>
+                </form>
+              ) : productSubView === "categories" ? (
                 <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-5 space-y-5">
                   <div><h2 className="text-lg font-bold text-slate-900">Categorias de produtos</h2><p className="text-sm text-slate-500">Cadastre e organize as categorias disponíveis no formulário de produtos.</p></div>
                   <form onSubmit={handleCreateProductCategory} className="flex flex-col sm:flex-row gap-2">
