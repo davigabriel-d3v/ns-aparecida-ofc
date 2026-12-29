@@ -74,7 +74,6 @@ import {
   DEFAULT_LIA,
   DEFAULT_BIO,
   DEFAULT_TESTIMONIALS,
-  getStoredTestimonials,
   saveStoredTestimonials,
   BIO_BUTTON_STYLE_OPTIONS,
   type LiaConfig,
@@ -454,7 +453,7 @@ function AdminPage() {
   const [newAdminName, setNewAdminName] = useState("");
 
   // Testimonials state
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(getStoredTestimonials());
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [testimonialDeleteId, setTestimonialDeleteId] = useState<string | null>(null);
   const [testimonialDialogOpen, setTestimonialDialogOpen] = useState(false);
   const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | null>(null);
@@ -616,11 +615,9 @@ function AdminPage() {
       setBio(bioCfg);
       setBioDirty(false);
       setAdmins(adminList);
-      if (testiList && testiList.length > 0) {
-        const mappedTesti = testiList.map(dbTestimonialToStoreTestimonial);
-        setTestimonials(mappedTesti);
-        saveStoredTestimonials(mappedTesti);
-      }
+      const mappedTesti = testiList.map(dbTestimonialToStoreTestimonial);
+      setTestimonials(mappedTesti);
+      saveStoredTestimonials(mappedTesti);
       setInitialLoaded(true);
     } catch (err) {
       const msg =
