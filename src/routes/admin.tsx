@@ -48,6 +48,7 @@ import {
   Instagram,
   Minus,
   GripVertical,
+  Star,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import {
