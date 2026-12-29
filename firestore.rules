@@ -40,7 +40,7 @@ service cloud.firestore {
       return data.keys().hasAll(['name', 'category', 'price', 'priceNum', 'oldPrice', 'badge', 'image', 'desc', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly(['name', 'category', 'price', 'priceNum', 'oldPrice', 'badge', 'image', 'desc', 'createdAt', 'updatedAt']) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
-        data.category is string && data.category in ['construcao', 'ferramentas', 'eletrica', 'hidraulica', 'tintas', 'utilidades'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
         data.price is string && data.price.size() >= 1 && data.price.size() <= 40 &&
         (data.priceNum is int || data.priceNum is float) && data.priceNum >= 0 && data.priceNum <= 1000000 &&
         data.oldPrice is string && data.oldPrice.size() <= 40 &&
@@ -196,6 +196,26 @@ service cloud.firestore {
         isAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'priceNum', 'oldPrice', 'badge', 'image', 'desc', 'updatedAt']);
       allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Product categories
+    match /productCategories/{categoryId} {
+      allow get, list: if isSignedIn() || !isSignedIn();
+      allow create: if isValidId(categoryId) &&
+        incoming().keys().hasAll(['name', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'createdAt', 'updatedAt']) &&
+        incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 80 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isValidId(categoryId) &&
+        incoming().keys().hasAll(['name', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'createdAt', 'updatedAt']) &&
+        incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 80 &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow delete: if isValidId(categoryId) && isAdmin();
     }
 
     // Settings: Lia Assistant
