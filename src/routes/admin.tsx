@@ -369,57 +369,34 @@ function MessageStatusIndicator({ status }: { status: MessageStatus }) {
 function WhatsAppAutomationFlow() {
   const [isAnimating, setIsAnimating] = useState(true);
   const steps = [
-    {
-      number: "01",
-      title: "Recebe a mensagem",
-      description: "Cliente inicia uma conversa pelo WhatsApp.",
-      detail: "Gatilho: nova mensagem",
-      icon: MessageSquare,
-      tone: "emerald",
-    },
-    {
-      number: "02",
-      title: "Boas-vindas",
-      description: "Olá! 👋 Seja bem-vindo à NS Aparecida Home Center. Como podemos ajudar?",
-      detail: "Mensagem automática",
-      icon: Bot,
-      tone: "blue",
-    },
-    {
-      number: "03",
-      title: "Identifica a necessidade",
-      description: "O atendimento apresenta opções para direcionar a conversa.",
-      detail: "Menu de atendimento",
-      icon: ClipboardList,
-      tone: "violet",
-    },
+    { number: "01", title: "Entrada da conversa", description: "O cliente inicia o contato pelo WhatsApp e a conversa entra na fila de atendimento.", detail: "Gatilho: nova mensagem", icon: MessageSquare, tone: "emerald" },
+    { number: "02", title: "Recepção e boas-vindas", description: "A pessoa recebe uma saudação e entende quais assuntos pode resolver pelo canal.", detail: "Mensagem de recepção", icon: Bot, tone: "blue" },
+    { number: "03", title: "Identificação da necessidade", description: "O menu organiza a solicitação para encaminhar o cliente ao caminho correto.", detail: "Menu de opções", icon: ClipboardList, tone: "violet" },
+    { number: "04", title: "Coleta das informações", description: "O fluxo orienta quais dados, produtos, quantidades ou detalhes precisam ser enviados.", detail: "Qualificação do pedido", icon: Package, tone: "amber" },
+    { number: "05", title: "Encaminhamento e retorno", description: "A solicitação segue para a próxima etapa: consulta, orçamento ou atendimento humano.", detail: "Próxima ação", icon: Users, tone: "emerald" },
   ];
   const branches = [
-    { title: "Ver produtos", description: "Envia o catálogo e orienta a escolha.", reply: "Perfeito! Qual produto você está procurando?", icon: Package, tone: "blue" },
-    { title: "Solicitar orçamento", description: "Coleta os itens e dados para orçamento.", reply: "Vamos preparar seu orçamento. Envie os produtos e quantidades.", icon: Calculator, tone: "amber" },
-    { title: "Falar com atendente", description: "Direciona a conversa para a equipe.", reply: "Certo! Um atendente da nossa equipe continuará com você.", icon: Users, tone: "emerald" },
+    { title: "Consultar produtos", description: "Ajuda o cliente a encontrar o item e reunir as informações necessárias.", reply: "Qual produto você procura? Se souber, informe marca, modelo ou medida.", next: "Consulta ao catálogo e orientação sobre disponibilidade.", icon: Package, tone: "blue", tag: "CATÁLOGO" },
+    { title: "Solicitar orçamento", description: "Organiza a lista de materiais para que a equipe prepare uma cotação.", reply: "Envie os produtos, as quantidades e, se possível, uma foto ou referência.", next: "Conferência dos itens e preparação do orçamento.", icon: Calculator, tone: "amber", tag: "COTAÇÃO" },
+    { title: "Entrega e retirada", description: "Direciona dúvidas sobre endereço, prazo, frete e retirada na loja.", reply: "Informe seu bairro ou CEP e diga se prefere entrega ou retirada.", next: "Verificação das condições logísticas pela equipe.", icon: ClipboardList, tone: "violet", tag: "LOGÍSTICA" },
+    { title: "Falar com atendente", description: "Transfere o contexto da solicitação para a equipe continuar o atendimento.", reply: "Certo! Conte brevemente como podemos ajudar. Nossa equipe dará sequência.", next: "Atendimento humano e acompanhamento da solicitação.", icon: Users, tone: "emerald", tag: "EQUIPE" },
   ];
+  const safeguards = [
+    { title: "Fora do horário", description: "Informa o horário de funcionamento e orienta quando a equipe poderá retornar." },
+    { title: "Pedido incompleto", description: "Solicita apenas os dados que faltam antes de encaminhar a solicitação." },
+    { title: "Sem opção correspondente", description: "Oferece retorno ao menu ou direcionamento para um atendente." },
+  ];
+  const stepTones: Record<string, string> = { emerald: "bg-emerald-100 text-emerald-700", blue: "bg-blue-100 text-blue-700", violet: "bg-violet-100 text-violet-700", amber: "bg-amber-100 text-amber-700" };
   return (
     <div className="space-y-5">
-      <style>{`
-        @keyframes wa-flow-travel { to { stroke-dashoffset: -28; } }
-        @keyframes wa-flow-glow { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-        .wa-flow-line { stroke-dasharray: 7 7; animation: wa-flow-travel 1.1s linear infinite; }
-        .wa-flow-paused .wa-flow-line { animation-play-state: paused; }
-        .wa-flow-connector { position: relative; height: 34px; width: 2px; margin: 0 auto; background: #dbe4ee; overflow: hidden; }
-        .wa-flow-connector:after { content: ""; position: absolute; inset: -40px 0; background: linear-gradient(180deg, transparent, #16a34a, #86efac, transparent); animation: wa-flow-glow 1.5s ease-in-out infinite; }
-        .wa-flow-branch-line { height: 2px; background: linear-gradient(90deg, #cbd5e1, #16a34a, #cbd5e1); background-size: 220% 100%; animation: wa-flow-travel 2s linear infinite; }
-        .wa-flow-paused .wa-flow-connector:after, .wa-flow-paused .wa-flow-branch-line { animation-play-state: paused; }
-        @media (prefers-reduced-motion: reduce) { .wa-flow-line, .wa-flow-connector:after, .wa-flow-branch-line { animation: none !important; } }
-      `}</style>
-      <div className="rounded-2xl bg-gradient-to-br from-[#092e25] via-[#123b32] to-slate-900 p-5 sm:p-7 text-white shadow-sm">
+      <div className="rounded-2xl bg-gradient-to-br from-[#092e25] via-[#123b32] to-slate-900 p-5 text-white shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300"><WhatsAppIcon className="h-7 w-7" /></div>
             <div>
               <div className="text-[10px] font-bold tracking-[.18em] text-emerald-300">MODELO VISUAL · WHATSAPP</div>
-              <h2 className="mt-1 text-xl font-bold sm:text-2xl">Fluxo de atendimento</h2>
-              <p className="mt-1 text-xs text-emerald-50/70">Jornada ilustrativa do primeiro contato até o direcionamento.</p>
+              <h2 className="mt-1 text-xl font-bold sm:text-2xl">Jornada completa de atendimento</h2>
+              <p className="mt-1 max-w-2xl text-xs text-emerald-50/70">Da primeira mensagem à resolução ou transferência para a equipe.</p>
             </div>
           </div>
           <button type="button" onClick={() => setIsAnimating((value) => !value)} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15">
@@ -427,67 +404,77 @@ function WhatsAppAutomationFlow() {
           </button>
         </div>
         <div className="mt-5 flex flex-wrap gap-2 text-[10px] text-emerald-50/75">
-          <span className="rounded-full border border-white/15 px-2.5 py-1">03 etapas principais</span>
-          <span className="rounded-full border border-white/15 px-2.5 py-1">03 caminhos de atendimento</span>
-          <span className="rounded-full border border-white/15 px-2.5 py-1">Somente demonstração visual</span>
+          <span className="rounded-full border border-white/15 px-2.5 py-1">05 etapas principais</span>
+          <span className="rounded-full border border-white/15 px-2.5 py-1">04 caminhos de atendimento</span>
+          <span className="rounded-full border border-white/15 px-2.5 py-1">03 regras de proteção</span>
+          <span className="rounded-full border border-white/15 px-2.5 py-1">Demonstração visual</span>
         </div>
       </div>
-      <div className={`rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-7 ${isAnimating ? "" : "wa-flow-paused"}`}>
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div><h3 className="text-sm font-bold text-slate-800">Construtor do fluxo</h3><p className="mt-1 text-[11px] text-slate-500">Conectores animados representam a passagem entre as etapas.</p></div>
+      <div className={"rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-7 " + (isAnimating ? "" : "wa-flow-paused")}>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div><h3 className="text-sm font-bold text-slate-800">Etapas do fluxo</h3><p className="mt-1 text-[11px] text-slate-500">Os conectores animados indicam a sequência do atendimento.</p></div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Fluxo ilustrativo</span>
         </div>
-        <div className="mx-auto max-w-xl">
+        <div className="mx-auto max-w-2xl">
           {steps.map((step, index) => {
             const Icon = step.icon;
-            const tones: Record<string, string> = { emerald: "bg-emerald-100 text-emerald-700", blue: "bg-blue-100 text-blue-700", violet: "bg-violet-100 text-violet-700" };
             return (
               <Fragment key={step.number}>
-                <div className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md sm:p-5">
                   <div className="flex items-start gap-3">
-                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[step.tone]}`}><Icon className="h-5 w-5" /></div>
+                    <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl " + stepTones[step.tone]}><Icon className="h-5 w-5" /></div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-[10px] font-bold text-slate-400">ETAPA {step.number}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-500">{step.detail}</span></div>
                       <h4 className="mt-1 text-sm font-bold text-slate-900">{step.title}</h4>
                       <p className="mt-1 text-xs leading-relaxed text-slate-500">{step.description}</p>
                     </div>
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
                   </div>
                 </div>
-                {index < steps.length - 1 && <div className="wa-flow-connector" aria-hidden="true" />}
+                {index < steps.length - 1 && <div className="mx-auto h-8 w-0.5 animate-pulse bg-gradient-to-b from-emerald-300 to-emerald-600" aria-hidden="true" />}
               </Fragment>
             );
           })}
-          <div className="wa-flow-connector" aria-hidden="true" />
         </div>
-        <div className="relative">
-          <div className="mb-3 text-center"><span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-600">ESCOLHA DO CLIENTE</span></div>
-          <div className="wa-flow-branch-line mx-[16.5%] mb-0 hidden sm:block" aria-hidden="true" />
-          <div className="grid gap-3 md:grid-cols-3">
-            {branches.map((branch, index) => {
+        <div className="mt-7">
+          <div className="mb-3 text-center"><span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-600">DIRECIONAMENTO POR ASSUNTO</span></div>
+          <div className="mx-[12.5%] mb-0 hidden h-0.5 animate-pulse bg-gradient-to-r from-slate-300 via-emerald-500 to-slate-300 sm:block" aria-hidden="true" />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {branches.map((branch) => {
               const Icon = branch.icon;
-              const tones: Record<string, string> = { blue: "bg-blue-100 text-blue-700", amber: "bg-amber-100 text-amber-700", emerald: "bg-emerald-100 text-emerald-700" };
+              const tones: Record<string, string> = { blue: "bg-blue-100 text-blue-700", amber: "bg-amber-100 text-amber-700", violet: "bg-violet-100 text-violet-700", emerald: "bg-emerald-100 text-emerald-700" };
               return (
-                <div key={branch.title} className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <div className="absolute -top-1.5 left-1/2 hidden h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-emerald-500 shadow sm:block" />
-                  <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${tones[branch.tone]}`}><Icon className="h-4 w-4" /></div>
-                  <h4 className="mt-3 text-sm font-bold text-slate-900">{branch.title}</h4>
-                  <p className="mt-1 min-h-10 text-[11px] leading-relaxed text-slate-500">{branch.description}</p>
-                  <div className="mt-3 rounded-lg bg-slate-50 p-2.5"><div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">Resposta ilustrativa</div><p className="mt-1 text-[10px] leading-relaxed text-slate-600">{branch.reply}</p></div>
-                  <div className="mt-3 flex items-center gap-1.5 text-[9px] font-semibold text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-slate-300" /> Próxima etapa do atendimento</div>
+                <div key={branch.title} className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                  <div className="mb-3 flex items-center justify-between gap-2"><div className={"flex h-9 w-9 items-center justify-center rounded-xl " + tones[branch.tone]}><Icon className="h-4 w-4" /></div><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold tracking-wide text-slate-500">{branch.tag}</span></div>
+                  <h4 className="text-sm font-bold text-slate-900">{branch.title}</h4>
+                  <p className="mt-1 min-h-12 text-[11px] leading-relaxed text-slate-500">{branch.description}</p>
+                  <div className="mt-3 rounded-lg bg-slate-50 p-2.5"><div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">Mensagem de exemplo</div><p className="mt-1 text-[10px] leading-relaxed text-slate-600">{branch.reply}</p></div>
+                  <div className="mt-3 border-t border-slate-100 pt-3"><div className="text-[9px] font-bold uppercase tracking-wide text-emerald-700">Continuidade</div><p className="mt-1 text-[10px] leading-relaxed text-slate-500">{branch.next}</p></div>
                 </div>
               );
             })}
           </div>
         </div>
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-600" /><h3 className="text-xs font-bold text-slate-800">Tratamento de exceções</h3></div>
+          <p className="mt-1 text-[11px] text-slate-500">Regras previstas para evitar que o cliente fique sem orientação.</p>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {safeguards.map((item, index) => (
+              <div key={item.title} className="rounded-xl bg-slate-50 p-3">
+                <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-[9px] font-bold text-emerald-700">0{index + 1}</span><h4 className="text-[11px] font-bold text-slate-800">{item.title}</h4></div>
+                <p className="mt-2 text-[10px] leading-relaxed text-slate-500">{item.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
         <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p className="text-[11px] leading-relaxed"><strong>Prévia visual:</strong> este fluxo demonstra como o atendimento pelo WhatsApp pode ser organizado. Não envia mensagens, não conecta ao WhatsApp e não executa automações reais.</p>
+          <p className="text-[11px] leading-relaxed"><strong>Prévia visual:</strong> este desenho documenta uma possível automação. Ainda não envia mensagens, não consulta estoque, não gera orçamento e não conecta ao WhatsApp. Essas ações exigem integração e configuração próprias.</p>
         </div>
       </div>
     </div>
   );
 }
-
 function AdminPage() {
   const { authReady, user, isAdmin, adminChecked, signInWithGoogle, logout } =
     useAuth();
