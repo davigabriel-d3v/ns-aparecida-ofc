@@ -365,6 +365,129 @@ function MessageStatusIndicator({ status }: { status: MessageStatus }) {
   }
 }
 
+
+function WhatsAppAutomationFlow() {
+  const [isAnimating, setIsAnimating] = useState(true);
+  const steps = [
+    {
+      number: "01",
+      title: "Recebe a mensagem",
+      description: "Cliente inicia uma conversa pelo WhatsApp.",
+      detail: "Gatilho: nova mensagem",
+      icon: MessageSquare,
+      tone: "emerald",
+    },
+    {
+      number: "02",
+      title: "Boas-vindas",
+      description: "Olá! 👋 Seja bem-vindo à NS Aparecida Home Center. Como podemos ajudar?",
+      detail: "Mensagem automática",
+      icon: Bot,
+      tone: "blue",
+    },
+    {
+      number: "03",
+      title: "Identifica a necessidade",
+      description: "O atendimento apresenta opções para direcionar a conversa.",
+      detail: "Menu de atendimento",
+      icon: ClipboardList,
+      tone: "violet",
+    },
+  ];
+  const branches = [
+    { title: "Ver produtos", description: "Envia o catálogo e orienta a escolha.", reply: "Perfeito! Qual produto você está procurando?", icon: Package, tone: "blue" },
+    { title: "Solicitar orçamento", description: "Coleta os itens e dados para orçamento.", reply: "Vamos preparar seu orçamento. Envie os produtos e quantidades.", icon: Calculator, tone: "amber" },
+    { title: "Falar com atendente", description: "Direciona a conversa para a equipe.", reply: "Certo! Um atendente da nossa equipe continuará com você.", icon: Users, tone: "emerald" },
+  ];
+  return (
+    <div className="space-y-5">
+      <style>{`
+        @keyframes wa-flow-travel { to { stroke-dashoffset: -28; } }
+        @keyframes wa-flow-glow { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+        .wa-flow-line { stroke-dasharray: 7 7; animation: wa-flow-travel 1.1s linear infinite; }
+        .wa-flow-paused .wa-flow-line { animation-play-state: paused; }
+        .wa-flow-connector { position: relative; height: 34px; width: 2px; margin: 0 auto; background: #dbe4ee; overflow: hidden; }
+        .wa-flow-connector:after { content: ""; position: absolute; inset: -40px 0; background: linear-gradient(180deg, transparent, #16a34a, #86efac, transparent); animation: wa-flow-glow 1.5s ease-in-out infinite; }
+        .wa-flow-branch-line { height: 2px; background: linear-gradient(90deg, #cbd5e1, #16a34a, #cbd5e1); background-size: 220% 100%; animation: wa-flow-travel 2s linear infinite; }
+        .wa-flow-paused .wa-flow-connector:after, .wa-flow-paused .wa-flow-branch-line { animation-play-state: paused; }
+        @media (prefers-reduced-motion: reduce) { .wa-flow-line, .wa-flow-connector:after, .wa-flow-branch-line { animation: none !important; } }
+      `}</style>
+      <div className="rounded-2xl bg-gradient-to-br from-[#092e25] via-[#123b32] to-slate-900 p-5 sm:p-7 text-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300"><WhatsAppIcon className="h-7 w-7" /></div>
+            <div>
+              <div className="text-[10px] font-bold tracking-[.18em] text-emerald-300">MODELO VISUAL · WHATSAPP</div>
+              <h2 className="mt-1 text-xl font-bold sm:text-2xl">Fluxo de atendimento</h2>
+              <p className="mt-1 text-xs text-emerald-50/70">Jornada ilustrativa do primeiro contato até o direcionamento.</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => setIsAnimating((value) => !value)} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15">
+            {isAnimating ? <><span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" /> Pausar animação</> : <><span className="h-2 w-2 rounded-full bg-slate-300" /> Reproduzir animação</>}
+          </button>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2 text-[10px] text-emerald-50/75">
+          <span className="rounded-full border border-white/15 px-2.5 py-1">03 etapas principais</span>
+          <span className="rounded-full border border-white/15 px-2.5 py-1">03 caminhos de atendimento</span>
+          <span className="rounded-full border border-white/15 px-2.5 py-1">Somente demonstração visual</span>
+        </div>
+      </div>
+      <div className={`rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-7 ${isAnimating ? "" : "wa-flow-paused"}`}>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div><h3 className="text-sm font-bold text-slate-800">Construtor do fluxo</h3><p className="mt-1 text-[11px] text-slate-500">Conectores animados representam a passagem entre as etapas.</p></div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Fluxo ilustrativo</span>
+        </div>
+        <div className="mx-auto max-w-xl">
+          {steps.map((step, index) => {
+            const Icon = step.icon;
+            const tones: Record<string, string> = { emerald: "bg-emerald-100 text-emerald-700", blue: "bg-blue-100 text-blue-700", violet: "bg-violet-100 text-violet-700" };
+            return (
+              <React.Fragment key={step.number}>
+                <div className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                  <div className="flex items-start gap-3">
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[step.tone]}`}><Icon className="h-5 w-5" /></div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-[10px] font-bold text-slate-400">ETAPA {step.number}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-500">{step.detail}</span></div>
+                      <h4 className="mt-1 text-sm font-bold text-slate-900">{step.title}</h4>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">{step.description}</p>
+                    </div>
+                  </div>
+                </div>
+                {index < steps.length - 1 && <div className="wa-flow-connector" aria-hidden="true" />}
+              </React.Fragment>
+            );
+          })}
+          <div className="wa-flow-connector" aria-hidden="true" />
+        </div>
+        <div className="relative">
+          <div className="mb-3 text-center"><span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-600">ESCOLHA DO CLIENTE</span></div>
+          <div className="wa-flow-branch-line mx-[16.5%] mb-0 hidden sm:block" aria-hidden="true" />
+          <div className="grid gap-3 md:grid-cols-3">
+            {branches.map((branch, index) => {
+              const Icon = branch.icon;
+              const tones: Record<string, string> = { blue: "bg-blue-100 text-blue-700", amber: "bg-amber-100 text-amber-700", emerald: "bg-emerald-100 text-emerald-700" };
+              return (
+                <div key={branch.title} className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="absolute -top-1.5 left-1/2 hidden h-3 w-3 -translate-x-1/2 rounded-full border-2 border-white bg-emerald-500 shadow sm:block" />
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${tones[branch.tone]}`}><Icon className="h-4 w-4" /></div>
+                  <h4 className="mt-3 text-sm font-bold text-slate-900">{branch.title}</h4>
+                  <p className="mt-1 min-h-10 text-[11px] leading-relaxed text-slate-500">{branch.description}</p>
+                  <div className="mt-3 rounded-lg bg-slate-50 p-2.5"><div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">Resposta ilustrativa</div><p className="mt-1 text-[10px] leading-relaxed text-slate-600">{branch.reply}</p></div>
+                  <div className="mt-3 flex items-center gap-1.5 text-[9px] font-semibold text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-slate-300" /> Próxima etapa do atendimento</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="text-[11px] leading-relaxed"><strong>Prévia visual:</strong> este fluxo demonstra como o atendimento pelo WhatsApp pode ser organizado. Não envia mensagens, não conecta ao WhatsApp e não executa automações reais.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AdminPage() {
   const { authReady, user, isAdmin, adminChecked, signInWithGoogle, logout } =
     useAuth();
@@ -1689,57 +1812,8 @@ function AdminPage() {
           ) : null}
 
 
-          {/* AUTOMATION: VISUAL PLACEHOLDER ONLY */}
-          {activeSection === "automation" && (
-            <div className="space-y-6">
-              <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-6 sm:p-8 text-white shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="max-w-2xl space-y-2">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-indigo-100">
-                      <Sparkles className="h-3.5 w-3.5" /> CENTRAL DE AUTOMAÇÃO
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-bold">Automação</h2>
-                    <p className="text-sm leading-relaxed text-slate-300">Espaço de organização das futuras automações da NS Aparecida. Esta área é apenas visual e ainda não executa ações nem integra serviços.</p>
-                  </div>
-                  <div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/10">
-                    <Bot className="h-8 w-8 text-indigo-200" />
-                  </div>
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {[
-                  { title: "Atendimento", description: "Organização visual de fluxos para mensagens e atendimento ao cliente.", icon: MessageSquare },
-                  { title: "Orçamentos", description: "Espaço previsto para acompanhar etapas e avisos de solicitações de orçamento.", icon: Calculator },
-                  { title: "Catálogo", description: "Área prevista para futuras rotinas relacionadas aos produtos cadastrados.", icon: Package },
-                  { title: "Notificações", description: "Central visual para estruturar alertas e lembretes administrativos.", icon: Mail },
-                  { title: "Tarefas programadas", description: "Espaço reservado para futuras rotinas recorrentes.", icon: Clock },
-                  { title: "Integrações", description: "Área para organizar possíveis conexões com plataformas externas.", icon: Globe },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Icon className="h-5 w-5" /></div>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">Planejamento</span>
-                      </div>
-                      <h3 className="mt-4 text-sm font-bold text-slate-900">{item.title}</h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{item.description}</p>
-                      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-slate-300" />Somente interface demonstrativa</div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5">
-                <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-amber-50 p-2 text-amber-600"><AlertCircle className="h-4 w-4" /></div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-800">Modo demonstrativo</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500">Os cartões acima são elementos de apresentação. Nenhuma automação está configurada, agendada ou em execução nesta versão.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* AUTOMATION: VISUAL WHATSAPP FLOW */}
+          {activeSection === "automation" && <WhatsAppAutomationFlow />}
 
           {/* SITE SETTINGS: FOOTER */}
           {activeSection === "siteSettings" && (
