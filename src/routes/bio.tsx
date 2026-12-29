@@ -236,14 +236,6 @@ function BioPage() {
               )}
               {copied ? "Copiado!" : "Compartilhar"}
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="text-xs text-muted-foreground hover:text-foreground bg-card border-border rounded-full px-3 py-2 shadow-xs"
-            >
-              <Link to="/admin">Admin</Link>
-            </Button>
           </div>
         </div>
 
