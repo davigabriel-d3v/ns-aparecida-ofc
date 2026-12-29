@@ -46,11 +46,11 @@ export function Depoimentos() {
           }
         `}</style>
         <div className="overflow-hidden" aria-label="Avaliações de clientes em movimento contínuo">
-          <div className="testimonials-marquee-track gap-5 sm:gap-7">
+          <div className="testimonials-marquee-track">
             {[0, 1].map((copy) => (
               <div
                 key={copy}
-                className="flex shrink-0 gap-5 sm:gap-7"
+                className="flex shrink-0 gap-5 sm:gap-7 pr-5 sm:pr-7"
                 aria-hidden={copy === 1 ? true : undefined}
               >
                 {listToRender.map((t, i) => (
@@ -85,7 +85,6 @@ export function Depoimentos() {
               </div>
             ))}
           </div>
-        </div>
         </div>
       </div>
     </section>
