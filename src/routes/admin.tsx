@@ -93,6 +93,10 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import {
   fetchProducts,
+  fetchProductCategories,
+  createProductCategoryInDb,
+  deleteProductCategoryInDb,
+  type ProductCategoryRecord,
   createProductInDb,
   updateProductInDb,
   deleteProductInDb,
@@ -396,6 +400,9 @@ function AdminPage() {
 
   // Database entities
   const [products, setProducts] = useState<DbProduct[]>([]);
+  const [productCategories, setProductCategories] = useState<ProductCategoryRecord[]>([]);
+  const [productSubView, setProductSubView] = useState<"products" | "categories">("products");
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
   const [messages, setMessages] = useState<MessageRecord[]>([]);
   const [subscribers, setSubscribers] = useState<SubscriberRecord[]>([]);
@@ -595,9 +602,10 @@ function AdminPage() {
   const loadAllData = useCallback(async () => {
     setDataLoading(true);
     try {
-      const [prods, qts, msgs, subs, liaCfg, bioCfg, adminList, testiList] =
+      const [prods, cats, qts, msgs, subs, liaCfg, bioCfg, adminList, testiList] =
         await Promise.all([
           fetchProducts(),
+          fetchProductCategories(),
           fetchQuotes(),
           fetchContactMessages(),
           fetchSubscribers(),
@@ -607,6 +615,7 @@ function AdminPage() {
           fetchTestimonials(),
         ]);
       setProducts(prods);
+      setProductCategories(cats);
       setQuotes(qts);
       setMessages(msgs);
       setSubscribers(subs);
@@ -662,7 +671,7 @@ function AdminPage() {
   const resetProductForm = () => {
     setEditingProdId(null);
     setProdName("");
-    setProdCat("construcao");
+    setProdCat(productCategories[0]?.id || "");
     setProdPrice("");
     setProdOldPrice("");
     setProdBadge("Oferta");
@@ -689,7 +698,7 @@ function AdminPage() {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prodName.trim() || !prodPrice.trim()) return;
+    if (!prodName.trim() || !prodPrice.trim() || !prodCat) { showToast("Cadastre e selecione uma categoria antes de salvar o produto.", "error"); return; }
     setSavingAction(true);
     try {
       if (editingProdId !== null) {
@@ -782,6 +791,36 @@ function AdminPage() {
     } finally {
       setSavingAction(false);
     }
+  };
+
+  const handleCreateProductCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCategoryName.trim()) return;
+    setSavingAction(true);
+    try {
+      await createProductCategoryInDb(newCategoryName);
+      setProductCategories(await fetchProductCategories());
+      setNewCategoryName("");
+      showToast("Categoria cadastrada com sucesso!");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erro ao cadastrar categoria.", "error");
+    } finally { setSavingAction(false); }
+  };
+
+  const handleDeleteProductCategory = async (category: ProductCategoryRecord) => {
+    if (products.some((product) => product.category === category.id)) {
+      showToast("Esta categoria possui produtos. Reclassifique os produtos antes de excluí-la.", "error");
+      return;
+    }
+    setSavingAction(true);
+    try {
+      await deleteProductCategoryInDb(category.id);
+      setProductCategories(await fetchProductCategories());
+      if (prodFilterCat === category.id) setProdFilterCat("all");
+      showToast("Categoria excluída.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erro ao excluir categoria.", "error");
+    } finally { setSavingAction(false); }
   };
 
   // Quotes handlers
@@ -1878,6 +1917,28 @@ function AdminPage() {
           {/* SECTION 2: PRODUCTS */}
           {activeSection === "products" && (
             <div className="space-y-6">
+              <div className="flex gap-2 border-b border-slate-200 pb-3">
+                <Button type="button" size="sm" variant={productSubView === "products" ? "default" : "outline"} onClick={() => setProductSubView("products")}>Produtos</Button>
+                <Button type="button" size="sm" variant={productSubView === "categories" ? "default" : "outline"} onClick={() => setProductSubView("categories")}>Categorias</Button>
+              </div>
+              {productSubView === "categories" ? (
+                <div className="max-w-3xl bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+                  <div><h2 className="text-lg font-bold text-slate-900">Categorias de produtos</h2><p className="text-sm text-slate-500">Cadastre e organize as categorias disponíveis no formulário de produtos.</p></div>
+                  <form onSubmit={handleCreateProductCategory} className="flex flex-col sm:flex-row gap-2">
+                    <Input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Nome da categoria (ex.: Jardinagem)" required className="bg-slate-50 border-slate-200" />
+                    <Button type="submit" disabled={savingAction || !newCategoryName.trim()} className="gap-1.5"><Plus className="h-4 w-4" /> Adicionar categoria</Button>
+                  </form>
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                    {productCategories.map((category) => (
+                      <div key={category.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div><p className="text-sm font-semibold text-slate-800">{category.name}</p><p className="text-xs text-slate-400">{products.filter((p) => p.category === category.id).length} produto(s)</p></div>
+                        <Button type="button" size="sm" variant="ghost" disabled={savingAction || products.some((p) => p.category === category.id)} onClick={() => void handleDeleteProductCategory(category)} className="text-red-600 hover:text-red-700"><Trash2 className="h-4 w-4" /> Excluir</Button>
+                      </div>
+                    ))}
+                    {productCategories.length === 0 && <p className="p-4 text-sm text-slate-500">Nenhuma categoria cadastrada.</p>}
+                  </div>
+                </div>
+              ) : <>
               {/* Toolbar */}
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
                 <div className="flex flex-col md:flex-row gap-3 justify-between">
@@ -1941,7 +2002,17 @@ function AdminPage() {
                   >
                     Todos ({products.length})
                   </button>
-                  {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+                  {productCategories.map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      onClick={() => setProdFilterCat(category.id)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${prodFilterCat === category.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+                    >
+                      {category.name}
+                    </button>
+                  ))}
+                  {false && Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                     <button
                       key={key}
                       type="button"
@@ -2027,7 +2098,7 @@ function AdminPage() {
                               </div>
                             </td>
                             <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
-                              {CATEGORY_LABELS[p.category] ?? p.category}
+                              {productCategories.find((category) => category.id === p.category)?.name ?? CATEGORY_LABELS[p.category] ?? p.category}
                             </td>
                             <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
                               {p.badge || "—"}
@@ -2078,6 +2149,7 @@ function AdminPage() {
                   </div>
                 </div>
               )}
+              </>}
             </div>
           )}
 
@@ -4719,16 +4791,12 @@ function AdminPage() {
                   Departamento
                 </label>
                 <select
+                  required
                   value={prodCat}
                   onChange={(e) => setProdCat(e.target.value)}
                   className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none"
                 >
-                  <option value="construcao">Materiais de Construção</option>
-                  <option value="ferramentas">Ferramentas</option>
-                  <option value="eletrica">Elétrica</option>
-                  <option value="hidraulica">Hidráulica</option>
-                  <option value="tintas">Tintas</option>
-                  <option value="utilidades">Utilidades</option>
+                  {productCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
               </div>
               <div className="space-y-1.5">
