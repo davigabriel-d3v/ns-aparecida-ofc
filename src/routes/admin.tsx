@@ -368,109 +368,63 @@ function MessageStatusIndicator({ status }: { status: MessageStatus }) {
 
 function WhatsAppAutomationFlow() {
   const [isAnimating, setIsAnimating] = useState(true);
-  const steps = [
-    { number: "01", title: "Entrada da conversa", description: "O cliente inicia o contato pelo WhatsApp e a conversa entra na fila de atendimento.", detail: "Gatilho: nova mensagem", icon: MessageSquare, tone: "emerald" },
-    { number: "02", title: "Recepção e boas-vindas", description: "A pessoa recebe uma saudação e entende quais assuntos pode resolver pelo canal.", detail: "Mensagem de recepção", icon: Bot, tone: "blue" },
-    { number: "03", title: "Identificação da necessidade", description: "O menu organiza a solicitação para encaminhar o cliente ao caminho correto.", detail: "Menu de opções", icon: ClipboardList, tone: "violet" },
-    { number: "04", title: "Coleta das informações", description: "O fluxo orienta quais dados, produtos, quantidades ou detalhes precisam ser enviados.", detail: "Qualificação do pedido", icon: Package, tone: "amber" },
-    { number: "05", title: "Encaminhamento e retorno", description: "A solicitação segue para a próxima etapa: consulta, orçamento ou atendimento humano.", detail: "Próxima ação", icon: Users, tone: "emerald" },
+  const paths = [
+    { n: "01", title: "Ver produtos", icon: Package, tone: "blue", opening: "Olá! Tudo bem? Como posso te ajudar hoje? Me conta o que você está procurando que te envio as melhores opções 😊", objective: "Entender o que o cliente procura; mostrar produtos disponíveis, apresentar fotos, informar preços e condições de pagamento e sugerir opções.", fields: "Nome do Produto (obrigatório)", finish: "Encaminha para atendente finalizar a compra.", timeout: "Mensagem de acompanhamento e encaminhamento para agente." },
+    { n: "02", title: "Solicitar orçamento", icon: Calculator, tone: "amber", opening: "Olá! Tudo bem? Para eu te indicar as melhores opções que façam sentido para você, você já tem um orçamento ou faixa de valor em mente? 😊", objective: "Identificar produtos, montar lista, coletar dados, revisar solicitação e encaminhar para um atendente.", fields: "Produtos (obrigatório) · Valor do orçamento (obrigatório)", finish: "Encaminha a solicitação completa para atendente.", timeout: "Mensagem de acompanhamento e encaminhamento para agente." },
+    { n: "03", title: "Falar com atendente", icon: Users, tone: "emerald", opening: "Olá! Tudo bem? Como posso te ajudar hoje? 😊", objective: "Ajudar o cliente com o que ele precisar.", fields: "Coleta livre por conversa", finish: "Verifica a última resposta e direciona para o assistente de produto, orçamento ou encerra.", timeout: "Encerra o fluxo." },
   ];
-  const branches = [
-    { title: "Consultar produtos", description: "Ajuda o cliente a encontrar o item e reunir as informações necessárias.", reply: "Qual produto você procura? Se souber, informe marca, modelo ou medida.", next: "Consulta ao catálogo e orientação sobre disponibilidade.", icon: Package, tone: "blue", tag: "CATÁLOGO" },
-    { title: "Solicitar orçamento", description: "Organiza a lista de materiais para que a equipe prepare uma cotação.", reply: "Envie os produtos, as quantidades e, se possível, uma foto ou referência.", next: "Conferência dos itens e preparação do orçamento.", icon: Calculator, tone: "amber", tag: "COTAÇÃO" },
-    { title: "Entrega e retirada", description: "Direciona dúvidas sobre endereço, prazo, frete e retirada na loja.", reply: "Informe seu bairro ou CEP e diga se prefere entrega ou retirada.", next: "Verificação das condições logísticas pela equipe.", icon: ClipboardList, tone: "violet", tag: "LOGÍSTICA" },
-    { title: "Falar com atendente", description: "Transfere o contexto da solicitação para a equipe continuar o atendimento.", reply: "Certo! Conte brevemente como podemos ajudar. Nossa equipe dará sequência.", next: "Atendimento humano e acompanhamento da solicitação.", icon: Users, tone: "emerald", tag: "EQUIPE" },
-  ];
-  const safeguards = [
-    { title: "Fora do horário", description: "Informa o horário de funcionamento e orienta quando a equipe poderá retornar." },
-    { title: "Pedido incompleto", description: "Solicita apenas os dados que faltam antes de encaminhar a solicitação." },
-    { title: "Sem opção correspondente", description: "Oferece retorno ao menu ou direcionamento para um atendente." },
-  ];
-  const stepTones: Record<string, string> = { emerald: "bg-emerald-100 text-emerald-700", blue: "bg-blue-100 text-blue-700", violet: "bg-violet-100 text-violet-700", amber: "bg-amber-100 text-amber-700" };
+  const tones: Record<string, string> = { blue: "border-blue-200 bg-blue-50 text-blue-700", amber: "border-amber-200 bg-amber-50 text-amber-700", emerald: "border-emerald-200 bg-emerald-50 text-emerald-700" };
   return (
     <div className="space-y-5">
+      <style>{`
+        @keyframes wabot-pulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+        .wabot-line { height:30px; width:2px; margin:0 auto; background:linear-gradient(180deg,#10b981,#6ee7b7); animation:wabot-pulse 1.4s ease-in-out infinite; }
+        .wabot-dash { height:2px; background:repeating-linear-gradient(90deg,#10b981 0 8px,transparent 8px 15px); background-size:32px 2px; animation:wabot-pulse 1.2s linear infinite; }
+        .wabot-paused .wabot-line,.wabot-paused .wabot-dash { animation-play-state:paused; }
+        @media (prefers-reduced-motion:reduce) { .wabot-line,.wabot-dash { animation:none!important; } }
+      `}</style>
       <div className="rounded-2xl bg-gradient-to-br from-[#092e25] via-[#123b32] to-slate-900 p-5 text-white shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300"><WhatsAppIcon className="h-7 w-7" /></div>
-            <div>
-              <div className="text-[10px] font-bold tracking-[.18em] text-emerald-300">MODELO VISUAL · WHATSAPP</div>
-              <h2 className="mt-1 text-xl font-bold sm:text-2xl">Jornada completa de atendimento</h2>
-              <p className="mt-1 max-w-2xl text-xs text-emerald-50/70">Da primeira mensagem à resolução ou transferência para a equipe.</p>
-            </div>
+            <div><div className="text-[10px] font-bold tracking-[.18em] text-emerald-300">FLUXO IMPORTADO · WABOT.FLOW</div><h2 className="mt-1 text-xl font-bold sm:text-2xl">NS APARECIDA - HOME CENTER</h2><p className="mt-1 text-xs text-emerald-50/70">Representação do fluxo enviado: gatilho, menu, assistentes, condições e encaminhamentos.</p></div>
           </div>
-          <button type="button" onClick={() => setIsAnimating((value) => !value)} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15">
-            {isAnimating ? <><span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" /> Pausar animação</> : <><span className="h-2 w-2 rounded-full bg-slate-300" /> Reproduzir animação</>}
-          </button>
+          <button type="button" onClick={() => setIsAnimating((value) => !value)} className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white">{isAnimating ? "Pausar animação" : "Reproduzir animação"}</button>
         </div>
-        <div className="mt-5 flex flex-wrap gap-2 text-[10px] text-emerald-50/75">
-          <span className="rounded-full border border-white/15 px-2.5 py-1">05 etapas principais</span>
-          <span className="rounded-full border border-white/15 px-2.5 py-1">04 caminhos de atendimento</span>
-          <span className="rounded-full border border-white/15 px-2.5 py-1">03 regras de proteção</span>
-          <span className="rounded-full border border-white/15 px-2.5 py-1">Demonstração visual</span>
-        </div>
+        <div className="mt-5 flex flex-wrap gap-2 text-[10px] text-emerald-50/75"><span className="rounded-full border border-white/15 px-2.5 py-1">Mensagem recebida</span><span className="rounded-full border border-white/15 px-2.5 py-1">Digitação: 7 segundos</span><span className="rounded-full border border-white/15 px-2.5 py-1">3 opções iniciais</span><span className="rounded-full border border-white/15 px-2.5 py-1">Até 8 turnos por assistente</span></div>
       </div>
-      <div className={"rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-7 " + (isAnimating ? "" : "wa-flow-paused")}>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div><h3 className="text-sm font-bold text-slate-800">Etapas do fluxo</h3><p className="mt-1 text-[11px] text-slate-500">Os conectores animados indicam a sequência do atendimento.</p></div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Fluxo ilustrativo</span>
-        </div>
+      <div className={"rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-6 " + (isAnimating ? "" : "wabot-paused")}>
+        <div className="mb-4"><h3 className="text-sm font-bold text-slate-800">Entrada e menu principal</h3><p className="mt-1 text-[11px] text-slate-500">Ordem e conteúdo conforme os nós e conexões do arquivo.</p></div>
         <div className="mx-auto max-w-2xl">
-          {steps.map((step, index) => {
-            const Icon = step.icon;
-            return (
-              <Fragment key={step.number}>
-                <div className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md sm:p-5">
-                  <div className="flex items-start gap-3">
-                    <div className={"flex h-10 w-10 shrink-0 items-center justify-center rounded-xl " + stepTones[step.tone]}><Icon className="h-5 w-5" /></div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-[10px] font-bold text-slate-400">ETAPA {step.number}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-semibold text-slate-500">{step.detail}</span></div>
-                      <h4 className="mt-1 text-sm font-bold text-slate-900">{step.title}</h4>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-500">{step.description}</p>
-                    </div>
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-                  </div>
-                </div>
-                {index < steps.length - 1 && <div className="mx-auto h-8 w-0.5 animate-pulse bg-gradient-to-b from-emerald-300 to-emerald-600" aria-hidden="true" />}
-              </Fragment>
-            );
-          })}
+          <div className="rounded-xl border border-emerald-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-3"><MessageSquare className="h-5 w-5 text-emerald-600" /><div><div className="text-[9px] font-bold text-emerald-700">GATILHO · INÍCIO</div><h4 className="text-sm font-bold text-slate-900">Mensagem recebida</h4><p className="text-[10px] text-slate-500">Correspondência: qualquer mensagem · prioridade 100 · reentrada uma vez por dia.</p></div></div></div>
+          <div className="wabot-line" />
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-3"><Clock className="h-5 w-5 text-sky-600" /><div><div className="text-[9px] font-bold text-sky-700">AÇÃO · DIGITAÇÃO</div><h4 className="text-sm font-bold text-slate-900">Aguardar 7 segundos</h4></div></div></div>
+          <div className="wabot-line" />
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-3"><ClipboardList className="h-5 w-5 text-violet-600" /><div><div className="text-[9px] font-bold text-violet-700">MENU · 1 TENTATIVA EXTRA</div><h4 className="text-sm font-bold text-slate-900">Olá! 👋 Seja bem-vindo à NS Aparecida Home Center. Como podemos ajudar?</h4></div></div><div className="mt-3 grid gap-2 sm:grid-cols-3">{paths.map((p) => <div key={p.n} className={"rounded-lg border p-2.5 text-center text-[11px] font-semibold " + tones[p.tone]}>{p.title}</div>)}</div></div>
         </div>
-        <div className="mt-7">
-          <div className="mb-3 text-center"><span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-bold text-slate-600">DIRECIONAMENTO POR ASSUNTO</span></div>
-          <div className="mx-[12.5%] mb-0 hidden h-0.5 animate-pulse bg-gradient-to-r from-slate-300 via-emerald-500 to-slate-300 sm:block" aria-hidden="true" />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {branches.map((branch) => {
-              const Icon = branch.icon;
-              const tones: Record<string, string> = { blue: "bg-blue-100 text-blue-700", amber: "bg-amber-100 text-amber-700", violet: "bg-violet-100 text-violet-700", emerald: "bg-emerald-100 text-emerald-700" };
-              return (
-                <div key={branch.title} className="relative rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <div className="mb-3 flex items-center justify-between gap-2"><div className={"flex h-9 w-9 items-center justify-center rounded-xl " + tones[branch.tone]}><Icon className="h-4 w-4" /></div><span className="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold tracking-wide text-slate-500">{branch.tag}</span></div>
-                  <h4 className="text-sm font-bold text-slate-900">{branch.title}</h4>
-                  <p className="mt-1 min-h-12 text-[11px] leading-relaxed text-slate-500">{branch.description}</p>
-                  <div className="mt-3 rounded-lg bg-slate-50 p-2.5"><div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">Mensagem de exemplo</div><p className="mt-1 text-[10px] leading-relaxed text-slate-600">{branch.reply}</p></div>
-                  <div className="mt-3 border-t border-slate-100 pt-3"><div className="text-[9px] font-bold uppercase tracking-wide text-emerald-700">Continuidade</div><p className="mt-1 text-[10px] leading-relaxed text-slate-500">{branch.next}</p></div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-600" /><h3 className="text-xs font-bold text-slate-800">Tratamento de exceções</h3></div>
-          <p className="mt-1 text-[11px] text-slate-500">Regras previstas para evitar que o cliente fique sem orientação.</p>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {safeguards.map((item, index) => (
-              <div key={item.title} className="rounded-xl bg-slate-50 p-3">
-                <div className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-[9px] font-bold text-emerald-700">0{index + 1}</span><h4 className="text-[11px] font-bold text-slate-800">{item.title}</h4></div>
-                <p className="mt-2 text-[10px] leading-relaxed text-slate-500">{item.description}</p>
+        <div className="my-5 flex items-center gap-3"><div className="h-px flex-1 bg-slate-200" /><span className="text-[10px] font-bold text-slate-500">SAÍDAS DO MENU</span><div className="h-px flex-1 bg-slate-200" /></div>
+        <div className="wabot-dash mb-4" />
+        <div className="grid gap-4 xl:grid-cols-3">
+          {paths.map((p) => { const Icon = p.icon; return (
+            <section key={p.n} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className={"border-b p-4 " + tones[p.tone]}><div className="flex items-center gap-2"><Icon className="h-5 w-5" /><span className="text-[9px] font-bold tracking-widest">CAMINHO {p.n}</span></div><h3 className="mt-2 text-base font-bold">{p.title}</h3></div>
+              <div className="space-y-3 p-4">
+                <div className="rounded-xl bg-slate-50 p-3"><div className="text-[9px] font-bold uppercase text-slate-400">Mensagem inicial do assistente</div><p className="mt-1 text-[11px] leading-relaxed text-slate-700">{p.opening}</p></div>
+                <div><div className="text-[9px] font-bold uppercase text-slate-400">Objetivo configurado</div><p className="mt-1 text-[11px] leading-relaxed text-slate-600">{p.objective}</p></div>
+                <div className="rounded-lg border border-slate-200 p-3"><div className="text-[9px] font-bold uppercase text-slate-400">Campos coletados</div><p className="mt-1 text-[11px] font-semibold text-slate-700">{p.fields}</p></div>
+                <div className="rounded-lg bg-emerald-50 p-3"><div className="text-[9px] font-bold text-emerald-700">SAÍDA CONCLUÍDA</div><p className="mt-1 text-[10px] leading-relaxed text-emerald-800">{p.finish}</p></div>
+                <div className="grid grid-cols-2 gap-2"><div className="rounded-lg bg-rose-50 p-2"><div className="text-[9px] font-bold text-rose-700">ERRO / LIMITE</div><p className="mt-1 text-[9px] leading-relaxed text-rose-800">Envia a mensagem de erro configurada e encerra.</p></div><div className="rounded-lg bg-amber-50 p-2"><div className="text-[9px] font-bold text-amber-700">TIMEOUT</div><p className="mt-1 text-[9px] leading-relaxed text-amber-800">{p.timeout}</p></div></div>
+                {p.n !== "03" && <div className="rounded-lg border border-slate-100 p-3"><div className="text-[9px] font-bold uppercase text-slate-400">Notificação de compra</div><p className="mt-1 text-[10px] leading-relaxed text-slate-600">Envia os dados coletados (cliente, telefone, interesse e, no orçamento, valor informado) para os destinos definidos no arquivo.</p></div>}
               </div>
-            ))}
-          </div>
+            </section>
+          ); })}
         </div>
-        <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p className="text-[11px] leading-relaxed"><strong>Prévia visual:</strong> este desenho documenta uma possível automação. Ainda não envia mensagens, não consulta estoque, não gera orçamento e não conecta ao WhatsApp. Essas ações exigem integração e configuração próprias.</p>
+        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex items-center gap-2"><Bot className="h-4 w-4 text-violet-600" /><h3 className="text-xs font-bold text-slate-800">Roteamento após “Falar com atendente”</h3></div><p className="mt-2 text-[11px] leading-relaxed text-slate-600">O assistente geral ajuda o cliente e, ao concluir, o nó de condição verifica a última resposta. As regras procuram “ver produto”, “quero fazer um orçamento” ou “orçamento”, e “falar com um humano”. As duas primeiras rotas direcionam para os assistentes de produto e orçamento; a rota de atendimento humano e a saída alternativa encerram o fluxo.</p></div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3"><div className="text-[9px] font-bold text-rose-700">MENSAGEM DE ERRO / LIMITE DE TURNOS</div><p className="mt-1 text-[10px] leading-relaxed text-rose-900">Ops! Algo deu errado por aqui. 😅 Já estamos verificando o ocorrido. 🔍 Por favor, tente novamente em alguns instantes. ⏳</p></div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><div className="text-[9px] font-bold text-amber-700">MENSAGEM DE TIMEOUT</div><p className="mt-1 text-[10px] leading-relaxed text-amber-900">Olá! Ainda tem interesse no que conversamos? Se precisar ajustar algo ou tirar alguma dúvida, é só me chamar! 🙌</p></div>
         </div>
+        <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><p className="text-[11px] leading-relaxed"><strong>Importante:</strong> esta tela representa o conteúdo do arquivo WABOT.FLOW. Ela não importa o JSON para o serviço Wabot, não ativa gatilhos e não executa mensagens ou transferências reais.</p></div>
       </div>
     </div>
   );
