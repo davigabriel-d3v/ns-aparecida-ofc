@@ -35,6 +35,31 @@ export function Depoimentos() {
             from { transform: translateX(0); }
             to { transform: translateX(-50%); }
           }
+          @keyframes verified-ripple {
+            0% { transform: scale(0.8); opacity: 0.65; }
+            100% { transform: scale(2.1); opacity: 0; }
+          }
+          .verified-check {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            isolation: isolate;
+          }
+          .verified-check::before,
+          .verified-check::after {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            border: 1px solid currentColor;
+            border-radius: 9999px;
+            animation: verified-ripple 1.8s ease-out infinite;
+            pointer-events: none;
+            z-index: -1;
+          }
+          .verified-check::after {
+            animation-delay: 0.9s;
+          }
           .testimonials-marquee-track {
             display: flex;
             width: max-content;
@@ -43,6 +68,8 @@ export function Depoimentos() {
           }
           @media (prefers-reduced-motion: reduce) {
             .testimonials-marquee-track { animation: none; }
+            .verified-check::before,
+            .verified-check::after { animation: none; }
           }
         `}</style>
         <div className="overflow-hidden" aria-label="Avaliações de clientes em movimento contínuo">
@@ -75,7 +102,9 @@ export function Depoimentos() {
                       <div>
                         <p className="font-bold text-sm text-foreground flex items-center gap-1.5">
                           {t.name}
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-label="Cliente verificado" />
+                          <span className="verified-check text-primary" aria-label="Cliente verificado">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          </span>
                         </p>
                         <p className="text-xs text-muted-foreground">{t.role}</p>
                       </div>
