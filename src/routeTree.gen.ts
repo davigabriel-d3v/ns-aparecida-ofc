@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdminSectionRouteImport } from './routes/admin.$section'
 import { Route as BioRouteImport } from './routes/bio'
 import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as ProdutosRouteImport } from './routes/produtos'
@@ -27,6 +28,14 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSectionRoute = AdminSectionRouteImport.update({
+  id: '/$section',
+  path: '/$section',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRouteWithChildren = AdminRoute._addFileChildren({
+  AdminSectionRoute: AdminSectionRoute,
+})
 const BioRoute = BioRouteImport.update({
   id: '/bio',
   path: '/bio',
@@ -55,7 +64,8 @@ const SobreRoute = SobreRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/admin/$section': typeof AdminSectionRoute
   '/bio': typeof BioRoute
   '/contato': typeof ContatoRoute
   '/produtos': typeof ProdutosRoute
@@ -84,14 +94,15 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/bio' | '/contato' | '/produtos' | '/servicos' | '/sobre'
+    '/' | '/admin' | '/admin/$section' | '/bio' | '/contato' | '/produtos' | '/servicos' | '/sobre'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/admin' | '/bio' | '/contato' | '/produtos' | '/servicos' | '/sobre'
+    '/' | '/admin' | '/admin/$section' | '/bio' | '/contato' | '/produtos' | '/servicos' | '/sobre'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/admin/$section'
     | '/bio'
     | '/contato'
     | '/produtos'
@@ -101,7 +112,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   BioRoute: typeof BioRoute
   ContatoRoute: typeof ContatoRoute
   ProdutosRoute: typeof ProdutosRoute
@@ -124,6 +135,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/$section': {
+      id: '/admin/$section'
+      path: '/$section'
+      fullPath: '/admin/$section'
+      preLoaderRoute: typeof AdminSectionRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/bio': {
       id: '/bio'
@@ -165,7 +183,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   BioRoute: BioRoute,
   ContatoRoute: ContatoRoute,
   ProdutosRoute: ProdutosRoute,
