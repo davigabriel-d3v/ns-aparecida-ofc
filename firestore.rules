@@ -223,7 +223,7 @@ service cloud.firestore {
       allow get, list: if true;
       allow create, update: if isAdmin() &&
         incoming().keys().hasAll(['address', 'hours', 'email', 'phone', 'whatsappPhone', 'updatedAt']) &&
-        incoming().keys().hasOnly(['address', 'hours', 'email', 'phone', 'updatedAt']) &&
+        incoming().keys().hasOnly(['address', 'hours', 'email', 'phone', 'whatsappPhone', 'updatedAt']) &&
         incoming().address is string && incoming().address.size() <= 250 &&
         incoming().hours is string && incoming().hours.size() <= 180 &&
         incoming().email is string && incoming().email.size() <= 160 &&
