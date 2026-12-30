@@ -24,6 +24,13 @@ import { fetchFooterSettings, buildWhatsAppUrl } from "@/lib/db";
 import logoImg from "/uploads/download.png";
 
 export const Route = createFileRoute("/servicos")({
+  head: () => ({
+    meta: [
+      { title: "Serviços e Entrega de Materiais | NS Aparecida – Tucumã" },
+      { name: "description", content: "Consulte os serviços da NS Aparecida Home Center: orçamento de materiais, separação de pedidos e disponibilidade de entrega em Tucumã–PA e região." },
+    ],
+    links: [{ rel: "canonical", href: "https://ns-aparecida-live.vercel.app/servicos" }],
+  }),
   component: ServicosPage,
 });
 
