@@ -320,6 +320,35 @@ service cloud.firestore {
       allow delete: if isValidId(subscriberId) && isAdmin();
     }
 
+    // Independent promotional banners managed separately from the product catalog.
+    match /banners/{bannerId} {
+      allow get, list: if true;
+      allow create: if isValidId(bannerId) && isAdmin() &&
+        incoming().keys().hasAll(['title', 'subtitle', 'image', 'buttonLabel', 'buttonUrl', 'active', 'order', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'subtitle', 'image', 'buttonLabel', 'buttonUrl', 'active', 'order', 'createdAt', 'updatedAt']) &&
+        incoming().title is string && incoming().title.size() <= 120 &&
+        incoming().subtitle is string && incoming().subtitle.size() <= 300 &&
+        incoming().image is string && incoming().image.size() <= 150000 &&
+        incoming().buttonLabel is string && incoming().buttonLabel.size() <= 60 &&
+        incoming().buttonUrl is string && incoming().buttonUrl.size() <= 1000 &&
+        incoming().active is bool &&
+        (incoming().order is int || incoming().order is float) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(bannerId) && isAdmin() &&
+        incoming().keys().hasAll(['title', 'subtitle', 'image', 'buttonLabel', 'buttonUrl', 'active', 'order', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'subtitle', 'image', 'buttonLabel', 'buttonUrl', 'active', 'order', 'createdAt', 'updatedAt']) &&
+        incoming().title is string && incoming().title.size() <= 120 &&
+        incoming().subtitle is string && incoming().subtitle.size() <= 300 &&
+        incoming().image is string && incoming().image.size() <= 150000 &&
+        incoming().buttonLabel is string && incoming().buttonLabel.size() <= 60 &&
+        incoming().buttonUrl is string && incoming().buttonUrl.size() <= 1000 &&
+        incoming().active is bool &&
+        (incoming().order is int || incoming().order is float) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(bannerId) && isAdmin();
+    }
+
     // Customer Testimonials
     match /testimonials/{testimonialId} {
       allow get, list: if true;
