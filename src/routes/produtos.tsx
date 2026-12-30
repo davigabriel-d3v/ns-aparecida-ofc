@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AiAssistantChat } from "@/components/sections/AiAssistantChat";
 import { SiteFooter } from "@/components/sections/SiteFooter";
-import { subscribeProducts, subscribeCatalogSettings, DEFAULT_CATALOG_SETTINGS, type CatalogSettings, type DbProduct } from "@/lib/db";
+import { subscribeProducts, subscribeCatalogSettings, fetchFooterSettings, buildWhatsAppUrl, DEFAULT_CATALOG_SETTINGS, type CatalogSettings, type DbProduct } from "@/lib/db";
 import { addItemToBudgetCart, getBudgetCart, saveBudgetCart, clearBudgetCart, CART_UPDATED_EVENT, type CartBudgetItem } from "@/lib/cart";
 import logoImg from "/uploads/download.png";
 
@@ -33,6 +33,7 @@ function ProdutosPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [catalogSettings, setCatalogSettings] = useState<CatalogSettings>(DEFAULT_CATALOG_SETTINGS);
+  const [whatsappPhone, setWhatsappPhone] = useState("");
 
   useEffect(() => {
     const syncCart = () => setCartItems(getBudgetCart());
@@ -97,7 +98,7 @@ function ProdutosPage() {
     if (!cartItems.length) return;
     const lines = cartItems.map((item) => "• " + item.name + " (" + item.category + ")\n  Quantidade: " + item.quantity + "\n  Valor unitário: " + (item.priceNum > 0 ? money(item.priceNum) : item.priceStr) + "\n  Subtotal: " + (item.priceNum > 0 ? money(item.priceNum * item.quantity) : "A consultar"));
     const message = "Olá! Gostaria de solicitar um orçamento para os seguintes produtos:\n\n" + lines.join("\n\n") + "\n\n" + (cartTotal > 0 ? "Total estimado: " + money(cartTotal) + "\n" : "") + "Por favor, confirme disponibilidade, valores e entrega.";
-    window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+    window.open(buildWhatsAppUrl(whatsappPhone, message), "_blank", "noopener,noreferrer");
   };
 
   return (
