@@ -710,7 +710,7 @@ export function subscribeCatalogSettings(
       heroButtonLabel: clampStr(data["heroButtonLabel"], 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
       promoCards: [0, 1, 2].map((index) => {
         const card = cards[index] && typeof cards[index] === "object" ? cards[index] as Record<string, unknown> : {};
-        const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index];
+        const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD;
         return {
           title: clampStr(card["title"], 80, fallback.title),
           description: clampStr(card["description"], 140, fallback.description),
@@ -732,9 +732,9 @@ export async function saveCatalogSettingsInDb(settings: CatalogSettings): Promis
     heroButtonLabel: clampStr(settings.heroButtonLabel, 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
     promoCards: settings.promoCards.slice(0, 3).map((card, index) => ({
       title: clampStr(card.title, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).title),
-      description: clampStr(card.description, 140, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).description),
-      image: clampStr(card.image, 150000, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).image),
-      category: clampStr(card.category, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).category),
+      description: clampStr(card.description, 140, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).description),
+      image: clampStr(card.image, 150000, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).image),
+      category: clampStr(card.category, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).category),
     })),
     updatedAt: serverTimestamp(),
   };
