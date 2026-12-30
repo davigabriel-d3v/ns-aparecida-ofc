@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Truck,
   Package,
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SiteFooter } from "@/components/sections/SiteFooter";
+import { fetchFooterSettings, buildWhatsAppUrl } from "@/lib/db";
 
 import logoImg from "/uploads/download.png";
 
@@ -83,6 +84,8 @@ const SERVICES = [
 
 function ServicosPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [whatsappPhone, setWhatsappPhone] = useState("");
+  useEffect(() => { void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {}); }, []);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
@@ -132,7 +135,7 @@ function ServicosPage() {
             asChild
             className="hidden lg:inline-flex rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
           >
-            <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+            <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon className="h-4 w-4" />
               Orçamento WhatsApp
             </a>
