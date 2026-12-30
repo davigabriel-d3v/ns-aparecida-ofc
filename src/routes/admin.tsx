@@ -1162,20 +1162,31 @@ function AdminPage() {
   const loadAllData = useCallback(async () => {
     setDataLoading(true);
     try {
-      const [prods, cats, qts, msgs, subs, liaCfg, bioCfg, footerCfg, catalogCfg, adminList, testiList] =
-        await Promise.all([
-          fetchProducts(),
-          fetchProductCategories(),
-          fetchQuotes(),
-          fetchContactMessages(),
-          fetchSubscribers(),
-          fetchLiaSettings(),
-          fetchBioSettings(),
-          fetchFooterSettings(),
-          fetchCatalogSettings(),
-          fetchAdmins(),
-          fetchTestimonials(),
-        ]);
+      const [
+        prods,
+        cats,
+        qts,
+        msgs,
+        subs,
+        liaCfg,
+        bioCfg,
+        footerCfg,
+        catalogCfg,
+        adminList,
+        testiList,
+      ] = await Promise.all([
+        fetchProducts(),
+        fetchProductCategories(),
+        fetchQuotes(),
+        fetchContactMessages(),
+        fetchSubscribers(),
+        fetchLiaSettings(),
+        fetchBioSettings(),
+        fetchFooterSettings(),
+        fetchCatalogSettings(),
+        fetchAdmins(),
+        fetchTestimonials(),
+      ]);
       setProducts(prods);
       setProductCategories(cats);
       setQuotes(qts);
@@ -1212,7 +1223,10 @@ function AdminPage() {
       await saveCatalogSettingsInDb(catalogSettings);
       showToast("Banners e destaques do catálogo salvos!");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível salvar os banners.", "error");
+      showToast(
+        err instanceof Error ? err.message : "Não foi possível salvar os banners.",
+        "error",
+      );
     } finally {
       setSavingAction(false);
     }
@@ -2694,52 +2708,195 @@ function AdminPage() {
                 <form onSubmit={handleSaveCatalogSettings} className="max-w-5xl space-y-6">
                   <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-4">
                     <div>
-                      <h2 className="text-lg font-bold text-slate-900">Banner principal do catálogo</h2>
-                      <p className="mt-1 text-sm text-slate-500">Edite o título, texto, imagem e chamada exibidos no topo da página Produtos.</p>
+                      <h2 className="text-lg font-bold text-slate-900">
+                        Banner principal do catálogo
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        Edite o título, texto, imagem e chamada exibidos no topo da página Produtos.
+                      </p>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-1.5 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700">Título principal</label>
-                        <Input value={catalogSettings.heroTitle} maxLength={120} onChange={(e) => setCatalogSettings({ ...catalogSettings, heroTitle: e.target.value })} required />
+                        <label className="text-xs font-semibold text-slate-700">
+                          Título principal
+                        </label>
+                        <Input
+                          value={catalogSettings.heroTitle}
+                          maxLength={120}
+                          onChange={(e) =>
+                            setCatalogSettings({ ...catalogSettings, heroTitle: e.target.value })
+                          }
+                          required
+                        />
                       </div>
                       <div className="space-y-1.5 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700">Texto de apoio</label>
-                        <Textarea value={catalogSettings.heroSubtitle} maxLength={500} rows={3} onChange={(e) => setCatalogSettings({ ...catalogSettings, heroSubtitle: e.target.value })} />
+                        <label className="text-xs font-semibold text-slate-700">
+                          Texto de apoio
+                        </label>
+                        <Textarea
+                          value={catalogSettings.heroSubtitle}
+                          maxLength={500}
+                          rows={3}
+                          onChange={(e) =>
+                            setCatalogSettings({ ...catalogSettings, heroSubtitle: e.target.value })
+                          }
+                        />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-700">Texto pequeno / etiqueta</label>
-                        <Input value={catalogSettings.heroBadge} maxLength={80} onChange={(e) => setCatalogSettings({ ...catalogSettings, heroBadge: e.target.value })} />
+                        <label className="text-xs font-semibold text-slate-700">
+                          Texto pequeno / etiqueta
+                        </label>
+                        <Input
+                          value={catalogSettings.heroBadge}
+                          maxLength={80}
+                          onChange={(e) =>
+                            setCatalogSettings({ ...catalogSettings, heroBadge: e.target.value })
+                          }
+                        />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-700">Texto do botão</label>
-                        <Input value={catalogSettings.heroButtonLabel} maxLength={60} onChange={(e) => setCatalogSettings({ ...catalogSettings, heroButtonLabel: e.target.value })} />
+                        <label className="text-xs font-semibold text-slate-700">
+                          Texto do botão
+                        </label>
+                        <Input
+                          value={catalogSettings.heroButtonLabel}
+                          maxLength={60}
+                          onChange={(e) =>
+                            setCatalogSettings({
+                              ...catalogSettings,
+                              heroButtonLabel: e.target.value,
+                            })
+                          }
+                        />
                       </div>
                       <div className="space-y-1.5 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700">URL da imagem de fundo</label>
-                        <Input value={catalogSettings.heroImage} maxLength={150000} onChange={(e) => setCatalogSettings({ ...catalogSettings, heroImage: e.target.value })} placeholder="https://..." />
+                        <label className="text-xs font-semibold text-slate-700">
+                          URL da imagem de fundo
+                        </label>
+                        <Input
+                          value={catalogSettings.heroImage}
+                          maxLength={150000}
+                          onChange={(e) =>
+                            setCatalogSettings({ ...catalogSettings, heroImage: e.target.value })
+                          }
+                          placeholder="https://..."
+                        />
                       </div>
                     </div>
-                    {catalogSettings.heroImage && <img src={catalogSettings.heroImage} alt="Prévia do banner principal" className="h-44 w-full rounded-xl border border-slate-200 bg-slate-100 object-cover" />}
+                    {catalogSettings.heroImage && (
+                      <img
+                        src={catalogSettings.heroImage}
+                        alt="Prévia do banner principal"
+                        className="h-44 w-full rounded-xl border border-slate-200 bg-slate-100 object-cover"
+                      />
+                    )}
                   </section>
                   <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-5">
                     <div>
                       <h2 className="text-lg font-bold text-slate-900">Banners de categorias</h2>
-                      <p className="mt-1 text-sm text-slate-500">Configure os três cards promocionais exibidos acima dos produtos. Use a categoria cadastrada para filtrar o catálogo ao clicar.</p>
+                      <p className="mt-1 text-sm text-slate-500">
+                        Configure os três cards promocionais exibidos acima dos produtos. Use a
+                        categoria cadastrada para filtrar o catálogo ao clicar.
+                      </p>
                     </div>
                     {catalogSettings.promoCards.map((card, index) => (
                       <div key={index} className="rounded-xl border border-slate-200 p-4 space-y-3">
                         <h3 className="text-sm font-bold text-slate-800">Destaque {index + 1}</h3>
                         <div className="grid gap-3 sm:grid-cols-2">
-                          <div className="space-y-1"><label className="text-xs font-semibold text-slate-700">Título</label><Input value={card.title} maxLength={80} onChange={(e) => setCatalogSettings((current) => ({ ...current, promoCards: current.promoCards.map((item, i) => i === index ? { ...item, title: e.target.value } : item) }))} /></div>
-                          <div className="space-y-1"><label className="text-xs font-semibold text-slate-700">Descrição curta</label><Input value={card.description} maxLength={140} onChange={(e) => setCatalogSettings((current) => ({ ...current, promoCards: current.promoCards.map((item, i) => i === index ? { ...item, description: e.target.value } : item) }))} /></div>
-                          <div className="space-y-1"><label className="text-xs font-semibold text-slate-700">Categoria relacionada</label><select value={card.category} onChange={(e) => setCatalogSettings((current) => ({ ...current, promoCards: current.promoCards.map((item, i) => i === index ? { ...item, category: e.target.value } : item) }))} className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm">{productCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
-                          <div className="space-y-1 sm:col-span-2"><label className="text-xs font-semibold text-slate-700">URL da imagem</label><Input value={card.image} maxLength={150000} onChange={(e) => setCatalogSettings((current) => ({ ...current, promoCards: current.promoCards.map((item, i) => i === index ? { ...item, image: e.target.value } : item) }))} placeholder="https://..." /></div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">Título</label>
+                            <Input
+                              value={card.title}
+                              maxLength={80}
+                              onChange={(e) =>
+                                setCatalogSettings((current) => ({
+                                  ...current,
+                                  promoCards: current.promoCards.map((item, i) =>
+                                    i === index ? { ...item, title: e.target.value } : item,
+                                  ),
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">
+                              Descrição curta
+                            </label>
+                            <Input
+                              value={card.description}
+                              maxLength={140}
+                              onChange={(e) =>
+                                setCatalogSettings((current) => ({
+                                  ...current,
+                                  promoCards: current.promoCards.map((item, i) =>
+                                    i === index ? { ...item, description: e.target.value } : item,
+                                  ),
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-semibold text-slate-700">
+                              Categoria relacionada
+                            </label>
+                            <select
+                              value={card.category}
+                              onChange={(e) =>
+                                setCatalogSettings((current) => ({
+                                  ...current,
+                                  promoCards: current.promoCards.map((item, i) =>
+                                    i === index ? { ...item, category: e.target.value } : item,
+                                  ),
+                                }))
+                              }
+                              className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
+                            >
+                              {productCategories.map((category) => (
+                                <option key={category.id} value={category.id}>
+                                  {category.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="space-y-1 sm:col-span-2">
+                            <label className="text-xs font-semibold text-slate-700">
+                              URL da imagem
+                            </label>
+                            <Input
+                              value={card.image}
+                              maxLength={150000}
+                              onChange={(e) =>
+                                setCatalogSettings((current) => ({
+                                  ...current,
+                                  promoCards: current.promoCards.map((item, i) =>
+                                    i === index ? { ...item, image: e.target.value } : item,
+                                  ),
+                                }))
+                              }
+                              placeholder="https://..."
+                            />
+                          </div>
                         </div>
-                        {card.image && <img src={card.image} alt={card.title || "Prévia do destaque"} className="h-32 w-full rounded-lg border border-slate-200 bg-slate-100 object-cover" />}
+                        {card.image && (
+                          <img
+                            src={card.image}
+                            alt={card.title || "Prévia do destaque"}
+                            className="h-32 w-full rounded-lg border border-slate-200 bg-slate-100 object-cover"
+                          />
+                        )}
                       </div>
                     ))}
                   </section>
-                  <div className="flex justify-end"><Button type="submit" disabled={savingAction} className="gap-2">{savingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salvar banners do catálogo</Button></div>
+                  <div className="flex justify-end">
+                    <Button type="submit" disabled={savingAction} className="gap-2">
+                      {savingAction ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4" />
+                      )}{" "}
+                      Salvar banners do catálogo
+                    </Button>
+                  </div>
                 </form>
               ) : null}
               {productSubView === "feed" ? (

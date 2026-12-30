@@ -29,7 +29,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && (
+      return isSignedIn() && (
         ('email' in request.auth.token && request.auth.token.email.lower() == 'davigabriel.d3v@gmail.com') ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
@@ -235,8 +235,7 @@ service cloud.firestore {
 
     // Public catalog banners; only administrators may change their content.
     match /settings/catalog {
-      allow get: if true;
-      allow list: if false;
+      allow get, list: if true;
       allow create, update: if isAdmin() &&
         incoming().keys().hasAll(['heroTitle', 'heroSubtitle', 'heroImage', 'heroBadge', 'heroButtonLabel', 'promoCards', 'updatedAt']) &&
         incoming().keys().hasOnly(['heroTitle', 'heroSubtitle', 'heroImage', 'heroBadge', 'heroButtonLabel', 'promoCards', 'updatedAt']) &&

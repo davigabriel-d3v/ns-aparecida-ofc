@@ -63,20 +63,41 @@ export interface CatalogSettings {
 const DEFAULT_CATALOG_PROMO_CARD = {
   title: "Materiais para construir",
   description: "Do básico ao acabamento",
-  image: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80",
+  image:
+    "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80",
   category: "construcao",
 };
 
 export const DEFAULT_CATALOG_SETTINGS: CatalogSettings = {
   heroTitle: "Sua obra começa aqui.",
-  heroSubtitle: "Encontre materiais, ferramentas e soluções para construir, reformar e transformar. Conte com a NS Aparecida em cada etapa.",
-  heroImage: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=2000&q=85",
+  heroSubtitle:
+    "Encontre materiais, ferramentas e soluções para construir, reformar e transformar. Conte com a NS Aparecida em cada etapa.",
+  heroImage:
+    "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=2000&q=85",
   heroBadge: "Tudo para sua obra",
   heroButtonLabel: "Explorar produtos",
   promoCards: [
-    { title: "Materiais para construir", description: "Do básico ao acabamento", image: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80", category: "construcao" },
-    { title: "Ferramentas para todo projeto", description: "Equipamentos para fazer acontecer", image: "https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=900&q=80", category: "ferramentas" },
-    { title: "Acabamento e renovação", description: "Detalhes que transformam ambientes", image: "https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=80", category: "tintas" },
+    {
+      title: "Materiais para construir",
+      description: "Do básico ao acabamento",
+      image:
+        "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80",
+      category: "construcao",
+    },
+    {
+      title: "Ferramentas para todo projeto",
+      description: "Equipamentos para fazer acontecer",
+      image:
+        "https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=900&q=80",
+      category: "ferramentas",
+    },
+    {
+      title: "Acabamento e renovação",
+      description: "Detalhes que transformam ambientes",
+      image:
+        "https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=80",
+      category: "tintas",
+    },
   ],
 };
 
@@ -256,39 +277,8 @@ export async function fetchProducts(): Promise<DbProduct[]> {
   try {
     // Do not order/limit in Firestore: legacy product documents may not have createdAt.
     const snap = await getDocs(collection(db, path));
-    return snap.docs.map((d) => {
-      const data = d.data();
-      const price = clampStr(data["price"], 40, "R$ 0,00");
-      return {
-        id: d.id,
-        name: clampStr(data["name"], 150, "Produto"),
-        category: normalizeCategory(data["category"]),
-        price,
-        priceNum:
-          typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
-        oldPrice: clampStr(data["oldPrice"], 40, ""),
-        badge: clampStr(data["badge"], 40, ""),
-        image: clampStr(data["image"], 150000, "/uploads/download.png"),
-        desc: clampStr(data["desc"], 1000, ""),
-        createdAt: (data["createdAt"] as Timestamp | undefined) ?? null,
-      };
-    }).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
-  }
-}
-
-export function subscribeProducts(
-  onChange: (products: DbProduct[]) => void,
-  onError?: (error: Error) => void,
-): () => void {
-  const path = "products";
-  // Read all product docs so older entries without createdAt are not silently omitted.
-  const q = query(collection(db, path));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const products = snap.docs.map((d) => {
+    return snap.docs
+      .map((d) => {
         const data = d.data();
         const price = clampStr(data["price"], 40, "R$ 0,00");
         return {
@@ -304,7 +294,42 @@ export function subscribeProducts(
           desc: clampStr(data["desc"], 1000, ""),
           createdAt: (data["createdAt"] as Timestamp | undefined) ?? null,
         };
-      }).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+      })
+      .sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export function subscribeProducts(
+  onChange: (products: DbProduct[]) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  const path = "products";
+  // Read all product docs so older entries without createdAt are not silently omitted.
+  const q = query(collection(db, path));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const products = snap.docs
+        .map((d) => {
+          const data = d.data();
+          const price = clampStr(data["price"], 40, "R$ 0,00");
+          return {
+            id: d.id,
+            name: clampStr(data["name"], 150, "Produto"),
+            category: normalizeCategory(data["category"]),
+            price,
+            priceNum:
+              typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
+            oldPrice: clampStr(data["oldPrice"], 40, ""),
+            badge: clampStr(data["badge"], 40, ""),
+            image: clampStr(data["image"], 150000, "/uploads/download.png"),
+            desc: clampStr(data["desc"], 1000, ""),
+            createdAt: (data["createdAt"] as Timestamp | undefined) ?? null,
+          };
+        })
+        .sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
       onChange(products);
     },
     (error) => {
@@ -676,9 +701,16 @@ export async function fetchCatalogSettings(): Promise<CatalogSettings> {
       heroSubtitle: clampStr(data["heroSubtitle"], 500, DEFAULT_CATALOG_SETTINGS.heroSubtitle),
       heroImage: clampStr(data["heroImage"], 150000, DEFAULT_CATALOG_SETTINGS.heroImage),
       heroBadge: clampStr(data["heroBadge"], 80, DEFAULT_CATALOG_SETTINGS.heroBadge),
-      heroButtonLabel: clampStr(data["heroButtonLabel"], 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
+      heroButtonLabel: clampStr(
+        data["heroButtonLabel"],
+        60,
+        DEFAULT_CATALOG_SETTINGS.heroButtonLabel,
+      ),
       promoCards: [0, 1, 2].map((index) => {
-        const card = cards[index] && typeof cards[index] === "object" ? cards[index] as Record<string, unknown> : {};
+        const card =
+          cards[index] && typeof cards[index] === "object"
+            ? (cards[index] as Record<string, unknown>)
+            : {};
         const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD;
         return {
           title: clampStr(card["title"], 80, fallback.title),
@@ -697,31 +729,47 @@ export function subscribeCatalogSettings(
   onChange: (settings: CatalogSettings) => void,
   onError?: (error: Error) => void,
 ): () => void {
-  return onSnapshot(doc(db, "settings", "catalog"), (snap) => {
-    if (!snap.exists()) {
-      onChange(DEFAULT_CATALOG_SETTINGS);
-      return;
-    }
-    const data = snap.data();
-    const cards = Array.isArray(data["promoCards"]) ? data["promoCards"] : [];
-    onChange({
-      heroTitle: clampStr(data["heroTitle"], 120, DEFAULT_CATALOG_SETTINGS.heroTitle),
-      heroSubtitle: clampStr(data["heroSubtitle"], 500, DEFAULT_CATALOG_SETTINGS.heroSubtitle),
-      heroImage: clampStr(data["heroImage"], 150000, DEFAULT_CATALOG_SETTINGS.heroImage),
-      heroBadge: clampStr(data["heroBadge"], 80, DEFAULT_CATALOG_SETTINGS.heroBadge),
-      heroButtonLabel: clampStr(data["heroButtonLabel"], 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
-      promoCards: [0, 1, 2].map((index) => {
-        const card = cards[index] && typeof cards[index] === "object" ? cards[index] as Record<string, unknown> : {};
-        const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD;
-        return {
-          title: clampStr(card["title"], 80, fallback.title),
-          description: clampStr(card["description"], 140, fallback.description),
-          image: clampStr(card["image"], 150000, fallback.image),
-          category: clampStr(card["category"], 80, fallback.category),
-        };
-      }),
-    });
-  }, (error) => onError?.(error instanceof Error ? error : new Error("Não foi possível carregar os banners do catálogo.")));
+  return onSnapshot(
+    doc(db, "settings", "catalog"),
+    (snap) => {
+      if (!snap.exists()) {
+        onChange(DEFAULT_CATALOG_SETTINGS);
+        return;
+      }
+      const data = snap.data();
+      const cards = Array.isArray(data["promoCards"]) ? data["promoCards"] : [];
+      onChange({
+        heroTitle: clampStr(data["heroTitle"], 120, DEFAULT_CATALOG_SETTINGS.heroTitle),
+        heroSubtitle: clampStr(data["heroSubtitle"], 500, DEFAULT_CATALOG_SETTINGS.heroSubtitle),
+        heroImage: clampStr(data["heroImage"], 150000, DEFAULT_CATALOG_SETTINGS.heroImage),
+        heroBadge: clampStr(data["heroBadge"], 80, DEFAULT_CATALOG_SETTINGS.heroBadge),
+        heroButtonLabel: clampStr(
+          data["heroButtonLabel"],
+          60,
+          DEFAULT_CATALOG_SETTINGS.heroButtonLabel,
+        ),
+        promoCards: [0, 1, 2].map((index) => {
+          const card =
+            cards[index] && typeof cards[index] === "object"
+              ? (cards[index] as Record<string, unknown>)
+              : {};
+          const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD;
+          return {
+            title: clampStr(card["title"], 80, fallback.title),
+            description: clampStr(card["description"], 140, fallback.description),
+            image: clampStr(card["image"], 150000, fallback.image),
+            category: clampStr(card["category"], 80, fallback.category),
+          };
+        }),
+      });
+    },
+    (error) =>
+      onError?.(
+        error instanceof Error
+          ? error
+          : new Error("Não foi possível carregar os banners do catálogo."),
+      ),
+  );
 }
 
 export async function saveCatalogSettingsInDb(settings: CatalogSettings): Promise<void> {
@@ -731,12 +779,32 @@ export async function saveCatalogSettingsInDb(settings: CatalogSettings): Promis
     heroSubtitle: clampStr(settings.heroSubtitle, 500, DEFAULT_CATALOG_SETTINGS.heroSubtitle),
     heroImage: clampStr(settings.heroImage, 150000, DEFAULT_CATALOG_SETTINGS.heroImage),
     heroBadge: clampStr(settings.heroBadge, 80, DEFAULT_CATALOG_SETTINGS.heroBadge),
-    heroButtonLabel: clampStr(settings.heroButtonLabel, 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
+    heroButtonLabel: clampStr(
+      settings.heroButtonLabel,
+      60,
+      DEFAULT_CATALOG_SETTINGS.heroButtonLabel,
+    ),
     promoCards: settings.promoCards.slice(0, 3).map((card, index) => ({
-      title: clampStr(card.title, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).title),
-      description: clampStr(card.description, 140, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).description),
-      image: clampStr(card.image, 150000, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).image),
-      category: clampStr(card.category, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).category),
+      title: clampStr(
+        card.title,
+        80,
+        (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).title,
+      ),
+      description: clampStr(
+        card.description,
+        140,
+        (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).description,
+      ),
+      image: clampStr(
+        card.image,
+        150000,
+        (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).image,
+      ),
+      category: clampStr(
+        card.category,
+        80,
+        (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).category,
+      ),
     })),
     updatedAt: serverTimestamp(),
   };
