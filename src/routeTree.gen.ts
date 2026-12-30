@@ -10,6 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EntregaTrocasRouteImport } from './routes/entrega-trocas-e-devolucoes'
+import { Route as PoliticaPrivacidadeRouteImport } from './routes/politica-de-privacidade'
+import { Route as TermosUsoRouteImport } from './routes/termos-de-uso'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdminSectionRouteImport } from './routes/admin.$section'
 import { Route as BioRouteImport } from './routes/bio'
@@ -21,6 +24,21 @@ import { Route as SobreRouteImport } from './routes/sobre'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntregaTrocasRoute = EntregaTrocasRouteImport.update({
+  id: '/entrega-trocas-e-devolucoes',
+  path: '/entrega-trocas-e-devolucoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaPrivacidadeRoute = PoliticaPrivacidadeRouteImport.update({
+  id: '/politica-de-privacidade',
+  path: '/politica-de-privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosUsoRoute = TermosUsoRouteImport.update({
+  id: '/termos-de-uso',
+  path: '/termos-de-uso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -71,6 +89,9 @@ export interface FileRoutesByFullPath {
   '/produtos': typeof ProdutosRoute
   '/servicos': typeof ServicosRoute
   '/sobre': typeof SobreRoute
+  '/entrega-trocas-e-devolucoes': typeof EntregaTrocasRoute
+  '/politica-de-privacidade': typeof PoliticaPrivacidadeRoute
+  '/termos-de-uso': typeof TermosUsoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -81,6 +102,9 @@ export interface FileRoutesByTo {
   '/produtos': typeof ProdutosRoute
   '/servicos': typeof ServicosRoute
   '/sobre': typeof SobreRoute
+  '/entrega-trocas-e-devolucoes': typeof EntregaTrocasRoute
+  '/politica-de-privacidade': typeof PoliticaPrivacidadeRoute
+  '/termos-de-uso': typeof TermosUsoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -92,11 +116,14 @@ export interface FileRoutesById {
   '/produtos': typeof ProdutosRoute
   '/servicos': typeof ServicosRoute
   '/sobre': typeof SobreRoute
+  '/entrega-trocas-e-devolucoes': typeof EntregaTrocasRoute
+  '/politica-de-privacidade': typeof PoliticaPrivacidadeRoute
+  '/termos-de-uso': typeof TermosUsoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/admin/$section' | '/bio' | '/contato' | '/produtos' | '/servicos' | '/sobre'
+    '/' | '/admin' | '/admin/$section' | '/bio' | '/contato' | '/produtos' | '/servicos' | '/sobre' | '/entrega-trocas-e-devolucoes' | '/politica-de-privacidade' | '/termos-de-uso'
   fileRoutesByTo: FileRoutesByTo
   to:
     '/' | '/admin' | '/admin/$section' | '/bio' | '/contato' | '/produtos' | '/servicos' | '/sobre'
@@ -120,10 +147,34 @@ export interface RootRouteChildren {
   ProdutosRoute: typeof ProdutosRoute
   ServicosRoute: typeof ServicosRoute
   SobreRoute: typeof SobreRoute
+  EntregaTrocasRoute: typeof EntregaTrocasRoute
+  PoliticaPrivacidadeRoute: typeof PoliticaPrivacidadeRoute
+  TermosUsoRoute: typeof TermosUsoRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/entrega-trocas-e-devolucoes': {
+      id: '/entrega-trocas-e-devolucoes'
+      path: '/entrega-trocas-e-devolucoes'
+      fullPath: '/entrega-trocas-e-devolucoes'
+      preLoaderRoute: typeof EntregaTrocasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-de-privacidade': {
+      id: '/politica-de-privacidade'
+      path: '/politica-de-privacidade'
+      fullPath: '/politica-de-privacidade'
+      preLoaderRoute: typeof PoliticaPrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos-de-uso': {
+      id: '/termos-de-uso'
+      path: '/termos-de-uso'
+      fullPath: '/termos-de-uso'
+      preLoaderRoute: typeof TermosUsoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -185,6 +236,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EntregaTrocasRoute: EntregaTrocasRoute,
+  PoliticaPrivacidadeRoute: PoliticaPrivacidadeRoute,
+  TermosUsoRoute: TermosUsoRoute,
   AdminRoute: AdminRouteWithChildren,
   BioRoute: BioRoute,
   ContatoRoute: ContatoRoute,
