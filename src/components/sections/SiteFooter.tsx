@@ -85,7 +85,11 @@ export function SiteFooter() {
               asChild
               className="bg-primary hover:bg-primary/80 text-primary-foreground rounded-full font-bold gap-2"
             >
-              <a href={buildWhatsAppUrl(footerSettings.whatsappPhone)} target="_blank" rel="noopener noreferrer">
+              <a
+                href={buildWhatsAppUrl(footerSettings.whatsappPhone)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <WhatsAppIcon className="h-4 w-4" /> Chamar no WhatsApp
               </a>
             </Button>
@@ -306,7 +310,9 @@ export function SiteFooter() {
               <Phone className="h-4 w-4 text-primary/80 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-slate-200">Telefone / WhatsApp</p>
-                <p className="text-xs text-slate-400">{footerSettings.whatsappPhone || footerSettings.phone}</p>
+                <p className="text-xs text-slate-400">
+                  {footerSettings.whatsappPhone || footerSettings.phone}
+                </p>
               </div>
             </li>
           </ul>

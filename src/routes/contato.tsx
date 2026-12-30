@@ -19,7 +19,11 @@ export const Route = createFileRoute("/contato")({
 function ContatoPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState("");
-  useEffect(() => { void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {}); }, []);
+  useEffect(() => {
+    void fetchFooterSettings()
+      .then((settings) => setWhatsappPhone(settings.whatsappPhone))
+      .catch(() => {});
+  }, []);
   const [formSent, setFormSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);

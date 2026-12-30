@@ -14,7 +14,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { createQuoteRequest, subscribeProducts, fetchFooterSettings, buildWhatsAppUrl, formatNumberToBRL, type DbProduct } from "@/lib/db";
+import {
+  createQuoteRequest,
+  subscribeProducts,
+  fetchFooterSettings,
+  buildWhatsAppUrl,
+  formatNumberToBRL,
+  type DbProduct,
+} from "@/lib/db";
 import { CART_UPDATED_EVENT, getBudgetCart, saveBudgetCart, type CartBudgetItem } from "@/lib/cart";
 import logoImg from "/uploads/download.png";
 
@@ -39,7 +46,9 @@ export function BudgetBuilderSection() {
 
   useEffect(() => {
     setFormattedDate(new Date().toLocaleDateString("pt-BR"));
-    void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {});
+    void fetchFooterSettings()
+      .then((settings) => setWhatsappPhone(settings.whatsappPhone))
+      .catch(() => {});
     const stored = getBudgetCart();
     setItems(stored);
 

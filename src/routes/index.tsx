@@ -184,10 +184,12 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
   const [whatsappDisplayPhone, setWhatsappDisplayPhone] = useState("");
 
   useEffect(() => {
-    void fetchFooterSettings().then((settings) => {
-      setWhatsappPhone(settings.whatsappPhone);
-      setWhatsappDisplayPhone(settings.whatsappPhone || settings.phone);
-    }).catch(() => {});
+    void fetchFooterSettings()
+      .then((settings) => {
+        setWhatsappPhone(settings.whatsappPhone);
+        setWhatsappDisplayPhone(settings.whatsappPhone || settings.phone);
+      })
+      .catch(() => {});
   }, []);
   const [budgetItems, setBudgetItems] = useState("");
   const [clientName, setClientName] = useState("");
@@ -354,7 +356,9 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                 <Phone className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-semibold text-foreground">{whatsappDisplayPhone || "WhatsApp da loja"}</p>
+                <p className="font-semibold text-foreground">
+                  {whatsappDisplayPhone || "WhatsApp da loja"}
+                </p>
                 <p className="text-[10px]">Atendimento via WhatsApp</p>
               </div>
             </div>

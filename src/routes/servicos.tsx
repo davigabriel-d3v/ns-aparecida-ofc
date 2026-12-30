@@ -85,7 +85,11 @@ const SERVICES = [
 function ServicosPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState("");
-  useEffect(() => { void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {}); }, []);
+  useEffect(() => {
+    void fetchFooterSettings()
+      .then((settings) => setWhatsappPhone(settings.whatsappPhone))
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">

@@ -54,7 +54,9 @@ function BioPage() {
 
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
-    void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {});
+    void fetchFooterSettings()
+      .then((settings) => setWhatsappPhone(settings.whatsappPhone))
+      .catch(() => {});
     void fetchBioSettings()
       .then((data) => setBio(data))
       .catch(() => {});
