@@ -313,7 +313,7 @@ function BioPage() {
               }
 
               const isInternal = link.url.startsWith("/") || link.url.startsWith("#");
-              const isWhatsAppLink = /wa\\.me|whatsapp\\.com/i.test(link.url);
+              const isWhatsAppLink = /wa\.me|whatsapp\.com/i.test(link.url);
               const linkHref = isWhatsAppLink ? buildWhatsAppUrl(whatsappPhone) : link.url;
               const effectiveStyle = resolveBioButtonStyle(link.style, bio.buttonStyle);
               const btnStyles = getBioButtonVisualClasses(effectiveStyle, link.highlight);
