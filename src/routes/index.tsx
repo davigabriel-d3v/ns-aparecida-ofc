@@ -419,7 +419,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                 Contato
               </Link>
               <Button asChild className="w-full bg-accent hover:bg-accent/90 text-white gap-2 mt-2">
-                <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+                <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
                   <WhatsAppIcon className="h-4 w-4" />
                   Chamar no WhatsApp
                 </a>
