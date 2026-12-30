@@ -95,7 +95,7 @@ function SobrePage() {
 
           <Button
             asChild
-            className="hidden lg:inline-flex rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
+            className="hidden lg:inline-flex rounded-full bg-orange-500 hover:bg-orange-600 text-white gap-2 shadow-sm"
           >
             <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon className="h-4 w-4" />
@@ -210,12 +210,14 @@ function SobrePage() {
       <section className="py-20 bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-2 gap-8">
-            <Card className="border-border bg-card hover:shadow-lg transition-shadow">
+            <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
               <CardContent className="p-8 space-y-4">
-                <div className="p-4 bg-primary/10 text-primary rounded-2xl w-fit">
+                <div className="p-4 bg-primary/10 text-primary rounded-2xl w-fit transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                   <Target className="h-8 w-8" />
                 </div>
-                <h2 className="text-2xl font-bold">Nossa Missão</h2>
+                <h2 className="text-2xl font-bold transition-colors duration-300 group-hover:text-primary">
+                  Nossa Missão
+                </h2>
                 <p className="text-muted-foreground leading-relaxed">
                   Facilitar a vida de quem constrói, reforma e decora, unindo a maior variedade de
                   produtos da região a um atendimento técnico de verdade e à entrega mais confiável.
@@ -223,12 +225,14 @@ function SobrePage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border bg-card hover:shadow-lg transition-shadow">
+            <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
               <CardContent className="p-8 space-y-4">
-                <div className="p-4 bg-primary/10 text-primary rounded-2xl w-fit">
+                <div className="p-4 bg-primary/10 text-primary rounded-2xl w-fit transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                   <Eye className="h-8 w-8" />
                 </div>
-                <h2 className="text-2xl font-bold">Nossa Visão</h2>
+                <h2 className="text-2xl font-bold transition-colors duration-300 group-hover:text-primary">
+                  Nossa Visão
+                </h2>
                 <p className="text-muted-foreground leading-relaxed">
                   Ser o Home Center de referência na região, reconhecido pela qualidade dos
                   produtos, pela facilidade de compra e pelo compromisso com o fim de cada obra.
@@ -255,12 +259,14 @@ function SobrePage() {
               return (
                 <div
                   key={i}
-                  className="bg-card border border-border rounded-2xl p-6 space-y-4 hover:border-primary/40 transition-colors shadow-xs"
+                  className="group bg-card border border-border rounded-2xl p-6 space-y-4 hover:border-primary/40 hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 ease-out shadow-xs"
                 >
-                  <div className="p-3 bg-primary/10 text-primary rounded-xl w-fit">
+                  <div className="p-3 bg-primary/10 text-primary rounded-xl w-fit transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <h3 className="font-bold text-lg">{val.title}</h3>
+                  <h3 className="font-bold text-lg transition-colors duration-300 group-hover:text-primary">
+                    {val.title}
+                  </h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{val.desc}</p>
                 </div>
               );

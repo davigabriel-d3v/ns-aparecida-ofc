@@ -46,15 +46,17 @@ export function ComoComprar() {
             return (
               <div
                 key={i}
-                className="relative p-6 rounded-2xl border border-border bg-card hover:border-primary/50 transition-all shadow-xs text-center flex flex-col items-center space-y-4"
+                className="group relative p-6 rounded-2xl border border-border bg-card hover:border-primary/50 hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 ease-out shadow-xs text-center flex flex-col items-center space-y-4"
               >
-                <div className="absolute top-4 right-4 text-3xl font-extrabold text-muted/50 select-none">
+                <div className="absolute top-4 right-4 text-3xl font-extrabold text-muted/50 select-none transition-colors duration-300 group-hover:text-primary/20">
                   {String(i + 1).padStart(2, "0")}
                 </div>
-                <div className="p-4 bg-primary/10 text-primary rounded-2xl mt-4">
+                <div className="p-4 bg-primary/10 text-primary rounded-2xl mt-4 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                   <Icon className="h-7 w-7" />
                 </div>
-                <h3 className="font-bold text-foreground text-lg">{step.title}</h3>
+                <h3 className="font-bold text-foreground text-lg transition-colors duration-300 group-hover:text-primary">
+                  {step.title}
+                </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                 {i < STEPS.length - 1 && (
                   <div className="hidden lg:block absolute left-[calc(50%+40px)] top-1/2 -translate-y-1/2 w-[calc(100%-80px)] h-px bg-border" />
@@ -67,9 +69,10 @@ export function ComoComprar() {
         <div className="mt-10 sm:mt-12 text-center">
           <Link
             to="/orcamento"
-            className="inline-flex items-center font-bold text-primary hover:underline gap-2 text-sm sm:text-base"
+            className="group inline-flex items-center font-bold text-primary hover:underline gap-2 text-sm sm:text-base transition-all duration-200 hover:-translate-y-0.5"
           >
-            Comece agora o seu Orçamento <ArrowRight className="h-4 w-4" />
+            Comece agora o seu Orçamento{" "}
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
         </div>
       </div>

@@ -49,8 +49,18 @@ import {
   Minus,
   GripVertical,
   Star,
+  EyeOff,
+  Lock,
+  ShieldAlert,
+  RotateCcw,
+  BookOpen,
+  User,
 } from "lucide-react";
+import { initializeApp, deleteApp } from "firebase/app";
+import { getAuth, createUserWithEmailAndPassword, signOut as authSignOut } from "firebase/auth";
+import firebaseConfig from "../../firebase-applet-config.json";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
+import { LiaMessageContent } from "@/components/chat/LiaMessageContent";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,6 +88,7 @@ import {
   sanitizeIconImageSrc,
   compressImageFileToDataUrl,
   compressIconFileToDataUrl,
+  compressBannerFileToDataUrl,
 } from "@/lib/bio-media";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -125,7 +136,9 @@ import {
   fetchAdmins,
   addAdminInDb,
   deleteAdminInDb,
+  checkIsUserAdmin,
   formatNumberToBRL,
+  formatBrazilPhone,
   parsePriceToNumber,
   PRIMARY_ADMIN_EMAIL,
   type DbProduct,
@@ -911,10 +924,25 @@ function WhatsAppAutomationFlow() {
   );
 }
 function AdminPage() {
-  const { authReady, user, isAdmin, adminChecked, signInWithGoogle, logout } = useAuth();
+  const {
+    authReady,
+    user,
+    isAdmin,
+    adminChecked,
+    signInWithGoogle,
+    signInWithEmail,
+    resetPassword,
+    logout,
+  } = useAuth();
 
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
+  const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -982,7 +1010,17 @@ function AdminPage() {
   const [catalogSettings, setCatalogSettings] = useState<CatalogSettings>(DEFAULT_CATALOG_SETTINGS);
   const [banners, setBanners] = useState<BannerRecord[]>([]);
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
-  const [bannerDraft, setBannerDraft] = useState<BannerInput>({ title: "", subtitle: "", image: "", buttonLabel: "Saiba mais", buttonUrl: "", active: true, order: 0 });
+  const [bannerDraft, setBannerDraft] = useState<BannerInput>({
+    title: "",
+    subtitle: "",
+    image: "",
+    buttonLabel: "Saiba mais",
+    buttonUrl: "",
+    active: true,
+    order: 0,
+  });
+  const [bannerUploading, setBannerUploading] = useState(false);
+  const [bannerImageSourceTab, setBannerImageSourceTab] = useState<"file" | "url">("file");
 
   const [dataLoading, setDataLoading] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
@@ -1017,9 +1055,13 @@ function AdminPage() {
   const [msgFilterStatus, setMsgFilterStatus] = useState<"all" | MessageStatus>("all");
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
 
-  // Lia simulator preview
+  // Lia live AI chat preview
   const [liaPreviewInput, setLiaPreviewInput] = useState("");
-  const [liaPreviewReply, setLiaPreviewReply] = useState<string | null>(null);
+  const [liaPreviewLoading, setLiaPreviewLoading] = useState(false);
+  const [liaPreviewMessages, setLiaPreviewMessages] = useState<
+    { sender: "ai" | "user"; text: string; isError?: boolean }[]
+  >([]);
+  const liaPreviewEndRef = useRef<HTMLDivElement>(null);
 
   // Newsletter filter
   const [subSearch, setSubSearch] = useState("");
@@ -1030,9 +1072,9 @@ function AdminPage() {
   const [whaCopied, setWhaCopied] = useState(false);
 
   // Admin team form
-  const [newAdminUid, setNewAdminUid] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [newAdminName, setNewAdminName] = useState("");
+  const [newAdminPassword, setNewAdminPassword] = useState("");
+  const [showNewAdminPassword, setShowNewAdminPassword] = useState(false);
 
   // Testimonials state
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -1209,7 +1251,9 @@ function AdminPage() {
       setBio(bioCfg);
       setFooterSettings(footerCfg);
       setCatalogSettings(catalogCfg);
-      void fetchBanners().then(setBanners).catch((error) => console.error("Erro ao carregar banners no painel:", error));
+      void fetchBanners()
+        .then(setBanners)
+        .catch((error) => console.error("Erro ao carregar banners no painel:", error));
       setBioDirty(false);
       setAdmins(adminList);
       const mappedTesti = testiList.map(dbTestimonialToStoreTestimonial);
@@ -1257,10 +1301,32 @@ function AdminPage() {
       active: true,
       order: banners.length,
     });
+    setBannerImageSourceTab("file");
+  };
+
+  const handleBannerImageUpload = async (file?: File) => {
+    if (!file) return;
+    setBannerUploading(true);
+    try {
+      const dataUrl = await compressBannerFileToDataUrl(file);
+      setBannerDraft((v) => ({ ...v, image: dataUrl }));
+      showToast("Imagem do banner carregada do dispositivo com sucesso!");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Não foi possível carregar a imagem do banner.",
+        "error",
+      );
+    } finally {
+      setBannerUploading(false);
+    }
   };
 
   const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!bannerDraft.image.trim()) {
+      showToast("Carregue uma imagem do seu dispositivo para o banner.", "error");
+      return;
+    }
     setSavingAction(true);
     try {
       if (editingBannerId) {
@@ -1290,11 +1356,13 @@ function AdminPage() {
       active: banner.active,
       order: banner.order,
     });
+    setBannerImageSourceTab(banner.image.startsWith("data:") ? "file" : "file");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleDeleteBanner = async (banner: BannerRecord) => {
-    if (!window.confirm(`Excluir o banner "${banner.title}"? Essa ação não pode ser desfeita.`)) return;
+    if (!window.confirm(`Excluir o banner "${banner.title}"? Essa ação não pode ser desfeita.`))
+      return;
     try {
       await deleteBannerInDb(banner.id);
       setBanners(await fetchBanners());
@@ -1327,7 +1395,91 @@ function AdminPage() {
       ]);
       setBanners(await fetchBanners());
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Não foi possível reordenar os banners.", "error");
+      showToast(
+        err instanceof Error ? err.message : "Não foi possível reordenar os banners.",
+        "error",
+      );
+    }
+  };
+
+  const translateAuthError = (err: unknown): string => {
+    if (!(err instanceof Error)) return "Erro ao autenticar. Tente novamente.";
+    const msg = err.message;
+    if (msg.includes("auth/invalid-credential") || msg.includes("auth/wrong-password")) {
+      return "E-mail ou senha incorretos. Verifique suas credenciais.";
+    }
+    if (msg.includes("auth/user-not-found")) {
+      return "Nenhum usuário encontrado com este e-mail.";
+    }
+    if (msg.includes("auth/email-already-in-use")) {
+      return "Este e-mail já possui uma conta cadastrada. Faça login.";
+    }
+    if (msg.includes("auth/weak-password")) {
+      return "Senha muito fraca. Escolha uma senha com no mínimo 6 caracteres.";
+    }
+    if (msg.includes("auth/invalid-email")) {
+      return "Formato de e-mail inválido.";
+    }
+    if (msg.includes("auth/popup-closed-by-user")) {
+      return "A janela de login do Google foi fechada antes de concluir.";
+    }
+    if (msg.includes("auth/too-many-requests")) {
+      return "Muitas tentativas sem sucesso. Aguarde alguns instantes ou redefina sua senha.";
+    }
+    return msg;
+  };
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginEmail.trim() || !loginPassword.trim()) {
+      setAuthError("Informe seu e-mail e sua senha para entrar.");
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const cred = await signInWithEmail(loginEmail, loginPassword);
+      const fbUser = cred?.user;
+      if (fbUser) {
+        const allowed = await checkIsUserAdmin(
+          fbUser.uid,
+          fbUser.email,
+          fbUser.emailVerified,
+          fbUser.providerData.map((p) => p.email),
+        );
+        if (!allowed) {
+          await logout();
+          setAuthError(
+            `Usuário não permitido: A conta (${fbUser.email || loginEmail}) não possui autorização para acessar o painel administrativo.`,
+          );
+          return;
+        }
+      }
+    } catch (err) {
+      setAuthError(translateAuthError(err));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSendPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = forgotPasswordEmail.trim() || loginEmail.trim();
+    if (!target) {
+      showToast("Informe o e-mail para receber as instruções.", "error");
+      return;
+    }
+    setForgotPasswordLoading(true);
+    try {
+      await resetPassword(target);
+      showToast(
+        `Link para redefinir senha enviado para ${target}! Verifique sua caixa de entrada.`,
+      );
+      setForgotPasswordOpen(false);
+    } catch (err) {
+      showToast(translateAuthError(err), "error");
+    } finally {
+      setForgotPasswordLoading(false);
     }
   };
 
@@ -1335,10 +1487,29 @@ function AdminPage() {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      await signInWithGoogle();
+      const cred = await signInWithGoogle();
+      const fbUser = cred?.user;
+      if (fbUser) {
+        const googleEmail = fbUser.providerData.find(
+          (provider) => provider.providerId === "google.com" && provider.email,
+        )?.email;
+        const verified = fbUser.emailVerified || Boolean(googleEmail);
+        const allowed = await checkIsUserAdmin(
+          fbUser.uid,
+          fbUser.email ?? googleEmail,
+          verified,
+          fbUser.providerData.map((p) => p.email),
+        );
+        if (!allowed) {
+          await logout();
+          setAuthError(
+            `Usuário não permitido: A conta Google (${fbUser.email || "conectada"}) não possui autorização de administrador.`,
+          );
+          return;
+        }
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Não foi possível entrar com o Google.";
-      setAuthError(msg);
+      setAuthError(translateAuthError(err));
     } finally {
       setAuthLoading(false);
     }
@@ -1644,52 +1815,93 @@ function AdminPage() {
     }
   };
 
-  const simulateLiaReply = (inputText: string) => {
-    const normalize = (value: string) =>
-      value
-        .normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g, "")
-        .toLocaleLowerCase("pt-BR")
-        .trim();
-    const q = normalize(inputText);
-    if (!q) return;
-    const matchedRule = [...lia.customQA]
-      .map((qa) => ({
-        ...qa,
-        terms: qa.keyword
-          .split(/[,;|]/)
-          .map((term) => normalize(term))
-          .filter(Boolean),
-      }))
-      .sort(
-        (a, b) =>
-          Math.max(...b.terms.map((term) => term.length), 0) -
-          Math.max(...a.terms.map((term) => term.length), 0),
-      )
-      .find((qa) => qa.terms.some((term) => q.includes(term)));
-    if (matchedRule) {
-      setLiaPreviewReply(matchedRule.response);
-      return;
+  const resetLiaPreviewChat = () => {
+    if (liaPreviewLoading) return;
+    setLiaPreviewMessages([]);
+    setLiaPreviewInput("");
+  };
+
+  const sendLiaPreviewMessage = async (inputText: string) => {
+    const trimmed = inputText.trim();
+    if (!trimmed || liaPreviewLoading) return;
+
+    const greetingText = lia.greeting || DEFAULT_LIA.greeting;
+    const baseHistory =
+      liaPreviewMessages.length > 0
+        ? liaPreviewMessages
+        : [{ sender: "ai" as const, text: greetingText }];
+    const nextHistory = [...baseHistory, { sender: "user" as const, text: trimmed }];
+
+    setLiaPreviewMessages(nextHistory);
+    setLiaPreviewInput("");
+    setLiaPreviewLoading(true);
+    window.setTimeout(() => {
+      liaPreviewEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 50);
+
+    try {
+      const apiMessages = nextHistory
+        .filter((m) => !m.isError)
+        .slice(-12)
+        .map((m) => ({
+          role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
+          text: m.text,
+        }));
+
+      const response = await fetch("/api/lia-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: apiMessages }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        reply?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.reply) {
+        setLiaPreviewMessages((prev) => [
+          ...prev,
+          {
+            sender: "ai",
+            text:
+              data.error ||
+              "Não foi possível obter resposta da Lia neste momento. Tente novamente.",
+            isError: true,
+          },
+        ]);
+        return;
+      }
+
+      setLiaPreviewMessages((prev) => [...prev, { sender: "ai", text: data.reply as string }]);
+    } catch {
+      setLiaPreviewMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text: "Erro de conexão ao consultar a IA da Lia. Verifique sua internet e tente novamente.",
+          isError: true,
+        },
+      ]);
+    } finally {
+      setLiaPreviewLoading(false);
+      window.setTimeout(() => {
+        liaPreviewEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 50);
     }
-    const matchedProd = products.find(
-      (p) => normalize(p.name).includes(q) || q.includes(normalize(p.name)),
-    );
-    if (matchedProd) {
-      setLiaPreviewReply(
-        `Temos ${matchedProd.name} no catálogo por ${matchedProd.price}. ${matchedProd.desc}`,
-      );
-      return;
-    }
-    setLiaPreviewReply(
-      "Ainda não encontrei uma resposta cadastrada para essa pergunta. Adicione uma regra com palavras-chave relacionadas ou consulte nossa equipe para confirmar a informação.",
-    );
   };
 
   const handleSaveFooterSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingAction(true);
     try {
-      await saveFooterSettingsInDb(footerSettings);
+      const formatted: FooterSettings = {
+        ...footerSettings,
+        phone: formatBrazilPhone(footerSettings.phone),
+        whatsappPhone: formatBrazilPhone(footerSettings.whatsappPhone),
+      };
+      setFooterSettings(formatted);
+      await saveFooterSettingsInDb(formatted);
       showToast("Informações do rodapé atualizadas com sucesso!");
     } catch (err) {
       showToast(
@@ -1912,21 +2124,56 @@ function AdminPage() {
   // Admins handlers
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const email = newAdminEmail.trim().toLowerCase();
+    const password = newAdminPassword.trim();
+
+    if (!email) {
+      showToast("Informe o e-mail do novo administrador.", "error");
+      return;
+    }
+    if (!password || password.length < 6) {
+      showToast("A senha deve conter no mínimo 6 caracteres.", "error");
+      return;
+    }
+
     setSavingAction(true);
     try {
+      // Create user in Firebase Auth using isolated secondary app instance so current admin session remains active
+      const tempApp = initializeApp(firebaseConfig, `TempAdminApp_${Date.now()}`);
+      const tempAuth = getAuth(tempApp);
+      let createdUid = "";
+      try {
+        const cred = await createUserWithEmailAndPassword(tempAuth, email, password);
+        createdUid = cred.user.uid;
+      } finally {
+        await authSignOut(tempAuth).catch(() => {});
+        await deleteApp(tempApp).catch(() => {});
+      }
+
       await addAdminInDb({
-        uid: newAdminUid,
-        email: newAdminEmail,
-        name: newAdminName,
+        uid: createdUid,
+        email,
+        name: email.split("@")[0] || "Administrador",
       });
-      setNewAdminUid("");
+
       setNewAdminEmail("");
-      setNewAdminName("");
+      setNewAdminPassword("");
       const updated = await fetchAdmins();
       setAdmins(updated);
-      showToast("Administrador adicionado!");
+      showToast(`Conta de administrador criada com sucesso para ${email}!`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao adicionar administrador.";
+      let msg = "Erro ao criar conta de administrador.";
+      if (err instanceof Error) {
+        if (err.message.includes("auth/email-already-in-use")) {
+          msg = "Este e-mail já possui uma conta no Firebase Auth.";
+        } else if (err.message.includes("auth/weak-password")) {
+          msg = "Senha fraca. Escolha uma senha com no mínimo 6 caracteres.";
+        } else if (err.message.includes("auth/invalid-email")) {
+          msg = "Formato de e-mail inválido.";
+        } else {
+          msg = err.message;
+        }
+      }
       showToast(msg, "error");
     } finally {
       setSavingAction(false);
@@ -2073,107 +2320,261 @@ function AdminPage() {
   // Sign-in gate
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 font-sans">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6">
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 sm:p-6 font-sans">
+        <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
             <img
               src={logoImg}
               alt="NS Aparecida"
-              className="h-11 w-11 rounded-lg object-contain border border-slate-200"
+              className="h-11 w-11 rounded-xl object-contain border border-slate-200"
             />
             <div>
               <h1 className="text-lg font-bold tracking-tight text-slate-900 font-[family-name:var(--font-display)]">
                 NS Aparecida Home Center
               </h1>
-              <p className="text-xs text-slate-500">Console Administrativo</p>
+              <p className="text-xs text-slate-500 font-medium">Console Administrativo</p>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold text-slate-900 font-[family-name:var(--font-display)]">
+          <div className="space-y-1">
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight font-[family-name:var(--font-display)]">
               Acesso ao Painel
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Entre com a conta Google autorizada (
-              <strong className="text-slate-900">{PRIMARY_ADMIN_EMAIL}</strong>) para gerenciar
-              catálogo, orçamentos, mensagens, IA Lia e links da bio.
+            <p className="text-xs text-slate-500">
+              Entre com seu e-mail e senha cadastrados ou autentique-se pelo Google.
             </p>
           </div>
 
           {authError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-lg flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{authError}</span>
+            <div className="bg-red-50 border border-red-200 text-red-800 text-xs p-3.5 rounded-xl flex items-start gap-2.5">
+              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
+              <div className="space-y-0.5">
+                <p className="font-bold text-red-900">
+                  {authError.includes("Usuário não permitido")
+                    ? "Usuário Não Permitido"
+                    : "Acesso negado"}
+                </p>
+                <p className="leading-relaxed">{authError}</p>
+              </div>
             </div>
           )}
 
+          {/* Form: Email & Password */}
+          <form onSubmit={handleEmailLogin} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">E-mail</label>
+              <div className="relative">
+                <Input
+                  type="email"
+                  placeholder="seu@email.com"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  required
+                  className="bg-slate-50 border-slate-200 pl-9"
+                />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-slate-700">Senha</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotPasswordEmail(loginEmail);
+                    setForgotPasswordOpen(true);
+                  }}
+                  className="text-[11px] font-medium text-orange-600 hover:text-orange-700 hover:underline"
+                >
+                  Esqueceu a senha?
+                </button>
+              </div>
+              <div className="relative">
+                <Input
+                  type={showLoginPassword ? "text" : "password"}
+                  placeholder="Sua senha"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  required
+                  className="bg-slate-50 border-slate-200 pl-9 pr-10"
+                />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                  tabIndex={-1}
+                >
+                  {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              disabled={authLoading}
+              className="w-full bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white font-bold py-5 rounded-xl gap-2 text-sm shadow-md shadow-orange-500/25 transition cursor-pointer"
+            >
+              {authLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ShieldCheck className="h-4 w-4" />
+              )}
+              Entrar no Painel
+            </Button>
+          </form>
+
+          {/* Divider */}
+          <div className="relative flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-slate-200" />
+            </div>
+            <span className="relative bg-white px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              ou
+            </span>
+          </div>
+
+          {/* Google Button */}
           <Button
+            type="button"
+            variant="outline"
             onClick={handleGoogleLogin}
             disabled={authLoading}
-            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl gap-2 text-sm"
+            className="w-full border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-5 rounded-xl gap-2 text-sm"
           >
             {authLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
             ) : (
-              <ShieldCheck className="h-4 w-4" />
+              <svg className="h-4 w-4" viewBox="0 0 24 24">
+                <path
+                  fill="#4285F4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                />
+              </svg>
             )}
-            Entrar com Google
+            Entrar pelo Google
           </Button>
 
+          <p className="text-center text-[11px] text-slate-400">
+            Acesso restrito. Novas contas só podem ser criadas por um administrador autorizado.
+          </p>
+
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <Link to="/" className="hover:text-slate-900 inline-flex items-center gap-1.5">
+            <Link
+              to="/"
+              className="hover:text-slate-900 inline-flex items-center gap-1.5 font-medium"
+            >
               <ArrowLeft className="h-3.5 w-3.5" /> Voltar para a loja
             </Link>
-            <Link to="/bio" className="hover:text-slate-900">
+            <Link to="/bio" className="hover:text-slate-900 font-medium">
               Página /bio
             </Link>
           </div>
         </div>
+
+        {/* Forgot password dialog */}
+        <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                Redefinir Senha
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSendPasswordReset} className="space-y-4 pt-2">
+              <p className="text-xs text-slate-600">
+                Digite o e-mail cadastrado. Um link seguro será enviado para você redefinir sua
+                senha.
+              </p>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">E-mail</label>
+                <Input
+                  type="email"
+                  value={forgotPasswordEmail}
+                  onChange={(e) => setForgotPasswordEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  required
+                />
+              </div>
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setForgotPasswordOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={forgotPasswordLoading}
+                  className="gap-2 bg-orange-500 hover:bg-orange-600 text-white"
+                >
+                  {forgotPasswordLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Enviar link
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
 
-  // Unauthorized user gate
+  // Unauthorized user gate: Usuário Não Permitido
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6 font-sans">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 space-y-6">
-          <div className="flex items-center gap-3 text-red-600">
-            <AlertCircle className="h-6 w-6 shrink-0" />
-            <h1 className="text-xl font-bold text-slate-900 font-[family-name:var(--font-display)]">
-              Acesso Restrito
-            </h1>
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 sm:p-6 font-sans">
+        <div className="w-full max-w-md bg-white border border-red-200 rounded-3xl p-6 sm:p-8 shadow-xl shadow-red-500/5 space-y-6 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-100 text-red-600">
+            <ShieldAlert className="h-9 w-9" />
           </div>
 
-          <p className="text-sm text-slate-600 leading-relaxed">
-            A conta <strong className="text-slate-900">{user.email}</strong> não possui permissão de
-            administrador neste painel. Entre com{" "}
-            <strong className="text-primary">{PRIMARY_ADMIN_EMAIL}</strong>.
-          </p>
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3 py-1 text-xs font-bold text-red-700">
+              Acesso Não Autorizado
+            </span>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight font-[family-name:var(--font-display)]">
+              Usuário Não Permitido
+            </h1>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              A conta <strong className="text-slate-800 font-mono">{user.email}</strong> não possui
+              permissão de administrador neste painel.
+            </p>
+          </div>
 
-          <div className="flex flex-col gap-2.5">
-            <Button
-              onClick={async () => {
-                await handleLogout();
-                await handleGoogleLogin();
-              }}
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl gap-2"
-            >
-              <ShieldCheck className="h-4 w-4" /> Entrar com {PRIMARY_ADMIN_EMAIL}
-            </Button>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs text-slate-600 space-y-1.5">
+            <p className="font-bold text-slate-800">Por que estou vendo isso?</p>
+            <p>
+              O acesso a este painel é restrito a administradores cadastrados. Solicite ao
+              administrador principal ({PRIMARY_ADMIN_EMAIL}) a liberação da sua conta.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2.5 pt-2">
             <Button
               onClick={handleLogout}
-              variant="outline"
-              className="w-full border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl gap-2"
+              className="w-full bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white font-bold rounded-xl py-5 gap-2 text-sm shadow-md shadow-orange-500/20 cursor-pointer"
             >
-              <LogOut className="h-4 w-4" /> Sair desta conta
+              <LogOut className="h-4 w-4" /> Sair e tentar com outra conta
             </Button>
             <Button
               asChild
-              variant="ghost"
-              className="w-full text-slate-600 hover:text-slate-900 rounded-xl"
+              variant="outline"
+              className="w-full border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl py-5"
             >
-              <Link to="/">Voltar para o site</Link>
+              <Link to="/">Voltar para o site da loja</Link>
             </Button>
           </div>
         </div>
@@ -2428,9 +2829,12 @@ function AdminPage() {
               className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-6"
             >
               <div>
-                <h2 className="text-base font-bold text-slate-900">Informações do site e WhatsApp</h2>
+                <h2 className="text-base font-bold text-slate-900">
+                  Informações do site e WhatsApp
+                </h2>
                 <p className="text-sm text-slate-500 mt-1">
-                  Edite os dados de atendimento e o número oficial do WhatsApp. O número será aplicado aos atalhos e contatos comerciais do site após salvar.
+                  Edite os dados de atendimento e o número oficial do WhatsApp. O número será
+                  aplicado aos atalhos e contatos comerciais do site após salvar.
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -2476,26 +2880,119 @@ function AdminPage() {
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">Telefone / WhatsApp</label>
                 <Input
-                  value={footerSettings.phone}
-                  onChange={(e) => setFooterSettings({ ...footerSettings, phone: e.target.value })}
-                  maxLength={60}
+                  type="tel"
+                  value={formatBrazilPhone(footerSettings.phone)}
+                  onChange={(e) =>
+                    setFooterSettings({
+                      ...footerSettings,
+                      phone: formatBrazilPhone(e.target.value),
+                    })
+                  }
+                  maxLength={15}
                   required
                   className="bg-slate-50 border-slate-200"
                   placeholder="(11) 99999-9999"
                 />
               </div>
               <div className="space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-                <label className="text-xs font-bold text-slate-800">Número oficial do WhatsApp</label>
+                <label className="text-xs font-bold text-slate-800">
+                  Número oficial do WhatsApp
+                </label>
                 <Input
                   type="tel"
-                  value={footerSettings.whatsappPhone}
-                  onChange={(e) => setFooterSettings({ ...footerSettings, whatsappPhone: e.target.value })}
-                  maxLength={30}
+                  value={formatBrazilPhone(footerSettings.whatsappPhone)}
+                  onChange={(e) =>
+                    setFooterSettings({
+                      ...footerSettings,
+                      whatsappPhone: formatBrazilPhone(e.target.value),
+                    })
+                  }
+                  maxLength={15}
                   className="border-emerald-200 bg-white"
-                  placeholder="Ex.: 5511999999999"
+                  placeholder="(11) 99999-9999"
                 />
-                <p className="text-xs leading-relaxed text-slate-600">Informe DDI + DDD + número, somente números ou com espaços e símbolos. Exemplo: 55 + DDD + telefone. Esse contato será usado nos botões, chamadas e finalizações de compra pelo WhatsApp em todo o site.</p>
+                <p className="text-xs leading-relaxed text-slate-600">
+                  O número é formatado automaticamente como <strong>(xx) xxxxx-xxxx</strong>. O DDI
+                  do Brasil (+55) é adicionado automaticamente nos links do WhatsApp em todo o site.
+                </p>
               </div>
+
+              <div className="space-y-4 rounded-xl border border-orange-200 bg-orange-50/50 p-4 sm:p-5">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Faixa laranja do topo do site
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Personalize as frases exibidas na barra superior da página inicial. Deixe em
+                    branco qualquer campo que quiser ocultar.
+                  </p>
+                </div>
+
+                {/* Live preview */}
+                <div className="rounded-lg overflow-hidden border border-orange-300/60">
+                  <div className="bg-primary text-primary-foreground text-xs py-2 px-3 text-center font-medium flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                    {footerSettings.topBarText1.trim() && <span>{footerSettings.topBarText1}</span>}
+                    {footerSettings.topBarText1.trim() && footerSettings.topBarText2.trim() && (
+                      <span className="opacity-70">|</span>
+                    )}
+                    {footerSettings.topBarText2.trim() && <span>{footerSettings.topBarText2}</span>}
+                    {(footerSettings.topBarText1.trim() || footerSettings.topBarText2.trim()) &&
+                      footerSettings.topBarLinkLabel.trim() && (
+                        <span className="opacity-70">|</span>
+                      )}
+                    {footerSettings.topBarLinkLabel.trim() && (
+                      <span className="underline">{footerSettings.topBarLinkLabel}</span>
+                    )}
+                    {!footerSettings.topBarText1.trim() &&
+                      !footerSettings.topBarText2.trim() &&
+                      !footerSettings.topBarLinkLabel.trim() && (
+                        <span className="opacity-80 italic">
+                          Faixa oculta (nenhum texto preenchido)
+                        </span>
+                      )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700">Primeira frase</label>
+                  <Input
+                    value={footerSettings.topBarText1}
+                    onChange={(e) =>
+                      setFooterSettings({ ...footerSettings, topBarText1: e.target.value })
+                    }
+                    maxLength={160}
+                    className="bg-white border-orange-200"
+                    placeholder="Entrega rápida em toda a região para compras acima de R$ 300"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700">Segunda frase</label>
+                  <Input
+                    value={footerSettings.topBarText2}
+                    onChange={(e) =>
+                      setFooterSettings({ ...footerSettings, topBarText2: e.target.value })
+                    }
+                    maxLength={160}
+                    className="bg-white border-orange-200"
+                    placeholder="Parcele suas compras em até 10x sem juros no cartão"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Texto do link (leva para /contato)
+                  </label>
+                  <Input
+                    value={footerSettings.topBarLinkLabel}
+                    onChange={(e) =>
+                      setFooterSettings({ ...footerSettings, topBarLinkLabel: e.target.value })
+                    }
+                    maxLength={60}
+                    className="bg-white border-orange-200"
+                    placeholder="Fale Conosco"
+                  />
+                </div>
+              </div>
+
               <div className="pt-2 flex justify-end">
                 <Button type="submit" disabled={savingAction} className="gap-2 font-semibold">
                   {savingAction ? (
@@ -2503,7 +3000,7 @@ function AdminPage() {
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  Salvar informações do rodapé
+                  Salvar configurações do site
                 </Button>
               </div>
             </form>
@@ -2515,43 +3012,227 @@ function AdminPage() {
               <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
                 <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-xl font-black text-slate-900">{editingBannerId ? "Editar banner" : "Criar novo banner"}</h2>
-                    <p className="mt-1 max-w-2xl text-sm text-slate-500">Cadastre quantos banners quiser. Os banners ativos aparecem em um carrossel na página de Produtos.</p>
+                    <h2 className="text-xl font-black text-slate-900">
+                      {editingBannerId ? "Editar banner" : "Criar novo banner"}
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-sm text-slate-500">
+                      Cadastre quantos banners quiser. Os banners ativos aparecem em um carrossel na
+                      página de Produtos.
+                    </p>
                   </div>
-                  {editingBannerId && <Button type="button" variant="outline" onClick={resetBannerDraft}>Cancelar edição</Button>}
+                  {editingBannerId && (
+                    <Button type="button" variant="outline" onClick={resetBannerDraft}>
+                      Cancelar edição
+                    </Button>
+                  )}
                 </div>
                 <form onSubmit={handleSaveBanner} className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700">Título do banner</label>
-                      <Input value={bannerDraft.title} maxLength={120} required onChange={(e) => setBannerDraft((v) => ({ ...v, title: e.target.value }))} placeholder="Ex.: Tudo para sua reforma" />
+                      <label className="text-xs font-semibold text-slate-700">
+                        Título do banner
+                      </label>
+                      <Input
+                        value={bannerDraft.title}
+                        maxLength={120}
+                        required
+                        onChange={(e) => setBannerDraft((v) => ({ ...v, title: e.target.value }))}
+                        placeholder="Ex.: Tudo para sua reforma"
+                      />
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-slate-700">Texto do botão</label>
-                      <Input value={bannerDraft.buttonLabel} maxLength={60} onChange={(e) => setBannerDraft((v) => ({ ...v, buttonLabel: e.target.value }))} placeholder="Ex.: Conferir ofertas" />
+                      <Input
+                        value={bannerDraft.buttonLabel}
+                        maxLength={60}
+                        onChange={(e) =>
+                          setBannerDraft((v) => ({ ...v, buttonLabel: e.target.value }))
+                        }
+                        placeholder="Ex.: Conferir ofertas"
+                      />
                     </div>
                     <div className="space-y-1.5 md:col-span-2">
                       <label className="text-xs font-semibold text-slate-700">Texto de apoio</label>
-                      <Textarea value={bannerDraft.subtitle} maxLength={300} rows={2} onChange={(e) => setBannerDraft((v) => ({ ...v, subtitle: e.target.value }))} placeholder="Uma frase curta para acompanhar o banner." />
+                      <Textarea
+                        value={bannerDraft.subtitle}
+                        maxLength={300}
+                        rows={2}
+                        onChange={(e) =>
+                          setBannerDraft((v) => ({ ...v, subtitle: e.target.value }))
+                        }
+                        placeholder="Uma frase curta para acompanhar o banner."
+                      />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                          Imagem do Banner
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBannerImageSourceTab((prev) => (prev === "file" ? "url" : "file"))
+                          }
+                          className="text-xs font-medium text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+                        >
+                          {bannerImageSourceTab === "file"
+                            ? "Ou digitar link/URL externa"
+                            : "Ou carregar arquivo do dispositivo"}
+                        </button>
+                      </div>
+
+                      {bannerImageSourceTab === "file" ? (
+                        <div className="space-y-3">
+                          {bannerDraft.image ? (
+                            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm">
+                              <img
+                                src={bannerDraft.image}
+                                alt="Prévia do banner"
+                                className="h-44 sm:h-56 w-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent flex items-end justify-between p-4">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/90 px-3 py-1 text-xs font-semibold text-white shadow">
+                                  <CheckCircle2 className="h-4 w-4" />
+                                  Imagem carregada do seu dispositivo
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow transition hover:bg-slate-100 active:scale-95">
+                                    <Upload className="h-3.5 w-3.5 text-emerald-700" />
+                                    Trocar imagem
+                                    <input
+                                      type="file"
+                                      accept="image/png,image/jpeg,image/webp"
+                                      className="sr-only"
+                                      disabled={bannerUploading}
+                                      onChange={(e) => {
+                                        void handleBannerImageUpload(e.target.files?.[0]);
+                                        e.currentTarget.value = "";
+                                      }}
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={() => setBannerDraft((v) => ({ ...v, image: "" }))}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white shadow transition hover:bg-red-700 active:scale-95"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Remover
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <label
+                              className={`group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition cursor-pointer ${
+                                bannerUploading
+                                  ? "border-emerald-400 bg-emerald-50/70"
+                                  : "border-slate-300 bg-slate-50/60 hover:border-emerald-500 hover:bg-emerald-50/30"
+                              }`}
+                            >
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="sr-only"
+                                disabled={bannerUploading}
+                                onChange={(e) => {
+                                  void handleBannerImageUpload(e.target.files?.[0]);
+                                  e.currentTarget.value = "";
+                                }}
+                              />
+                              {bannerUploading ? (
+                                <div className="flex flex-col items-center gap-2 py-4">
+                                  <Loader2 className="h-9 w-9 animate-spin text-emerald-600" />
+                                  <p className="text-sm font-bold text-emerald-900">
+                                    Otimizando imagem do banner...
+                                  </p>
+                                  <p className="text-xs text-slate-500">
+                                    Ajustando resolução para carregamento rápido
+                                  </p>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col items-center gap-2 py-3">
+                                  <div className="rounded-full bg-emerald-100 p-3.5 text-emerald-700 transition group-hover:scale-110 shadow-sm">
+                                    <Upload className="h-7 w-7" />
+                                  </div>
+                                  <span className="text-sm font-bold text-slate-800">
+                                    Clique aqui para escolher a imagem do seu celular ou computador
+                                  </span>
+                                  <span className="text-xs text-slate-500 max-w-md">
+                                    Fotos no formato JPG, PNG ou WebP. Não precisa hospedar nem
+                                    digitar URL — o sistema compacta e salva diretamente!
+                                  </span>
+                                  <span className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                                    <Sparkles className="h-3 w-3" />
+                                    Upload direto do dispositivo
+                                  </span>
+                                </div>
+                              )}
+                            </label>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <Input
+                            value={bannerDraft.image}
+                            maxLength={150000}
+                            onChange={(e) =>
+                              setBannerDraft((v) => ({ ...v, image: e.target.value }))
+                            }
+                            placeholder="https://exemplo.com/imagem-do-banner.jpg"
+                          />
+                          <p className="text-[11px] text-slate-500">
+                            Cole o endereço direto de uma imagem hospedada publicamente na web.
+                          </p>
+                          {bannerDraft.image && (
+                            <div className="relative mt-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                              <img
+                                src={bannerDraft.image}
+                                alt="Prévia do banner por URL"
+                                className="h-44 w-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = "none";
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <div className="space-y-1.5 md:col-span-2">
-                      <label className="text-xs font-semibold text-slate-700">URL da imagem</label>
-                      <Input value={bannerDraft.image} maxLength={150000} required onChange={(e) => setBannerDraft((v) => ({ ...v, image: e.target.value }))} placeholder="https://..." />
-                      <p className="text-[11px] text-slate-500">Use uma imagem horizontal de boa resolução. A imagem deve estar hospedada em um endereço público.</p>
-                    </div>
-                    <div className="space-y-1.5 md:col-span-2">
-                      <label className="text-xs font-semibold text-slate-700">Link do botão (opcional)</label>
-                      <Input value={bannerDraft.buttonUrl} maxLength={1000} onChange={(e) => setBannerDraft((v) => ({ ...v, buttonUrl: e.target.value }))} placeholder="https://... ou /produtos" />
+                      <label className="text-xs font-semibold text-slate-700">
+                        Link do botão (opcional)
+                      </label>
+                      <Input
+                        value={bannerDraft.buttonUrl}
+                        maxLength={1000}
+                        onChange={(e) =>
+                          setBannerDraft((v) => ({ ...v, buttonUrl: e.target.value }))
+                        }
+                        placeholder="https://... ou /produtos"
+                      />
                     </div>
                   </div>
-                  {bannerDraft.image && <img src={bannerDraft.image} alt="Prévia do banner" className="h-40 w-full rounded-xl border border-slate-200 bg-slate-100 object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                      <input type="checkbox" checked={bannerDraft.active} onChange={(e) => setBannerDraft((v) => ({ ...v, active: e.target.checked }))} className="h-4 w-4 rounded border-slate-300" />
+                      <input
+                        type="checkbox"
+                        checked={bannerDraft.active}
+                        onChange={(e) =>
+                          setBannerDraft((v) => ({ ...v, active: e.target.checked }))
+                        }
+                        className="h-4 w-4 rounded border-slate-300"
+                      />
                       Publicar banner imediatamente
                     </label>
                     <Button type="submit" disabled={savingAction} className="gap-2">
-                      {savingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      {savingAction ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4" />
+                      )}
                       {editingBannerId ? "Salvar alterações" : "Criar banner"}
                     </Button>
                   </div>
@@ -2562,41 +3243,104 @@ function AdminPage() {
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Banners cadastrados</h2>
-                    <p className="text-sm text-slate-500">{banners.length} banner(s) · {banners.filter((item) => item.active).length} ativo(s)</p>
+                    <p className="text-sm text-slate-500">
+                      {banners.length} banner(s) · {banners.filter((item) => item.active).length}{" "}
+                      ativo(s)
+                    </p>
                   </div>
                 </div>
                 {banners.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
                     <ImagePlus className="mx-auto h-9 w-9 text-slate-300" />
                     <p className="mt-3 font-bold text-slate-800">Nenhum banner cadastrado</p>
-                    <p className="mt-1 text-sm text-slate-500">Crie o primeiro banner usando o formulário acima.</p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Crie o primeiro banner usando o formulário acima.
+                    </p>
                   </div>
                 ) : (
                   <div className="grid gap-4 lg:grid-cols-2">
-                    {[...banners].sort((a, b) => a.order - b.order).map((banner, index) => (
-                      <article key={banner.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                        <div className="relative h-40 bg-slate-100">
-                          <img src={banner.image} alt={banner.title} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-                          <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ${banner.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}>{banner.active ? "ATIVO" : "INATIVO"}</span>
-                          <span className="absolute right-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-[10px] font-bold text-white">#{index + 1}</span>
-                        </div>
-                        <div className="space-y-3 p-4">
-                          <div>
-                            <h3 className="font-bold text-slate-900">{banner.title}</h3>
-                            {banner.subtitle && <p className="mt-1 text-sm text-slate-500 line-clamp-2">{banner.subtitle}</p>}
+                    {[...banners]
+                      .sort((a, b) => a.order - b.order)
+                      .map((banner, index) => (
+                        <article
+                          key={banner.id}
+                          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+                        >
+                          <div className="relative h-40 bg-slate-100">
+                            <img
+                              src={banner.image}
+                              alt={banner.title}
+                              className="h-full w-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                            />
+                            <span
+                              className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ${banner.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}
+                            >
+                              {banner.active ? "ATIVO" : "INATIVO"}
+                            </span>
+                            <span className="absolute right-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-[10px] font-bold text-white">
+                              #{index + 1}
+                            </span>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                            <Button size="sm" variant="outline" onClick={() => handleEditBanner(banner)}><Edit3 className="mr-1.5 h-3.5 w-3.5" /> Editar</Button>
-                            <Button size="sm" variant="outline" onClick={() => void handleToggleBanner(banner)}>{banner.active ? "Desativar" : "Ativar"}</Button>
-                            <div className="ml-auto flex items-center gap-1">
-                              <Button size="icon" variant="outline" disabled={index === 0} aria-label="Mover banner para cima" onClick={() => void handleMoveBanner(banner, -1)}><ArrowUp className="h-4 w-4" /></Button>
-                              <Button size="icon" variant="outline" disabled={index === banners.length - 1} aria-label="Mover banner para baixo" onClick={() => void handleMoveBanner(banner, 1)}><ArrowDown className="h-4 w-4" /></Button>
-                              <Button size="icon" variant="outline" className="text-red-600 hover:bg-red-50" aria-label="Excluir banner" onClick={() => void handleDeleteBanner(banner)}><Trash2 className="h-4 w-4" /></Button>
+                          <div className="space-y-3 p-4">
+                            <div>
+                              <h3 className="font-bold text-slate-900">{banner.title}</h3>
+                              {banner.subtitle && (
+                                <p className="mt-1 text-sm text-slate-500 line-clamp-2">
+                                  {banner.subtitle}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleEditBanner(banner)}
+                              >
+                                <Edit3 className="mr-1.5 h-3.5 w-3.5" /> Editar
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void handleToggleBanner(banner)}
+                              >
+                                {banner.active ? "Desativar" : "Ativar"}
+                              </Button>
+                              <div className="ml-auto flex items-center gap-1">
+                                <Button
+                                  size="icon"
+                                  variant="outline"
+                                  disabled={index === 0}
+                                  aria-label="Mover banner para cima"
+                                  onClick={() => void handleMoveBanner(banner, -1)}
+                                >
+                                  <ArrowUp className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="outline"
+                                  disabled={index === banners.length - 1}
+                                  aria-label="Mover banner para baixo"
+                                  onClick={() => void handleMoveBanner(banner, 1)}
+                                >
+                                  <ArrowDown className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="outline"
+                                  className="text-red-600 hover:bg-red-50"
+                                  aria-label="Excluir banner"
+                                  onClick={() => void handleDeleteBanner(banner)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </article>
-                    ))}
+                        </article>
+                      ))}
                   </div>
                 )}
               </section>
@@ -2963,26 +3707,64 @@ function AdminPage() {
                           }
                         />
                       </div>
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700">
-                          URL da imagem de fundo
-                        </label>
+                      <div className="space-y-2 sm:col-span-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-slate-700">
+                            Imagem do banner principal
+                          </label>
+                          <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition active:scale-95">
+                            <Upload className="h-3.5 w-3.5 text-emerald-700" />
+                            Carregar do dispositivo
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="sr-only"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                try {
+                                  const dataUrl = await compressBannerFileToDataUrl(file);
+                                  setCatalogSettings((prev) => ({
+                                    ...prev,
+                                    heroImage: dataUrl,
+                                  }));
+                                  showToast("Imagem do banner principal carregada do dispositivo!");
+                                } catch (err) {
+                                  showToast(
+                                    err instanceof Error ? err.message : "Erro ao carregar imagem.",
+                                    "error",
+                                  );
+                                }
+                                e.currentTarget.value = "";
+                              }}
+                            />
+                          </label>
+                        </div>
                         <Input
                           value={catalogSettings.heroImage}
                           maxLength={150000}
                           onChange={(e) =>
                             setCatalogSettings({ ...catalogSettings, heroImage: e.target.value })
                           }
-                          placeholder="https://..."
+                          placeholder="https://... ou clique em 'Carregar do dispositivo'"
                         />
                       </div>
                     </div>
                     {catalogSettings.heroImage && (
-                      <img
-                        src={catalogSettings.heroImage}
-                        alt="Prévia do banner principal"
-                        className="h-44 w-full rounded-xl border border-slate-200 bg-slate-100 object-cover"
-                      />
+                      <div className="relative mt-2">
+                        <img
+                          src={catalogSettings.heroImage}
+                          alt="Prévia do banner principal"
+                          className="h-44 w-full rounded-xl border border-slate-200 bg-slate-100 object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setCatalogSettings((prev) => ({ ...prev, heroImage: "" }))}
+                          className="absolute bottom-2 right-2 rounded-lg bg-red-600/90 px-3 py-1.5 text-xs font-bold text-white shadow hover:bg-red-700"
+                        >
+                          Remover imagem
+                        </button>
+                      </div>
                     )}
                   </section>
                   <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-5">
@@ -4011,12 +4793,16 @@ function AdminPage() {
                         Treine e personalize a {lia.name || "Lia"}
                       </h2>
                       <p className="mt-1 max-w-2xl text-sm text-slate-600">
-                        Ajuste a apresentação, as perguntas sugeridas e as respostas cadastradas.
-                        Teste as alterações ao lado antes de salvar.
+                        A {lia.name || "Lia"} usa inteligência artificial conectada ao seu catálogo
+                        de produtos, preços, informações da loja e regras abaixo para responder
+                        qualquer dúvida e enviar links diretos aos clientes.
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2 text-xs">
+                    <span className="rounded-full border border-violet-200 bg-white px-3 py-1.5 font-medium text-violet-800">
+                      {products.length} produtos conectados
+                    </span>
                     <span className="rounded-full border border-violet-200 bg-white px-3 py-1.5 font-medium text-violet-800">
                       {lia.quickPrompts.length}/12 sugestões
                     </span>
@@ -4098,6 +4884,46 @@ function AdminPage() {
                       <p className="text-[11px] text-slate-500">
                         Dica: diga quem ela é, em que pode ajudar e convide o cliente a explicar o
                         que precisa.
+                      </p>
+                    </div>
+                  </section>
+
+                  <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <div className="mb-4 flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                        <BookOpen className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          Base de conhecimento da empresa (IA)
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Tudo que você escrever aqui ajuda a {lia.name || "Lia"} a responder
+                          qualquer pergunta sobre a loja.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-slate-700">
+                          História, políticas, entrega, pagamentos, marcas e diferenciais
+                        </label>
+                        <span className="text-[10px] text-slate-400">
+                          {(lia.companyKnowledge ?? "").length}/4000
+                        </span>
+                      </div>
+                      <Textarea
+                        rows={7}
+                        maxLength={4000}
+                        value={lia.companyKnowledge ?? ""}
+                        onChange={(e) => setLia({ ...lia, companyKnowledge: e.target.value })}
+                        placeholder="Ex.: Trabalhamos com as marcas Suvinil, Coral, Tigre, Votoran... Fazemos entrega em até 24h na região... Parcelamos em até 10x sem juros..."
+                        className="resize-y bg-slate-50 text-xs leading-relaxed"
+                      />
+                      <p className="text-[11px] leading-relaxed text-slate-500">
+                        Os produtos cadastrados, preços, categorias, endereço, horário e WhatsApp do
+                        site são enviados automaticamente para a {lia.name || "Lia"} — ela gera
+                        links clicáveis para o catálogo quando o cliente pergunta sobre algum item.
                       </p>
                     </div>
                   </section>
@@ -4326,104 +5152,152 @@ function AdminPage() {
                   </div>
                 </form>
 
-                <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white xl:sticky xl:top-24 xl:col-span-5">
-                  <div className="border-b border-slate-200 bg-slate-900 px-5 py-4 text-white">
+                <aside className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white xl:sticky xl:top-24 xl:col-span-5 h-[620px]">
+                  <div className="border-b border-slate-200 bg-slate-900 px-5 py-4 text-white shrink-0">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-violet-200">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
                           <Bot className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold">{lia.name || "Lia"}</p>
+                          <p className="truncate text-sm font-bold flex items-center gap-1.5">
+                            {lia.name || "Lia"}
+                            <span className="h-2 w-2 rounded-full bg-emerald-400 inline-block" />
+                          </p>
                           <p className="truncate text-[11px] text-slate-300">
-                            {lia.subtitle || "Assistente virtual"}
+                            {lia.subtitle || "Assistente virtual com IA"}
                           </p>
                         </div>
                       </div>
-                      <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
-                        Prévia
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
+                          Chat ao vivo
+                        </span>
+                        <button
+                          type="button"
+                          onClick={resetLiaPreviewChat}
+                          disabled={liaPreviewLoading}
+                          title="Reiniciar conversa"
+                          aria-label="Reiniciar conversa"
+                          className="rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer disabled:opacity-50"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <div className="space-y-4 bg-slate-50 p-4 sm:p-5">
-                    <div className="flex items-start gap-2.5">
-                      <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700">
-                        <Bot className="h-3.5 w-3.5" />
-                      </div>
-                      <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700 shadow-sm">
-                        {lia.greeting || "A mensagem de boas-vindas aparecerá aqui."}
-                      </div>
-                    </div>
-                    {lia.quickPrompts.length > 0 && (
-                      <div className="space-y-2 pl-9">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                          Sugestões para testar
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {lia.quickPrompts.map((qp, i) => (
-                            <button
-                              key={i}
-                              type="button"
-                              onClick={() => {
-                                setLiaPreviewInput(qp);
-                                simulateLiaReply(qp);
-                              }}
-                              className="rounded-full border border-violet-200 bg-white px-3 py-1.5 text-left text-[11px] font-medium text-violet-800 transition-colors hover:border-violet-400 hover:bg-violet-50"
-                            >
-                              {qp}
-                            </button>
-                          ))}
+
+                  <div className="flex-1 overflow-y-auto space-y-3 bg-slate-50 p-4">
+                    {(liaPreviewMessages.length > 0
+                      ? liaPreviewMessages
+                      : [{ sender: "ai" as const, text: lia.greeting || DEFAULT_LIA.greeting }]
+                    ).map((msg, i) => (
+                      <div
+                        key={i}
+                        className={`flex items-start gap-2.5 max-w-[90%] ${
+                          msg.sender === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
+                        }`}
+                      >
+                        <div
+                          className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                            msg.sender === "user"
+                              ? "bg-slate-900 text-white"
+                              : msg.isError
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-orange-500 text-white"
+                          }`}
+                        >
+                          {msg.sender === "user" ? (
+                            <User className="h-3.5 w-3.5" />
+                          ) : msg.isError ? (
+                            <AlertCircle className="h-3.5 w-3.5" />
+                          ) : (
+                            <Bot className="h-3.5 w-3.5" />
+                          )}
+                        </div>
+                        <div
+                          className={`min-w-0 rounded-2xl p-3 text-xs leading-relaxed shadow-sm ${
+                            msg.sender === "user"
+                              ? "rounded-tr-sm bg-slate-900 text-white"
+                              : msg.isError
+                                ? "rounded-tl-sm border border-amber-200 bg-amber-50 text-amber-900"
+                                : "rounded-tl-sm border border-slate-200 bg-white text-slate-800"
+                          }`}
+                        >
+                          {msg.sender === "ai" && !msg.isError ? (
+                            <LiaMessageContent text={msg.text} />
+                          ) : (
+                            <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                          )}
                         </div>
                       </div>
-                    )}
-                    {liaPreviewReply && (
-                      <div className="flex items-start gap-2.5">
-                        <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700">
+                    ))}
+
+                    {liaPreviewLoading && (
+                      <div className="flex items-start gap-2.5 max-w-[85%] mr-auto">
+                        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
                           <Bot className="h-3.5 w-3.5" />
                         </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <p className="text-[10px] font-semibold text-slate-400">
-                            RESPOSTA DA SIMULAÇÃO
-                          </p>
-                          <div className="rounded-2xl rounded-tl-sm border border-violet-200 bg-white p-3.5 text-xs leading-relaxed text-slate-800 shadow-sm">
-                            {liaPreviewReply}
-                          </div>
+                        <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-600 shadow-sm">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-500" />
+                          <span>{lia.name || "Lia"} está respondendo...</span>
                         </div>
                       </div>
                     )}
-                    <div className="border-t border-slate-200 pt-3">
-                      <label className="mb-2 block text-[11px] font-semibold text-slate-600">
-                        Envie uma mensagem de teste
-                      </label>
-                      <div className="flex gap-2">
-                        <Input
-                          placeholder="Ex.: Vocês entregam na minha região?"
-                          value={liaPreviewInput}
-                          onChange={(e) => setLiaPreviewInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              simulateLiaReply(liaPreviewInput);
-                            }
-                          }}
-                          className="min-w-0 bg-white text-xs"
-                        />
-                        <Button
+                    <div ref={liaPreviewEndRef} />
+                  </div>
+
+                  {lia.quickPrompts.length > 0 && (
+                    <div className="border-t border-slate-200 bg-white px-3 py-2 flex gap-1.5 overflow-x-auto shrink-0">
+                      {lia.quickPrompts.map((qp, i) => (
+                        <button
+                          key={i}
                           type="button"
-                          size="icon"
-                          aria-label="Testar mensagem"
-                          disabled={!liaPreviewInput.trim()}
-                          onClick={() => simulateLiaReply(liaPreviewInput)}
-                          className="shrink-0 bg-primary text-primary-foreground"
+                          disabled={liaPreviewLoading}
+                          onClick={() => void sendLiaPreviewMessage(qp)}
+                          className="rounded-full border border-orange-200 bg-orange-50/70 px-2.5 py-1 text-[11px] font-medium text-orange-700 whitespace-nowrap transition-colors hover:border-orange-400 hover:bg-orange-100 cursor-pointer disabled:opacity-50"
                         >
-                          <Send className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
-                        Esta prévia testa as regras cadastradas e a busca simples no catálogo. Ela
-                        não é uma conversa com um modelo de IA generativa.
-                      </p>
+                          {qp}
+                        </button>
+                      ))}
                     </div>
+                  )}
+
+                  <div className="border-t border-slate-200 bg-white p-3 shrink-0">
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Converse com a Lia (ex.: tem cimento? qual o link?)"
+                        value={liaPreviewInput}
+                        disabled={liaPreviewLoading}
+                        onChange={(e) => setLiaPreviewInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void sendLiaPreviewMessage(liaPreviewInput);
+                          }
+                        }}
+                        className="min-w-0 bg-slate-50 text-xs rounded-full"
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        aria-label="Enviar mensagem"
+                        disabled={liaPreviewLoading || !liaPreviewInput.trim()}
+                        onClick={() => void sendLiaPreviewMessage(liaPreviewInput)}
+                        className="shrink-0 rounded-full bg-orange-500 hover:bg-orange-600 text-white"
+                      >
+                        {liaPreviewLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Send className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                    <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
+                      Este chat usa a IA real com os dados já salvos. Depois de editar a base de
+                      conhecimento ou regras ao lado, clique em <strong>Salvar</strong> para testar
+                      as mudanças aqui.
+                    </p>
                   </div>
                 </aside>
               </div>
@@ -6202,80 +7076,74 @@ function AdminPage() {
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
                 <div>
                   <h2 className="text-base font-bold text-slate-900 font-[family-name:var(--font-display)]">
-                    Autorizar Novo Administrador
+                    Criar Novo Administrador
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Além do administrador principal ({PRIMARY_ADMIN_EMAIL}), você pode conceder
-                    acesso via UID do Firebase Authentication.
+                    Cadastre uma nova conta informando apenas o e-mail e a senha. A conta será
+                    criada no Firebase Authentication e autorizada automaticamente neste painel.
                   </p>
-                </div>
-
-                <div className="bg-slate-50 rounded-lg p-3.5 space-y-1.5 text-xs">
-                  <p className="font-semibold text-slate-700">Seu UID atual conectado:</p>
-                  <div className="flex items-center justify-between gap-2">
-                    <code className="font-mono text-[11px] text-slate-600 truncate">
-                      {user.uid}
-                    </code>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(user.uid);
-                        showToast("UID copiado!");
-                      }}
-                      className="h-7 px-2 text-xs shrink-0"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
                 </div>
 
                 <form onSubmit={handleAddAdmin} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700">Nome Completo *</label>
-                    <Input
-                      placeholder="Ex: Maria Oliveira"
-                      value={newAdminName}
-                      onChange={(e) => setNewAdminName(e.target.value)}
-                      required
-                      className="bg-slate-50 border-slate-200"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700">E-mail Google *</label>
-                    <Input
-                      type="email"
-                      placeholder="equipe@nsparecida.com.br"
-                      value={newAdminEmail}
-                      onChange={(e) => setNewAdminEmail(e.target.value)}
-                      required
-                      className="bg-slate-50 border-slate-200"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700">
-                      UID do Usuário no Firebase *
+                    <label className="text-xs font-semibold text-slate-700">
+                      E-mail do administrador *
                     </label>
-                    <Input
-                      placeholder="UID alfanumérico"
-                      value={newAdminUid}
-                      onChange={(e) => setNewAdminUid(e.target.value)}
-                      required
-                      className="bg-slate-50 border-slate-200 font-mono text-xs"
-                    />
+                    <div className="relative">
+                      <Input
+                        type="email"
+                        placeholder="equipe@nsparecida.com.br"
+                        value={newAdminEmail}
+                        onChange={(e) => setNewAdminEmail(e.target.value)}
+                        required
+                        className="bg-slate-50 border-slate-200 pl-9"
+                      />
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Senha de acesso *
+                    </label>
+                    <div className="relative">
+                      <Input
+                        type={showNewAdminPassword ? "text" : "password"}
+                        placeholder="Mínimo 6 caracteres"
+                        value={newAdminPassword}
+                        onChange={(e) => setNewAdminPassword(e.target.value)}
+                        required
+                        minLength={6}
+                        className="bg-slate-50 border-slate-200 pl-9 pr-10"
+                      />
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewAdminPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                        tabIndex={-1}
+                      >
+                        {showNewAdminPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      O novo administrador usará este e-mail e senha para fazer login em /admin.
+                    </p>
                   </div>
                   <Button
                     type="submit"
                     disabled={savingAction}
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl gap-2"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl gap-2 text-sm shadow-sm"
                   >
                     {savingAction ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Plus className="h-4 w-4" />
                     )}
-                    Conceder Acesso Admin
+                    Criar Conta de Administrador
                   </Button>
                 </form>
               </div>

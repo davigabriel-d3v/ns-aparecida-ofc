@@ -8,7 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { SiteFooter } from "@/components/sections/SiteFooter";
-import { createContactMessage, fetchFooterSettings, buildWhatsAppUrl } from "@/lib/db";
+import {
+  createContactMessage,
+  fetchFooterSettings,
+  buildWhatsAppUrl,
+  formatBrazilPhone,
+} from "@/lib/db";
 
 import logoImg from "/uploads/download.png";
 
@@ -19,9 +24,13 @@ export const Route = createFileRoute("/contato")({
 function ContatoPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState("");
+  const [displayPhone, setDisplayPhone] = useState("");
   useEffect(() => {
     void fetchFooterSettings()
-      .then((settings) => setWhatsappPhone(settings.whatsappPhone))
+      .then((settings) => {
+        setWhatsappPhone(settings.whatsappPhone);
+        setDisplayPhone(formatBrazilPhone(settings.whatsappPhone || settings.phone));
+      })
       .catch(() => {});
   }, []);
   const [formSent, setFormSent] = useState(false);
@@ -104,7 +113,7 @@ function ContatoPage() {
 
           <Button
             asChild
-            className="hidden lg:inline-flex rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
+            className="hidden lg:inline-flex rounded-full bg-orange-500 hover:bg-orange-600 text-white gap-2 shadow-sm"
           >
             <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon className="h-4 w-4" />
@@ -180,15 +189,19 @@ function ContatoPage() {
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Contact Cards */}
             <div className="space-y-6 lg:col-span-1">
-              <Card className="border-border bg-card hover:shadow-md transition-shadow">
+              <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0">
+                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                       <Phone className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="font-bold">Telefone / WhatsApp</h3>
-                      <p className="text-sm text-muted-foreground">(11) 99999-9999</p>
+                      <h3 className="font-bold transition-colors duration-300 group-hover:text-primary">
+                        Telefone / WhatsApp
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {displayPhone || "(11) 99999-9999"}
+                      </p>
                     </div>
                   </div>
                   <Button
@@ -202,14 +215,16 @@ function ContatoPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border bg-card hover:shadow-md transition-shadow">
+              <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0">
+                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                       <Mail className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="font-bold">E-mail</h3>
+                      <h3 className="font-bold transition-colors duration-300 group-hover:text-primary">
+                        E-mail
+                      </h3>
                       <p className="text-sm text-muted-foreground">
                         contato@nsaparecidahomecenter.com.br
                       </p>
@@ -218,14 +233,16 @@ function ContatoPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-border bg-card hover:shadow-md transition-shadow">
+              <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
                 <CardContent className="p-6 space-y-3">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0">
+                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                       <MapPin className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="font-bold">Endereço da Loja</h3>
+                      <h3 className="font-bold transition-colors duration-300 group-hover:text-primary">
+                        Endereço da Loja
+                      </h3>
                       <p className="text-sm text-muted-foreground">
                         Av. Principal, 1000 - Centro - São Paulo / SP
                       </p>

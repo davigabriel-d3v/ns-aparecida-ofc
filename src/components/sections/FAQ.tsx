@@ -38,10 +38,13 @@ export function FAQ() {
 
         <div className="space-y-4">
           {QUESTIONS.map((item, i) => (
-            <div key={i} className="border border-border rounded-xl bg-card overflow-hidden">
+            <div
+              key={i}
+              className="border border-border rounded-xl bg-card overflow-hidden transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40"
+            >
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-bold text-sm sm:text-base hover:bg-muted/50 transition-colors"
+                className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-bold text-sm sm:text-base hover:bg-muted/50 transition-all duration-200 cursor-pointer"
                 aria-expanded={openIndex === i}
               >
                 <span>{item.q}</span>

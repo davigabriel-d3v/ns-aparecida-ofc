@@ -55,6 +55,8 @@ import {
   fetchProducts,
   fetchFooterSettings,
   buildWhatsAppUrl,
+  formatBrazilPhone,
+  DEFAULT_FOOTER_SETTINGS,
   type DbProduct,
 } from "@/lib/db";
 import { addItemToBudgetCart } from "@/lib/cart";
@@ -182,12 +184,22 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [whatsappPhone, setWhatsappPhone] = useState("");
   const [whatsappDisplayPhone, setWhatsappDisplayPhone] = useState("");
+  const [topBar, setTopBar] = useState({
+    text1: DEFAULT_FOOTER_SETTINGS.topBarText1,
+    text2: DEFAULT_FOOTER_SETTINGS.topBarText2,
+    linkLabel: DEFAULT_FOOTER_SETTINGS.topBarLinkLabel,
+  });
 
   useEffect(() => {
     void fetchFooterSettings()
       .then((settings) => {
         setWhatsappPhone(settings.whatsappPhone);
-        setWhatsappDisplayPhone(settings.whatsappPhone || settings.phone);
+        setWhatsappDisplayPhone(formatBrazilPhone(settings.whatsappPhone || settings.phone));
+        setTopBar({
+          text1: settings.topBarText1,
+          text2: settings.topBarText2,
+          linkLabel: settings.topBarLinkLabel,
+        });
       })
       .catch(() => {});
   }, []);
@@ -300,15 +312,23 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
       {/* Top Banner / Announcement */}
-      <div className="bg-primary text-primary-foreground text-xs sm:text-sm py-2 px-4 text-center font-medium flex flex-wrap items-center justify-center gap-4">
-        <span>Entrega rápida em toda a região para compras acima de R$ 300</span>
-        <span className="hidden md:inline">|</span>
-        <span>Parcele suas compras em até 10x sem juros no cartão</span>
-        <span className="hidden md:inline">|</span>
-        <Link to="/contato" className="underline hover:opacity-85">
-          Fale Conosco
-        </Link>
-      </div>
+      {(topBar.text1.trim() || topBar.text2.trim() || topBar.linkLabel.trim()) && (
+        <div className="bg-primary text-primary-foreground text-xs sm:text-sm py-2 px-4 text-center font-medium flex flex-wrap items-center justify-center gap-4">
+          {topBar.text1.trim() && <span>{topBar.text1}</span>}
+          {topBar.text1.trim() && topBar.text2.trim() && (
+            <span className="hidden md:inline">|</span>
+          )}
+          {topBar.text2.trim() && <span>{topBar.text2}</span>}
+          {(topBar.text1.trim() || topBar.text2.trim()) && topBar.linkLabel.trim() && (
+            <span className="hidden md:inline">|</span>
+          )}
+          {topBar.linkLabel.trim() && (
+            <Link to="/contato" className="underline hover:opacity-85">
+              {topBar.linkLabel}
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Header */}
       <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border shadow-xs">
@@ -364,7 +384,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
             </div>
             <Button
               asChild
-              className="rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
+              className="rounded-full bg-orange-500 hover:bg-orange-600 text-white gap-2 shadow-sm"
             >
               <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="h-4 w-4" />
@@ -422,7 +442,10 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
               >
                 Contato
               </Link>
-              <Button asChild className="w-full bg-accent hover:bg-accent/90 text-white gap-2 mt-2">
+              <Button
+                asChild
+                className="w-full bg-orange-500 hover:bg-orange-600 text-white gap-2 mt-2"
+              >
                 <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
                   <WhatsAppIcon className="h-4 w-4" />
                   Chamar no WhatsApp
@@ -468,7 +491,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                   asChild
                   size="lg"
                   variant="outline"
-                  className="bg-white !text-slate-900 border-white hover:bg-slate-100 hover:!text-slate-900 rounded-full gap-2 px-8 font-bold shadow-md"
+                  className="bg-white !text-orange-500 border-white hover:bg-orange-50 hover:!text-orange-600 rounded-full gap-2 px-8 font-bold shadow-md"
                 >
                   <Link to="/departamentos">
                     Ver Departamentos
@@ -544,7 +567,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                   className="group hover:shadow-xl transition-all duration-300 border-border/80 hover:border-primary/50 overflow-hidden bg-card"
                 >
                   <CardContent className="p-8 flex flex-col items-start space-y-4">
-                    <div className="p-4 bg-primary/10 group-hover:bg-primary group-hover:text-primary-foreground text-primary rounded-2xl transition-colors duration-300">
+                    <div className="p-4 bg-primary/10 group-hover:bg-primary group-hover:text-primary-foreground text-primary rounded-2xl transition-all duration-300 group-hover:scale-110">
                       <IconComp className="h-8 w-8" />
                     </div>
                     <h4 className="text-xl font-bold text-foreground group-hover:text-primary transition-colors">
@@ -555,7 +578,8 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                       to="/produtos"
                       className="inline-flex items-center text-sm font-semibold text-primary pt-2 group-hover:underline gap-1"
                     >
-                      Consultar itens <ArrowRight className="h-4 w-4" />
+                      Consultar itens{" "}
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                     </Link>
                   </CardContent>
                 </Card>
@@ -589,14 +613,14 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
             {featuredProductsToDisplay.map((prod, idx) => (
               <Card
                 key={idx}
-                className="overflow-hidden hover:shadow-lg transition-shadow border-border flex flex-col justify-between"
+                className="group overflow-hidden hover:shadow-xl transition-all duration-300 border-border flex flex-col justify-between"
               >
                 <div>
                   <div className="relative h-48 bg-muted overflow-hidden">
                     <img
                       src={prod.image}
                       alt={prod.name}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground font-bold border-none">
                       {prod.badge}
@@ -747,33 +771,39 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center">
-              <div className="p-4 bg-primary/10 text-primary rounded-full">
+            <div className="group p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-primary/40 hover:bg-card">
+              <div className="p-4 bg-primary/10 text-primary rounded-full transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                 <Truck className="h-8 w-8" />
               </div>
-              <h4 className="text-xl font-bold">Entrega Garantida na Obra</h4>
+              <h4 className="text-xl font-bold transition-colors duration-300 group-hover:text-primary">
+                Entrega Garantida na Obra
+              </h4>
               <p className="text-muted-foreground text-sm leading-relaxed">
                 Frota própria equipada para entregar seus materiais com rapidez, segurança e
                 pontualidade no endereço da obra.
               </p>
             </div>
 
-            <div className="p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center">
-              <div className="p-4 bg-primary/10 text-primary rounded-full">
+            <div className="group p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-primary/40 hover:bg-card">
+              <div className="p-4 bg-primary/10 text-primary rounded-full transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                 <Star className="h-8 w-8" />
               </div>
-              <h4 className="text-xl font-bold">Atendimento Especializado</h4>
+              <h4 className="text-xl font-bold transition-colors duration-300 group-hover:text-primary">
+                Atendimento Especializado
+              </h4>
               <p className="text-muted-foreground text-sm leading-relaxed">
                 Equipe com anos de experiência pronta para orientar sobre quantidades, melhores
                 materiais e soluções para sua construção.
               </p>
             </div>
 
-            <div className="p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center">
-              <div className="p-4 bg-primary/10 text-primary rounded-full">
+            <div className="group p-8 rounded-2xl bg-muted/40 border border-border space-y-4 text-center flex flex-col items-center transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-primary/40 hover:bg-card">
+              <div className="p-4 bg-primary/10 text-primary rounded-full transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
                 <Percent className="h-8 w-8" />
               </div>
-              <h4 className="text-xl font-bold">Preço Justo e Condições</h4>
+              <h4 className="text-xl font-bold transition-colors duration-300 group-hover:text-primary">
+                Preço Justo e Condições
+              </h4>
               <p className="text-muted-foreground text-sm leading-relaxed">
                 Melhores condições de pagamento do mercado, parcerias com construtores e descontos
                 especiais para grandes volumes.
@@ -842,7 +872,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                   <div>
                     <h4 className="font-bold text-foreground">Contato Direto</h4>
                     <p className="text-muted-foreground text-sm">
-                      Telefone / WhatsApp: (11) 99999-9999
+                      Telefone / WhatsApp: {whatsappDisplayPhone || "(11) 99999-9999"}
                     </p>
                     <p className="text-muted-foreground text-sm">
                       E-mail: contato@nsaparecidahomecenter.com.br

@@ -59,6 +59,9 @@ export function Depoimentos() {
             animation: testimonials-marquee 55s linear infinite;
             will-change: transform;
           }
+          .testimonials-marquee-track:hover {
+            animation-play-state: paused;
+          }
           @media (prefers-reduced-motion: reduce) {
             .testimonials-marquee-track { animation: none; }
             .verified-check { animation: none; }
@@ -75,7 +78,7 @@ export function Depoimentos() {
                 {listToRender.map((t, i) => (
                   <div
                     key={copy + "-" + (t.id || i)}
-                    className="w-[285px] sm:w-[340px] bg-card border border-border rounded-2xl p-6 sm:p-8 flex flex-col space-y-4 shadow-xs"
+                    className="w-[285px] sm:w-[340px] bg-card border border-border rounded-2xl p-6 sm:p-8 flex flex-col space-y-4 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-primary/40"
                   >
                     <Quote className="h-8 w-8 text-primary/30" />
                     <div className="flex items-center gap-1">

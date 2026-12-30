@@ -137,7 +137,7 @@ function ServicosPage() {
 
           <Button
             asChild
-            className="hidden lg:inline-flex rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
+            className="hidden lg:inline-flex rounded-full bg-orange-500 hover:bg-orange-600 text-white gap-2 shadow-sm"
           >
             <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon className="h-4 w-4" />
@@ -231,10 +231,12 @@ function ServicosPage() {
               <Card key={i} className="border-border bg-card hover:shadow-xl transition-all group">
                 <CardContent className="p-8 space-y-4">
                   <div className="flex items-center gap-4">
-                    <div className="p-4 bg-primary/10 text-primary rounded-2xl group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300 shrink-0">
+                    <div className="p-4 bg-primary/10 text-primary rounded-2xl group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 transition-all duration-300 shrink-0">
                       <Icon className="h-7 w-7" />
                     </div>
-                    <h3 className="text-xl font-bold text-foreground">{service.title}</h3>
+                    <h3 className="text-xl font-bold text-foreground transition-colors duration-300 group-hover:text-primary">
+                      {service.title}
+                    </h3>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">{service.desc}</p>
                   <ul className="space-y-2 pt-2 border-t border-border">

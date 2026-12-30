@@ -217,3 +217,64 @@ export function compressImageFileToDataUrl(file: File): Promise<string> {
     img.src = objectUrl;
   });
 }
+
+export function compressBannerFileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("Selecione um arquivo de imagem válido (JPG, PNG ou WebP)."));
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      reject(new Error("A imagem é muito grande (máximo 15 MB)."));
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      try {
+        const widthPresets = [1440, 1200, 960, 720, 540];
+        const qualityPresets = [0.82, 0.72, 0.6, 0.45];
+
+        for (const maxWidth of widthPresets) {
+          const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
+          const targetWidth = Math.max(1, Math.round(img.naturalWidth * scale));
+          const targetHeight = Math.max(1, Math.round(img.naturalHeight * scale));
+
+          const canvas = document.createElement("canvas");
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Não foi possível processar a imagem neste navegador."));
+            return;
+          }
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, targetWidth, targetHeight);
+          ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+          for (const quality of qualityPresets) {
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            if (dataUrl.length <= 145000 && SAFE_DATA_IMAGE_RE.test(dataUrl)) {
+              resolve(dataUrl);
+              return;
+            }
+          }
+        }
+
+        reject(new Error("Não foi possível compactar a imagem para o tamanho máximo permitido."));
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Falha ao carregar a imagem selecionada."));
+    };
+
+    img.src = objectUrl;
+  });
+}

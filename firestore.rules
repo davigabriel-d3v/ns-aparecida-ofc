@@ -53,10 +53,11 @@ service cloud.firestore {
 
     function isValidLiaSettings(data) {
       return data.keys().hasAll(['name', 'greeting', 'subtitle', 'quickPrompts', 'customQA', 'updatedAt']) &&
-        data.keys().hasOnly(['name', 'greeting', 'subtitle', 'quickPrompts', 'customQA', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'greeting', 'subtitle', 'companyKnowledge', 'quickPrompts', 'customQA', 'updatedAt']) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
         data.greeting is string && data.greeting.size() >= 1 && data.greeting.size() <= 600 &&
         data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 120 &&
+        (!('companyKnowledge' in data) || (data.companyKnowledge is string && data.companyKnowledge.size() <= 4000)) &&
         data.quickPrompts is list && data.quickPrompts.size() <= 12 &&
         (data.quickPrompts.size() == 0 || (data.quickPrompts[0] is string && data.quickPrompts[0].size() <= 120)) &&
         data.customQA is list && data.customQA.size() <= 50 &&
@@ -218,17 +219,20 @@ service cloud.firestore {
     }
 
 
-    // Public footer content; only administrators may modify it.
+    // Public footer and top announcement bar content; only administrators may modify it.
     match /settings/footer {
       allow get, list: if true;
       allow create, update: if isAdmin() &&
         incoming().keys().hasAll(['address', 'hours', 'email', 'phone', 'whatsappPhone', 'updatedAt']) &&
-        incoming().keys().hasOnly(['address', 'hours', 'email', 'phone', 'whatsappPhone', 'updatedAt']) &&
+        incoming().keys().hasOnly(['address', 'hours', 'email', 'phone', 'whatsappPhone', 'topBarText1', 'topBarText2', 'topBarLinkLabel', 'updatedAt']) &&
         incoming().address is string && incoming().address.size() <= 250 &&
         incoming().hours is string && incoming().hours.size() <= 180 &&
         incoming().email is string && incoming().email.size() <= 160 &&
         incoming().phone is string && incoming().phone.size() <= 60 &&
         incoming().whatsappPhone is string && incoming().whatsappPhone.size() <= 30 &&
+        (!('topBarText1' in incoming()) || (incoming().topBarText1 is string && incoming().topBarText1.size() <= 160)) &&
+        (!('topBarText2' in incoming()) || (incoming().topBarText2 is string && incoming().topBarText2.size() <= 160)) &&
+        (!('topBarLinkLabel' in incoming()) || (incoming().topBarLinkLabel is string && incoming().topBarLinkLabel.size() <= 60)) &&
         incoming().updatedAt == request.time;
       allow delete: if false;
     }
@@ -258,7 +262,7 @@ service cloud.firestore {
       allow update: if isValidLiaSettings(incoming()) &&
         incoming().updatedAt == request.time &&
         isAdmin() &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'greeting', 'subtitle', 'quickPrompts', 'customQA', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'greeting', 'subtitle', 'companyKnowledge', 'quickPrompts', 'customQA', 'updatedAt']);
     }
 
     // Settings: Bio Links Page
@@ -368,7 +372,7 @@ service cloud.firestore {
 
     // Admin Users
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
       allow list: if isAdmin();
       allow create: if isValidId(adminId) &&
         isValidAdmin(incoming()) &&

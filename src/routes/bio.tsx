@@ -343,7 +343,7 @@ function BioPage() {
                     <button
                       type="button"
                       onClick={() => window.dispatchEvent(new CustomEvent(OPEN_LIA_CHAT_EVENT))}
-                      className={`block w-full text-left focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
+                      className={`block w-full text-left cursor-pointer transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
                     >
                       {children}
                     </button>
@@ -354,7 +354,7 @@ function BioPage() {
                   return (
                     <Link
                       to={link.url as "/"}
-                      className={`block w-full focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
+                      className={`block w-full transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
                     >
                       {children}
                     </Link>
@@ -366,7 +366,7 @@ function BioPage() {
                     href={linkHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`block w-full focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
+                    className={`block w-full transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
                   >
                     {children}
                   </a>

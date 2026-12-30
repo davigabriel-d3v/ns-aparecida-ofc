@@ -15,6 +15,7 @@ export interface LiaConfig {
   name: string;
   greeting: string;
   subtitle: string;
+  companyKnowledge?: string;
   quickPrompts: string[];
   customQA: { keyword: string; response: string }[];
 }
@@ -143,8 +144,15 @@ export const DEFAULT_PRODUCTS: Product[] = [
 export const DEFAULT_LIA: LiaConfig = {
   name: "Lia",
   greeting:
-    "Olá! Sou a Lia, assistente virtual da NS Aparecida Home Center. Como posso ajudar com sua obra, materiais ou orçamento hoje?",
+    "Olá! Sou a Lia, assistente virtual da NS Aparecida Home Center. Posso responder qualquer dúvida sobre nossa loja, produtos, preços, entrega, pagamento e enviar links diretos do catálogo. Como posso ajudar hoje?",
   subtitle: "Especialista em Construção e Reformas",
+  companyKnowledge:
+    "A NS Aparecida Home Center atua há mais de 15 anos oferecendo materiais de construção, reforma e decoração completos para obras residenciais e comerciais.\n" +
+    "- Departamentos: Construção, Ferramentas, Tintas e Acabamentos, Elétrica, Hidráulica, Pisos e Revestimentos.\n" +
+    "- Entrega: Frota própria com entrega rápida em toda a região e frete grátis para compras acima de R$ 300 (com agendamento na obra).\n" +
+    "- Pagamento: Pix, dinheiro, cartão de débito e crédito em até 10x sem juros, além de condições especiais para construtores e grandes volumes.\n" +
+    "- Trocas e garantia: Todos os produtos têm garantia legal; trocas em até 30 dias com nota fiscal.\n" +
+    "- Recursos online: Catálogo completo com carrinho de orçamento, Montador de Orçamento e Simulador de Cores ao vivo pela câmera.",
   quickPrompts: [
     "Qual o preço do cimento?",
     "Como funciona a entrega?",
@@ -255,6 +263,10 @@ export function getStoredLia(): LiaConfig {
     return {
       ...DEFAULT_LIA,
       ...config,
+      companyKnowledge:
+        typeof config.companyKnowledge === "string"
+          ? config.companyKnowledge
+          : DEFAULT_LIA.companyKnowledge,
       quickPrompts: Array.isArray(config.quickPrompts)
         ? config.quickPrompts.filter((p): p is string => typeof p === "string")
         : DEFAULT_LIA.quickPrompts,

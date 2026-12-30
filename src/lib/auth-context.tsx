@@ -1,5 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut,
+  type User,
+  type UserCredential,
+} from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
 import { checkIsUserAdmin } from "@/lib/db";
 
@@ -8,7 +16,9 @@ interface AuthContextValue {
   user: User | null;
   isAdmin: boolean;
   adminChecked: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: () => Promise<UserCredential>;
+  signInWithEmail: (email: string, password: string) => Promise<UserCredential>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -17,7 +27,9 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   isAdmin: false,
   adminChecked: false,
-  signInWithGoogle: async () => {},
+  signInWithGoogle: async () => ({}) as UserCredential,
+  signInWithEmail: async () => ({}) as UserCredential,
+  resetPassword: async () => {},
   logout: async () => {},
 });
 
@@ -82,7 +94,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signInWithGoogle = async () => {
-    await signInWithPopup(auth, googleProvider);
+    return await signInWithPopup(auth, googleProvider);
+  };
+
+  const signInWithEmail = async (email: string, password: string) => {
+    return await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+  };
+
+  const resetPassword = async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim().toLowerCase());
   };
 
   const logout = async () => {
@@ -91,7 +111,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ authReady, user, isAdmin, adminChecked, signInWithGoogle, logout }}
+      value={{
+        authReady,
+        user,
+        isAdmin,
+        adminChecked,
+        signInWithGoogle,
+        signInWithEmail,
+        resetPassword,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

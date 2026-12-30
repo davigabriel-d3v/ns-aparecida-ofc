@@ -128,14 +128,14 @@ function normalizeBanner(id: string, data: Record<string, unknown>): BannerRecor
 }
 
 export async function fetchBanners(): Promise<BannerRecord[]> {
-  const path = "banners";
   try {
     const snap = await getDocs(collection(db, "banners"));
+    if (snap.empty) return [];
     return snap.docs
       .map((item) => normalizeBanner(item.id, item.data()))
       .sort((a, b) => a.order - b.order);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+  } catch {
+    return [];
   }
 }
 
@@ -151,7 +151,10 @@ export function subscribeBanners(
         .sort((a, b) => a.order - b.order);
       onChange(items);
     },
-    (error) => onError?.(error instanceof Error ? error : new Error("Não foi possível carregar os banners.")),
+    (error) =>
+      onError?.(
+        error instanceof Error ? error : new Error("Não foi possível carregar os banners."),
+      ),
   );
 }
 
@@ -557,6 +560,10 @@ export async function fetchLiaSettings(): Promise<LiaConfig> {
       name: clampStr(data["name"], 60, DEFAULT_LIA.name) || DEFAULT_LIA.name,
       greeting: clampStr(data["greeting"], 600, DEFAULT_LIA.greeting) || DEFAULT_LIA.greeting,
       subtitle: clampStr(data["subtitle"], 120, DEFAULT_LIA.subtitle) || DEFAULT_LIA.subtitle,
+      companyKnowledge:
+        typeof data["companyKnowledge"] === "string"
+          ? clampStr(data["companyKnowledge"], 4000)
+          : (DEFAULT_LIA.companyKnowledge ?? ""),
       quickPrompts: Array.isArray(rawQuickPrompts)
         ? rawQuickPrompts.filter((p): p is string => typeof p === "string").slice(0, 12)
         : DEFAULT_LIA.quickPrompts,
@@ -580,6 +587,7 @@ export async function saveLiaSettingsInDb(config: LiaConfig): Promise<void> {
     name: clampStr(config.name, 60, "Lia") || "Lia",
     greeting: clampStr(config.greeting, 600, DEFAULT_LIA.greeting) || DEFAULT_LIA.greeting,
     subtitle: clampStr(config.subtitle, 120, DEFAULT_LIA.subtitle) || DEFAULT_LIA.subtitle,
+    companyKnowledge: clampStr(config.companyKnowledge, 4000),
     quickPrompts: config.quickPrompts
       .map((p) => clampStr(p, 120))
       .filter((p) => p.length > 0)
@@ -782,6 +790,9 @@ export interface FooterSettings {
   email: string;
   phone: string;
   whatsappPhone: string;
+  topBarText1: string;
+  topBarText2: string;
+  topBarLinkLabel: string;
 }
 export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
   address: "Av. Principal, 1000 - Centro - São Paulo / SP",
@@ -789,6 +800,9 @@ export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
   email: "contato@nsaparecidahomecenter.com.br",
   phone: "(11) 99999-9999",
   whatsappPhone: "",
+  topBarText1: "Entrega rápida em toda a região para compras acima de R$ 300",
+  topBarText2: "Parcele suas compras em até 10x sem juros no cartão",
+  topBarLinkLabel: "Fale Conosco",
 };
 
 export async function fetchCatalogSettings(): Promise<CatalogSettings> {
@@ -936,6 +950,18 @@ export async function fetchFooterSettings(): Promise<FooterSettings> {
       phone:
         clampStr(data["phone"], 60, DEFAULT_FOOTER_SETTINGS.phone) || DEFAULT_FOOTER_SETTINGS.phone,
       whatsappPhone: clampStr(data["whatsappPhone"], 30, ""),
+      topBarText1:
+        typeof data["topBarText1"] === "string"
+          ? clampStr(data["topBarText1"], 160, DEFAULT_FOOTER_SETTINGS.topBarText1)
+          : DEFAULT_FOOTER_SETTINGS.topBarText1,
+      topBarText2:
+        typeof data["topBarText2"] === "string"
+          ? clampStr(data["topBarText2"], 160, DEFAULT_FOOTER_SETTINGS.topBarText2)
+          : DEFAULT_FOOTER_SETTINGS.topBarText2,
+      topBarLinkLabel:
+        typeof data["topBarLinkLabel"] === "string"
+          ? clampStr(data["topBarLinkLabel"], 60, DEFAULT_FOOTER_SETTINGS.topBarLinkLabel)
+          : DEFAULT_FOOTER_SETTINGS.topBarLinkLabel,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -950,6 +976,9 @@ export async function saveFooterSettingsInDb(settings: FooterSettings): Promise<
     email: clampStr(settings.email, 160, DEFAULT_FOOTER_SETTINGS.email),
     phone: clampStr(settings.phone, 60, DEFAULT_FOOTER_SETTINGS.phone),
     whatsappPhone: clampStr(settings.whatsappPhone, 30, ""),
+    topBarText1: clampStr(settings.topBarText1, 160, ""),
+    topBarText2: clampStr(settings.topBarText2, 160, ""),
+    topBarLinkLabel: clampStr(settings.topBarLinkLabel, 60, ""),
     updatedAt: serverTimestamp(),
   };
   try {
@@ -1182,10 +1211,9 @@ export const PRIMARY_ADMIN_EMAIL = "davigabriel.d3v@gmail.com";
 export async function checkIsUserAdmin(
   uid: string,
   email: string | null | undefined,
-  emailVerified: boolean,
+  _emailVerified: boolean,
   providerEmails: (string | null | undefined)[] = [],
 ): Promise<boolean> {
-  if (!emailVerified) return false;
   const candidateEmails = [email, ...providerEmails]
     .filter((e): e is string => typeof e === "string" && e.trim().length > 0)
     .map((e) => e.trim().toLowerCase());
@@ -1255,22 +1283,19 @@ export async function fetchAdmins(): Promise<AdminRecord[]> {
 export async function addAdminInDb(input: {
   uid: string;
   email: string;
-  name: string;
+  name?: string;
 }): Promise<void> {
   const safeUid = input.uid
     .trim()
     .replace(/[^a-zA-Z0-9_-]/g, "")
     .slice(0, 128);
   const email = clampStr(input.email.trim().toLowerCase(), 160);
-  const name = clampStr(input.name.trim(), 120);
+  const name = clampStr(input.name?.trim() || input.email.split("@")[0] || "Administrador", 120);
   if (!safeUid || safeUid.length < 4) {
     throw new Error("Informe um UID válido do Firebase Auth.");
   }
   if (!EMAIL_REGEX.test(email)) {
     throw new Error("Informe um e-mail válido.");
-  }
-  if (!name) {
-    throw new Error("Informe o nome do administrador.");
   }
   const path = `admins/${safeUid}`;
   try {
@@ -1486,8 +1511,34 @@ export function dbTestimonialToStoreTestimonial(t: DbTestimonial): Testimonial {
   };
 }
 
+export function formatBrazilPhone(phone: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (!digits) return "";
+  // Strip Brazil country code (55) when pasted with DDI (12 or 13 digits)
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) {
+    digits = digits.slice(2);
+  }
+  digits = digits.slice(0, 11);
+
+  if (digits.length <= 2) {
+    return `(${digits}`;
+  }
+  const ddd = digits.slice(0, 2);
+  const rest = digits.slice(2);
+  if (rest.length <= 4) {
+    return `(${ddd}) ${rest}`;
+  }
+  if (rest.length <= 8) {
+    return `(${ddd}) ${rest.slice(0, 4)}-${rest.slice(4)}`;
+  }
+  return `(${ddd}) ${rest.slice(0, 5)}-${rest.slice(5, 9)}`;
+}
+
 export function buildWhatsAppUrl(phone: string, message?: string): string {
-  const digits = phone.replace(/\D/g, "");
+  let digits = phone.replace(/\D/g, "");
+  if (digits.length === 10 || digits.length === 11) {
+    digits = `55${digits}`;
+  }
   const base = digits ? `https://wa.me/${digits}` : "https://wa.me/";
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }

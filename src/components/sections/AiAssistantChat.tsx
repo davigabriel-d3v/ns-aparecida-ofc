@@ -1,24 +1,31 @@
-import { useState, useEffect } from "react";
-import { X, Send, Sparkles, Bot, User } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { X, Send, Sparkles, Bot, User, RotateCcw, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LiaMessageContent } from "@/components/chat/LiaMessageContent";
 import { DEFAULT_LIA, type LiaConfig } from "@/lib/store";
-import { defaultProductsAsDb, fetchLiaSettings, fetchProducts, type DbProduct } from "@/lib/db";
+import { fetchLiaSettings } from "@/lib/db";
 
 interface Message {
   sender: "ai" | "user";
   text: string;
   time: string;
+  isError?: boolean;
 }
 
 export const OPEN_LIA_CHAT_EVENT = "ns-open-lia-chat";
+
+function currentTimeLabel(): string {
+  return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
 
 export function AiAssistantChat() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [liaConfig, setLiaConfig] = useState<LiaConfig>(DEFAULT_LIA);
-  const [liveProducts, setLiveProducts] = useState<DbProduct[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [isSending, setIsSending] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
@@ -28,102 +35,133 @@ export function AiAssistantChat() {
 
   useEffect(() => {
     let active = true;
-    const loadData = async () => {
+    const loadConfig = async () => {
       try {
-        const [config, products] = await Promise.all([
-          fetchLiaSettings().catch(() => DEFAULT_LIA),
-          fetchProducts().catch(() => []),
-        ]);
+        const config = await fetchLiaSettings().catch(() => DEFAULT_LIA);
         if (!active) return;
         setLiaConfig(config);
-        setLiveProducts(products.length > 0 ? products : defaultProductsAsDb());
         setMessages((prev) =>
           prev.length === 0
             ? [
                 {
                   sender: "ai",
                   text: config.greeting,
-                  time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                  time: currentTimeLabel(),
                 },
               ]
             : prev,
         );
       } catch {
         if (!active) return;
-        setLiveProducts(defaultProductsAsDb());
+        setMessages((prev) =>
+          prev.length === 0
+            ? [
+                {
+                  sender: "ai",
+                  text: DEFAULT_LIA.greeting,
+                  time: currentTimeLabel(),
+                },
+              ]
+            : prev,
+        );
       }
     };
-    void loadData();
+    void loadConfig();
     return () => {
       active = false;
     };
   }, [isOpen]);
 
-  const handleSend = (textToSend?: string) => {
-    const queryText = textToSend || input;
-    if (!queryText.trim()) return;
+  useEffect(() => {
+    if (isOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isSending, isOpen]);
+
+  const handleResetChat = () => {
+    if (isSending) return;
+    setMessages([
+      {
+        sender: "ai",
+        text: liaConfig.greeting || DEFAULT_LIA.greeting,
+        time: currentTimeLabel(),
+      },
+    ]);
+    setInput("");
+  };
+
+  const handleSend = async (textToSend?: string) => {
+    const queryText = (textToSend ?? input).trim();
+    if (!queryText || isSending) return;
 
     const userMsg: Message = {
       sender: "user",
       text: queryText,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: currentTimeLabel(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const nextMessages = [...messages, userMsg];
+    setMessages(nextMessages);
     if (!textToSend) setInput("");
+    setIsSending(true);
 
-    setTimeout(() => {
-      let aiResponse = `Olá! Sou a ${liaConfig.name}. Como posso ajudar com sua obra hoje?`;
-      const q = queryText.toLowerCase();
+    try {
+      const apiMessages = nextMessages
+        .filter((m) => !m.isError)
+        .slice(-12)
+        .map((m) => ({
+          role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
+          text: m.text,
+        }));
 
-      const matchedQA = liaConfig.customQA.find(
-        (qa) => qa.keyword && q.includes(qa.keyword.toLowerCase()),
-      );
-      const matchedProduct = liveProducts.find((p) =>
-        p.name
-          .toLowerCase()
-          .split(/\s+/)
-          .some((word) => word.length > 3 && q.includes(word)),
-      );
+      const response = await fetch("/api/lia-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: apiMessages }),
+      });
 
-      if (matchedQA) {
-        aiResponse = matchedQA.response;
-      } else if (matchedProduct) {
-        aiResponse = `Temos ${matchedProduct.name} por ${matchedProduct.price}${matchedProduct.oldPrice ? ` (de ${matchedProduct.oldPrice})` : ""}. ${matchedProduct.desc}`;
-      } else if (q.includes("cimento") || q.includes("preço") || q.includes("valor")) {
-        aiResponse =
-          "O Cimento CP II-Z 50kg está por R$ 34,90 (com desconto para grandes volumes). Temos também argamassas, areia e brita à pronta entrega!";
-      } else if (q.includes("entrega") || q.includes("frete") || q.includes("obra")) {
-        aiResponse =
-          "Fazemos entrega rápida com frota própria em toda a região! Frete grátis para compras acima de R$ 300 com agendamento de horário na sua obra.";
-      } else if (
-        q.includes("pagamento") ||
-        q.includes("cartão") ||
-        q.includes("parcelar") ||
-        q.includes("juros")
-      ) {
-        aiResponse =
-          "Você pode parcelar suas compras em até 10x sem juros no cartão de crédito, ou pagar via Pix e boleto com condições especiais.";
-      } else if (
-        q.includes("endereço") ||
-        q.includes("onde") ||
-        q.includes("loja") ||
-        q.includes("horario")
-      ) {
-        aiResponse =
-          "Nossa loja física fica na Av. Principal, 1000 - Centro. Funcionamos de segunda a sexta das 07:30 às 18:00 e aos sábados das 08:00 às 14:00.";
-      } else if (q.includes("cor") || q.includes("tinta") || q.includes("simulador")) {
-        aiResponse =
-          "Temos uma seção dedicada ao nosso Simulador de Cores ao Vivo! Você pode usar a câmera do seu celular para testar cores de tinta na parede em tempo real.";
+      const data = (await response.json().catch(() => ({}))) as {
+        reply?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.reply) {
+        const errorText =
+          data.error ||
+          "Não foi possível obter resposta da Lia neste momento. Tente novamente em instantes.";
+        setMessages((prev) => [
+          ...prev,
+          {
+            sender: "ai",
+            text: errorText,
+            time: currentTimeLabel(),
+            isError: true,
+          },
+        ]);
+        return;
       }
 
-      const aiMsg: Message = {
-        sender: "ai",
-        text: aiResponse,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      };
-      setMessages((prev) => [...prev, aiMsg]);
-    }, 500);
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text: data.reply as string,
+          time: currentTimeLabel(),
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text: "Erro de conexão ao falar com a Lia. Verifique sua internet e tente novamente.",
+          time: currentTimeLabel(),
+          isError: true,
+        },
+      ]);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -132,7 +170,7 @@ export function AiAssistantChat() {
         {!isOpen && (
           <button
             onClick={() => setIsOpen(true)}
-            className="relative bg-primary hover:bg-primary/90 text-primary-foreground p-4 rounded-full shadow-2xl flex items-center gap-3 transition-transform hover:scale-105 group"
+            className="relative bg-primary hover:bg-primary/90 text-primary-foreground p-4 rounded-full shadow-2xl flex items-center gap-3 transition-all duration-200 hover:scale-105 hover:-translate-y-0.5 active:scale-95 cursor-pointer group"
             aria-label="Abrir assistente virtual IA Lia"
           >
             <span className="absolute -top-1 -right-1 flex h-3 w-3">
@@ -146,91 +184,146 @@ export function AiAssistantChat() {
       </div>
 
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-[92vw] sm:w-[400px] h-[550px] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5">
+        <div className="fixed bottom-6 right-6 z-50 w-[92vw] sm:w-[410px] h-[570px] max-h-[82vh] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5">
           <div className="bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-10 w-10 shrink-0 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
                 <Bot className="h-5 w-5" />
               </div>
-              <div>
-                <h3 className="font-bold text-sm flex items-center gap-1.5">
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm flex items-center gap-1.5 truncate">
                   Assistente {liaConfig.name}{" "}
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block"></span>
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 inline-block"></span>
                 </h3>
-                <p className="text-[11px] text-slate-400">{liaConfig.subtitle}</p>
+                <p className="text-[11px] text-slate-400 truncate">{liaConfig.subtitle}</p>
               </div>
             </div>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
-              aria-label="Fechar chat"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={handleResetChat}
+                disabled={isSending}
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                aria-label="Reiniciar conversa"
+                title="Nova conversa"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                aria-label="Fechar chat"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-muted/20">
             {messages.map((m, i) => (
               <div
                 key={i}
-                className={`flex gap-3 max-w-[85%] ${m.sender === "user" ? "ml-auto flex-row-reverse" : "mr-auto"}`}
+                className={`flex gap-2.5 max-w-[88%] ${m.sender === "user" ? "ml-auto flex-row-reverse" : "mr-auto"}`}
               >
                 <div
                   className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
                     m.sender === "user"
                       ? "bg-accent text-white"
-                      : "bg-primary text-primary-foreground"
+                      : m.isError
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-primary text-primary-foreground"
                   }`}
                 >
-                  {m.sender === "user" ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                  {m.sender === "user" ? (
+                    <User className="h-4 w-4" />
+                  ) : m.isError ? (
+                    <AlertCircle className="h-4 w-4" />
+                  ) : (
+                    <Bot className="h-4 w-4" />
+                  )}
                 </div>
                 <div
-                  className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                  className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed min-w-0 ${
                     m.sender === "user"
                       ? "bg-accent text-white rounded-tr-none"
-                      : "bg-card border border-border text-foreground rounded-tl-none shadow-xs"
+                      : m.isError
+                        ? "bg-amber-50 border border-amber-200 text-amber-900 rounded-tl-none shadow-xs"
+                        : "bg-card border border-border text-foreground rounded-tl-none shadow-xs"
                   }`}
                 >
-                  <p>{m.text}</p>
+                  {m.sender === "ai" && !m.isError ? (
+                    <LiaMessageContent text={m.text} onNavigate={() => setIsOpen(false)} />
+                  ) : (
+                    <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                  )}
                   <span
-                    className={`block text-[10px] mt-1 opacity-70 ${m.sender === "user" ? "text-right" : "text-left"}`}
+                    className={`block text-[10px] mt-1.5 opacity-70 ${m.sender === "user" ? "text-right" : "text-left"}`}
                   >
                     {m.time}
                   </span>
                 </div>
               </div>
             ))}
+
+            {isSending && (
+              <div className="flex gap-2.5 max-w-[85%] mr-auto">
+                <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                  <Bot className="h-4 w-4" />
+                </div>
+                <div className="px-4 py-3 rounded-2xl rounded-tl-none bg-card border border-border text-muted-foreground text-xs flex items-center gap-2 shadow-xs">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                  <span>{liaConfig.name} está escrevendo...</span>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
           </div>
 
-          <div className="px-3 py-2 bg-card border-t border-border flex gap-1.5 overflow-x-auto no-scrollbar">
-            {liaConfig.quickPrompts.map((prompt, idx) => (
-              <button
-                key={idx}
-                onClick={() => handleSend(prompt)}
-                className="text-[11px] bg-muted hover:bg-primary/10 hover:text-primary text-muted-foreground px-2.5 py-1 rounded-full whitespace-nowrap transition-colors border border-border"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
+          {liaConfig.quickPrompts.length > 0 && (
+            <div className="px-3 py-2 bg-card border-t border-border flex gap-1.5 overflow-x-auto no-scrollbar">
+              {liaConfig.quickPrompts.map((prompt, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={isSending}
+                  onClick={() => void handleSend(prompt)}
+                  className="text-[11px] bg-muted hover:bg-primary/10 hover:text-primary text-muted-foreground px-2.5 py-1 rounded-full whitespace-nowrap transition-colors border border-border cursor-pointer disabled:opacity-50"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <div className="p-3 bg-card border-t border-border flex items-center gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleSend();
+            }}
+            className="p-3 bg-card border-t border-border flex items-center gap-2"
+          >
             <Input
-              placeholder="Digite sua dúvida..."
+              placeholder="Pergunte sobre produtos, preços, entrega..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSend()}
+              disabled={isSending}
               className="text-xs sm:text-sm bg-muted/50 rounded-full"
             />
             <Button
-              onClick={() => handleSend()}
+              type="submit"
               size="icon"
-              className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 h-10 w-10"
+              disabled={isSending || !input.trim()}
+              className="rounded-full bg-orange-500 hover:bg-orange-600 text-white shrink-0 h-10 w-10"
               aria-label="Enviar mensagem"
             >
-              <Send className="h-4 w-4" />
+              {isSending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
             </Button>
-          </div>
+          </form>
         </div>
       )}
     </>

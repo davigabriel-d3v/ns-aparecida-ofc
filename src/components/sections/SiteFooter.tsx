@@ -5,9 +5,7 @@ import {
   Clock,
   Mail,
   Phone,
-  Facebook,
   Instagram,
-  Youtube,
   Sparkles,
   ChevronRight,
   Send,
@@ -20,6 +18,7 @@ import {
   subscribeNewsletter,
   fetchFooterSettings,
   buildWhatsAppUrl,
+  formatBrazilPhone,
   DEFAULT_FOOTER_SETTINGS,
   type FooterSettings,
 } from "@/lib/db";
@@ -134,46 +133,15 @@ export function SiteFooter() {
             <Button
               asChild
               size="icon"
-              variant="outline"
-              className="border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white rounded-full"
+              className="bg-orange-500 hover:bg-orange-600 text-white border border-orange-500 hover:border-orange-600 rounded-full shadow-md shadow-orange-500/20"
             >
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/aparecidamateriais/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
               >
                 <Instagram className="h-4 w-4" />
-              </a>
-            </Button>
-            <Button
-              asChild
-              size="icon"
-              variant="outline"
-              className="border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white rounded-full"
-            >
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-              >
-                <Facebook className="h-4 w-4" />
-              </a>
-            </Button>
-            <Button
-              asChild
-              size="icon"
-              variant="outline"
-              className="border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white rounded-full"
-            >
-              <a
-                href="https://youtube.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="YouTube"
-              >
-                <Youtube className="h-4 w-4" />
               </a>
             </Button>
           </div>
@@ -311,7 +279,7 @@ export function SiteFooter() {
               <div>
                 <p className="font-semibold text-slate-200">Telefone / WhatsApp</p>
                 <p className="text-xs text-slate-400">
-                  {footerSettings.whatsappPhone || footerSettings.phone}
+                  {formatBrazilPhone(footerSettings.whatsappPhone || footerSettings.phone)}
                 </p>
               </div>
             </li>
