@@ -84,6 +84,12 @@ import {
   fetchProducts,
   fetchCatalogSettings,
   saveCatalogSettingsInDb,
+  fetchBanners,
+  createBannerInDb,
+  updateBannerInDb,
+  deleteBannerInDb,
+  type BannerRecord,
+  type BannerInput,
   DEFAULT_CATALOG_SETTINGS,
   type CatalogSettings,
   fetchProductCategories,
@@ -146,6 +152,7 @@ export const Route = createFileRoute("/admin")({
 type AdminSection =
   | "overview"
   | "products"
+  | "banners"
   | "quotes"
   | "messages"
   | "lia"
@@ -160,6 +167,7 @@ type AdminSection =
 const SECTION_LABELS: Record<AdminSection, string> = {
   overview: "Visão Geral",
   products: "Catálogo de Produtos",
+  banners: "Gerenciar Banners",
   quotes: "Orçamentos",
   messages: "Mensagens",
   lia: "Assistente IA Lia",
@@ -175,6 +183,7 @@ const SECTION_LABELS: Record<AdminSection, string> = {
 export const ADMIN_SECTION_PATHS: Record<AdminSection, string> = {
   overview: "visao-geral",
   products: "produtos",
+  banners: "banners",
   quotes: "orcamentos",
   messages: "mensagens",
   lia: "lia",
@@ -192,6 +201,7 @@ export const PATH_TO_ADMIN_SECTION: Record<string, AdminSection> = {
   overview: "overview",
   produtos: "products",
   products: "products",
+  banners: "banners",
   orcamentos: "quotes",
   quotes: "quotes",
   mensagens: "messages",
@@ -970,6 +980,9 @@ function AdminPage() {
   const [bio, setBio] = useState<BioConfig>(DEFAULT_BIO);
   const [footerSettings, setFooterSettings] = useState<FooterSettings>(DEFAULT_FOOTER_SETTINGS);
   const [catalogSettings, setCatalogSettings] = useState<CatalogSettings>(DEFAULT_CATALOG_SETTINGS);
+  const [banners, setBanners] = useState<BannerRecord[]>([]);
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
+  const [bannerDraft, setBannerDraft] = useState<BannerInput>({ title: "", subtitle: "", image: "", buttonLabel: "Saiba mais", buttonUrl: "", active: true, order: 0 });
 
   const [dataLoading, setDataLoading] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
@@ -1172,6 +1185,7 @@ function AdminPage() {
         bioCfg,
         footerCfg,
         catalogCfg,
+        bannerList,
         adminList,
         testiList,
       ] = await Promise.all([
@@ -1184,6 +1198,7 @@ function AdminPage() {
         fetchBioSettings(),
         fetchFooterSettings(),
         fetchCatalogSettings(),
+        fetchBanners(),
         fetchAdmins(),
         fetchTestimonials(),
       ]);
@@ -1196,6 +1211,7 @@ function AdminPage() {
       setBio(bioCfg);
       setFooterSettings(footerCfg);
       setCatalogSettings(catalogCfg);
+      setBanners(bannerList);
       setBioDirty(false);
       setAdmins(adminList);
       const mappedTesti = testiList.map(dbTestimonialToStoreTestimonial);
@@ -1229,6 +1245,91 @@ function AdminPage() {
       );
     } finally {
       setSavingAction(false);
+    }
+  };
+
+  const resetBannerDraft = () => {
+    setEditingBannerId(null);
+    setBannerDraft({
+      title: "",
+      subtitle: "",
+      image: "",
+      buttonLabel: "Saiba mais",
+      buttonUrl: "",
+      active: true,
+      order: banners.length,
+    });
+  };
+
+  const handleSaveBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAction(true);
+    try {
+      if (editingBannerId) {
+        await updateBannerInDb(editingBannerId, bannerDraft);
+        showToast("Banner atualizado com sucesso!");
+      } else {
+        await createBannerInDb({ ...bannerDraft, order: banners.length });
+        showToast("Banner criado com sucesso!");
+      }
+      setBanners(await fetchBanners());
+      resetBannerDraft();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível salvar o banner.", "error");
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  const handleEditBanner = (banner: BannerRecord) => {
+    setEditingBannerId(banner.id);
+    setBannerDraft({
+      title: banner.title,
+      subtitle: banner.subtitle,
+      image: banner.image,
+      buttonLabel: banner.buttonLabel,
+      buttonUrl: banner.buttonUrl,
+      active: banner.active,
+      order: banner.order,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDeleteBanner = async (banner: BannerRecord) => {
+    if (!window.confirm(`Excluir o banner "${banner.title}"? Essa ação não pode ser desfeita.`)) return;
+    try {
+      await deleteBannerInDb(banner.id);
+      setBanners(await fetchBanners());
+      if (editingBannerId === banner.id) resetBannerDraft();
+      showToast("Banner excluído.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível excluir o banner.", "error");
+    }
+  };
+
+  const handleToggleBanner = async (banner: BannerRecord) => {
+    try {
+      await updateBannerInDb(banner.id, { ...banner, active: !banner.active });
+      setBanners(await fetchBanners());
+      showToast(banner.active ? "Banner desativado." : "Banner ativado.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível alterar o banner.", "error");
+    }
+  };
+
+  const handleMoveBanner = async (banner: BannerRecord, direction: -1 | 1) => {
+    const ordered = [...banners].sort((a, b) => a.order - b.order);
+    const index = ordered.findIndex((item) => item.id === banner.id);
+    const target = ordered[index + direction];
+    if (!target) return;
+    try {
+      await Promise.all([
+        updateBannerInDb(banner.id, { ...banner, order: target.order }),
+        updateBannerInDb(target.id, { ...target, order: banner.order }),
+      ]);
+      setBanners(await fetchBanners());
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Não foi possível reordenar os banners.", "error");
     }
   };
 
@@ -2090,6 +2191,7 @@ function AdminPage() {
   }[] = [
     { id: "overview", label: "Visão Geral", icon: LayoutDashboard },
     { id: "products", label: "Produtos", icon: Package, count: products.length },
+    { id: "banners", label: "Banners", icon: ImagePlus, count: banners.length },
     {
       id: "quotes",
       label: "Orçamentos",
@@ -2409,6 +2511,100 @@ function AdminPage() {
             </form>
           )}
 
+          {/* INDEPENDENT BANNER MANAGER */}
+          {activeSection === "banners" && (
+            <div className="min-w-0 space-y-6">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-black text-slate-900">{editingBannerId ? "Editar banner" : "Criar novo banner"}</h2>
+                    <p className="mt-1 max-w-2xl text-sm text-slate-500">Cadastre quantos banners quiser. Os banners ativos aparecem em um carrossel na página de Produtos.</p>
+                  </div>
+                  {editingBannerId && <Button type="button" variant="outline" onClick={resetBannerDraft}>Cancelar edição</Button>}
+                </div>
+                <form onSubmit={handleSaveBanner} className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Título do banner</label>
+                      <Input value={bannerDraft.title} maxLength={120} required onChange={(e) => setBannerDraft((v) => ({ ...v, title: e.target.value }))} placeholder="Ex.: Tudo para sua reforma" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Texto do botão</label>
+                      <Input value={bannerDraft.buttonLabel} maxLength={60} onChange={(e) => setBannerDraft((v) => ({ ...v, buttonLabel: e.target.value }))} placeholder="Ex.: Conferir ofertas" />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <label className="text-xs font-semibold text-slate-700">Texto de apoio</label>
+                      <Textarea value={bannerDraft.subtitle} maxLength={300} rows={2} onChange={(e) => setBannerDraft((v) => ({ ...v, subtitle: e.target.value }))} placeholder="Uma frase curta para acompanhar o banner." />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <label className="text-xs font-semibold text-slate-700">URL da imagem</label>
+                      <Input value={bannerDraft.image} maxLength={150000} required onChange={(e) => setBannerDraft((v) => ({ ...v, image: e.target.value }))} placeholder="https://..." />
+                      <p className="text-[11px] text-slate-500">Use uma imagem horizontal de boa resolução. A imagem deve estar hospedada em um endereço público.</p>
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                      <label className="text-xs font-semibold text-slate-700">Link do botão (opcional)</label>
+                      <Input value={bannerDraft.buttonUrl} maxLength={1000} onChange={(e) => setBannerDraft((v) => ({ ...v, buttonUrl: e.target.value }))} placeholder="https://... ou /produtos" />
+                    </div>
+                  </div>
+                  {bannerDraft.image && <img src={bannerDraft.image} alt="Prévia do banner" className="h-40 w-full rounded-xl border border-slate-200 bg-slate-100 object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                      <input type="checkbox" checked={bannerDraft.active} onChange={(e) => setBannerDraft((v) => ({ ...v, active: e.target.checked }))} className="h-4 w-4 rounded border-slate-300" />
+                      Publicar banner imediatamente
+                    </label>
+                    <Button type="submit" disabled={savingAction} className="gap-2">
+                      {savingAction ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      {editingBannerId ? "Salvar alterações" : "Criar banner"}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Banners cadastrados</h2>
+                    <p className="text-sm text-slate-500">{banners.length} banner(s) · {banners.filter((item) => item.active).length} ativo(s)</p>
+                  </div>
+                </div>
+                {banners.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                    <ImagePlus className="mx-auto h-9 w-9 text-slate-300" />
+                    <p className="mt-3 font-bold text-slate-800">Nenhum banner cadastrado</p>
+                    <p className="mt-1 text-sm text-slate-500">Crie o primeiro banner usando o formulário acima.</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {[...banners].sort((a, b) => a.order - b.order).map((banner, index) => (
+                      <article key={banner.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                        <div className="relative h-40 bg-slate-100">
+                          <img src={banner.image} alt={banner.title} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                          <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold ${banner.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}>{banner.active ? "ATIVO" : "INATIVO"}</span>
+                          <span className="absolute right-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-1 text-[10px] font-bold text-white">#{index + 1}</span>
+                        </div>
+                        <div className="space-y-3 p-4">
+                          <div>
+                            <h3 className="font-bold text-slate-900">{banner.title}</h3>
+                            {banner.subtitle && <p className="mt-1 text-sm text-slate-500 line-clamp-2">{banner.subtitle}</p>}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                            <Button size="sm" variant="outline" onClick={() => handleEditBanner(banner)}><Edit3 className="mr-1.5 h-3.5 w-3.5" /> Editar</Button>
+                            <Button size="sm" variant="outline" onClick={() => void handleToggleBanner(banner)}>{banner.active ? "Desativar" : "Ativar"}</Button>
+                            <div className="ml-auto flex items-center gap-1">
+                              <Button size="icon" variant="outline" disabled={index === 0} aria-label="Mover banner para cima" onClick={() => void handleMoveBanner(banner, -1)}><ArrowUp className="h-4 w-4" /></Button>
+                              <Button size="icon" variant="outline" disabled={index === banners.length - 1} aria-label="Mover banner para baixo" onClick={() => void handleMoveBanner(banner, 1)}><ArrowDown className="h-4 w-4" /></Button>
+                              <Button size="icon" variant="outline" className="text-red-600 hover:bg-red-50" aria-label="Excluir banner" onClick={() => void handleDeleteBanner(banner)}><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
           {/* SECTION 1: OVERVIEW */}
           {activeSection === "overview" && (initialLoaded || !dataLoading) && (
             <div className="space-y-8">
@@ -2693,7 +2889,7 @@ function AdminPage() {
                   variant={productSubView === "banners" ? "default" : "outline"}
                   onClick={() => setProductSubView("banners")}
                 >
-                  Banners e destaques
+                  Destaques do catálogo
                 </Button>
                 <Button
                   type="button"
@@ -2709,7 +2905,7 @@ function AdminPage() {
                   <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 space-y-4">
                     <div>
                       <h2 className="text-lg font-bold text-slate-900">
-                        Banner principal do catálogo
+                        Chamada principal do catálogo
                       </h2>
                       <p className="mt-1 text-sm text-slate-500">
                         Edite o título, texto, imagem e chamada exibidos no topo da página Produtos.
