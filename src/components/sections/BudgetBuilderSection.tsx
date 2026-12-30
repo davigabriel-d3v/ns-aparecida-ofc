@@ -14,12 +14,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { createQuoteRequest, subscribeProducts, formatNumberToBRL, type DbProduct } from "@/lib/db";
+import { createQuoteRequest, subscribeProducts, fetchFooterSettings, buildWhatsAppUrl, formatNumberToBRL, type DbProduct } from "@/lib/db";
 import { CART_UPDATED_EVENT, getBudgetCart, saveBudgetCart, type CartBudgetItem } from "@/lib/cart";
 import logoImg from "/uploads/download.png";
 
 export function BudgetBuilderSection() {
   const [catalogItems, setCatalogItems] = useState<DbProduct[]>([]);
+  const [whatsappPhone, setWhatsappPhone] = useState("");
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
   const [items, setItems] = useState<CartBudgetItem[]>([]);
@@ -38,6 +39,7 @@ export function BudgetBuilderSection() {
 
   useEffect(() => {
     setFormattedDate(new Date().toLocaleDateString("pt-BR"));
+    void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {});
     const stored = getBudgetCart();
     setItems(stored);
 
@@ -162,10 +164,8 @@ export function BudgetBuilderSection() {
         type: "success",
         text: "Orçamento salvo no sistema com sucesso! Abrindo WhatsApp...",
       });
-      const msg = encodeURIComponent(
-        `Olá! Meu nome é ${clientName.trim()} (${clientPhone.trim()}). Gostaria de solicitar orçamento para:\n${summaryList}\nTotal Estimado: ${totalStr}\nEndereço de Obra: ${clientAddress.trim() || "Não informado"}`,
-      );
-      window.open(`https://wa.me/?text=${msg}`, "_blank");
+      const msg = `Olá! Meu nome é ${clientName.trim()} (${clientPhone.trim()}). Gostaria de solicitar orçamento para:\n${summaryList}\nTotal Estimado: ${totalStr}\nEndereço de Obra: ${clientAddress.trim() || "Não informado"}`;
+      window.open(buildWhatsAppUrl(whatsappPhone, msg), "_blank", "noopener,noreferrer");
     } catch {
       setQuoteStatusMsg({
         type: "error",
