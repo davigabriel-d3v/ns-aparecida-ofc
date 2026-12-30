@@ -1185,7 +1185,6 @@ function AdminPage() {
         bioCfg,
         footerCfg,
         catalogCfg,
-        bannerList,
         adminList,
         testiList,
       ] = await Promise.all([
@@ -1198,7 +1197,6 @@ function AdminPage() {
         fetchBioSettings(),
         fetchFooterSettings(),
         fetchCatalogSettings(),
-        fetchBanners(),
         fetchAdmins(),
         fetchTestimonials(),
       ]);
@@ -1211,7 +1209,7 @@ function AdminPage() {
       setBio(bioCfg);
       setFooterSettings(footerCfg);
       setCatalogSettings(catalogCfg);
-      setBanners(bannerList);
+      void fetchBanners().then(setBanners).catch((error) => console.error("Erro ao carregar banners no painel:", error));
       setBioDirty(false);
       setAdmins(adminList);
       const mappedTesti = testiList.map(dbTestimonialToStoreTestimonial);
