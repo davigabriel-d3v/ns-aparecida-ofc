@@ -1318,7 +1318,7 @@ export function dbTestimonialToStoreTestimonial(t: DbTestimonial): Testimonial {
 
 
 export function buildWhatsAppUrl(phone: string, message?: string): string {
-  const digits = phone.replace(/\\D/g, "");
+  const digits = phone.replace(/\D/g, "");
   const base = digits ? `https://wa.me/${digits}` : "https://wa.me/";
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
