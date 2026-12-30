@@ -29,7 +29,7 @@ import {
   sanitizeCardImageSrc,
   sanitizeIconImageSrc,
 } from "@/lib/bio-media";
-import { fetchBioSettings } from "@/lib/db";
+import { fetchBioSettings, fetchFooterSettings, buildWhatsAppUrl } from "@/lib/db";
 import { AiAssistantChat, OPEN_LIA_CHAT_EVENT } from "@/components/sections/AiAssistantChat";
 
 export const Route = createFileRoute("/bio")({
@@ -50,9 +50,11 @@ function BioPage() {
   const [bio, setBio] = useState<BioConfig>(DEFAULT_BIO);
   const [copied, setCopied] = useState(false);
   const [currentYear, setCurrentYear] = useState(2026);
+  const [whatsappPhone, setWhatsappPhone] = useState("");
 
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
+    void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {});
     void fetchBioSettings()
       .then((data) => setBio(data))
       .catch(() => {});
@@ -311,6 +313,8 @@ function BioPage() {
               }
 
               const isInternal = link.url.startsWith("/") || link.url.startsWith("#");
+              const isWhatsAppLink = /wa\\.me|whatsapp\\.com/i.test(link.url);
+              const linkHref = isWhatsAppLink ? buildWhatsAppUrl(whatsappPhone) : link.url;
               const effectiveStyle = resolveBioButtonStyle(link.style, bio.buttonStyle);
               const btnStyles = getBioButtonVisualClasses(effectiveStyle, link.highlight);
               const focusRoundedClass = effectiveStyle === "pill" ? "rounded-full" : "rounded-2xl";
@@ -357,7 +361,7 @@ function BioPage() {
 
                 return (
                   <a
-                    href={link.url}
+                    href={linkHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`block w-full focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
