@@ -60,6 +60,13 @@ export interface CatalogSettings {
   promoCards: { title: string; description: string; image: string; category: string }[];
 }
 
+const DEFAULT_CATALOG_PROMO_CARD = {
+  title: "Materiais para construir",
+  description: "Do básico ao acabamento",
+  image: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80",
+  category: "construcao",
+};
+
 export const DEFAULT_CATALOG_SETTINGS: CatalogSettings = {
   heroTitle: "Sua obra começa aqui.",
   heroSubtitle: "Encontre materiais, ferramentas e soluções para construir, reformar e transformar. Conte com a NS Aparecida em cada etapa.",
@@ -670,7 +677,7 @@ export async function fetchCatalogSettings(): Promise<CatalogSettings> {
       heroButtonLabel: clampStr(data["heroButtonLabel"], 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
       promoCards: [0, 1, 2].map((index) => {
         const card = cards[index] && typeof cards[index] === "object" ? cards[index] as Record<string, unknown> : {};
-        const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0];
+        const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD;
         return {
           title: clampStr(card["title"], 80, fallback.title),
           description: clampStr(card["description"], 140, fallback.description),
@@ -724,7 +731,7 @@ export async function saveCatalogSettingsInDb(settings: CatalogSettings): Promis
     heroBadge: clampStr(settings.heroBadge, 80, DEFAULT_CATALOG_SETTINGS.heroBadge),
     heroButtonLabel: clampStr(settings.heroButtonLabel, 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
     promoCards: settings.promoCards.slice(0, 3).map((card, index) => ({
-      title: clampStr(card.title, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).title),
+      title: clampStr(card.title, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_PROMO_CARD).title),
       description: clampStr(card.description, 140, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).description),
       image: clampStr(card.image, 150000, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).image),
       category: clampStr(card.category, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).category),
