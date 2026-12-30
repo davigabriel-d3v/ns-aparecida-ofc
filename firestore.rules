@@ -232,6 +232,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Public catalog banners; only administrators may change their content.
+    match /settings/catalog {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() &&
+        incoming().keys().hasAll(['heroTitle', 'heroSubtitle', 'heroImage', 'heroBadge', 'heroButtonLabel', 'promoCards', 'updatedAt']) &&
+        incoming().keys().hasOnly(['heroTitle', 'heroSubtitle', 'heroImage', 'heroBadge', 'heroButtonLabel', 'promoCards', 'updatedAt']) &&
+        incoming().heroTitle is string && incoming().heroTitle.size() <= 120 &&
+        incoming().heroSubtitle is string && incoming().heroSubtitle.size() <= 500 &&
+        incoming().heroImage is string && incoming().heroImage.size() <= 150000 &&
+        incoming().heroBadge is string && incoming().heroBadge.size() <= 80 &&
+        incoming().heroButtonLabel is string && incoming().heroButtonLabel.size() <= 60 &&
+        incoming().promoCards is list && incoming().promoCards.size() == 3 &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Settings: Lia Assistant
     match /settings/lia {
       allow get, list: if true;
