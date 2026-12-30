@@ -306,7 +306,7 @@ export function SiteFooter() {
               <Phone className="h-4 w-4 text-primary/80 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-slate-200">Telefone / WhatsApp</p>
-                <p className="text-xs text-slate-400">{footerSettings.phone}</p>
+                <p className="text-xs text-slate-400">{footerSettings.whatsappPhone || footerSettings.phone}</p>
               </div>
             </li>
           </ul>
