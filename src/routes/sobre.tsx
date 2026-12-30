@@ -22,6 +22,13 @@ import logoImg from "/uploads/download.png";
 import heroImg from "@/assets/hero-home-center.jpg";
 
 export const Route = createFileRoute("/sobre")({
+  head: () => ({
+    meta: [
+      { title: "Quem Somos | NS Aparecida Home Center em Tucumã–PA" },
+      { name: "description", content: "Conheça a NS Aparecida Home Center, loja de materiais de construção e produtos para reforma com atendimento em Tucumã, Pará." },
+    ],
+    links: [{ rel: "canonical", href: "https://ns-aparecida-live.vercel.app/sobre" }],
+  }),
   component: SobrePage,
 });
 
