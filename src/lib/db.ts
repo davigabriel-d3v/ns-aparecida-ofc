@@ -101,6 +101,108 @@ export const DEFAULT_CATALOG_SETTINGS: CatalogSettings = {
   ],
 };
 
+export interface BannerRecord {
+  id: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  buttonLabel: string;
+  buttonUrl: string;
+  active: boolean;
+  order: number;
+}
+
+export type BannerInput = Omit<BannerRecord, "id">;
+
+function normalizeBanner(id: string, data: Record<string, unknown>): BannerRecord {
+  return {
+    id,
+    title: clampStr(data["title"], 120, ""),
+    subtitle: clampStr(data["subtitle"], 300, ""),
+    image: clampStr(data["image"], 150000, ""),
+    buttonLabel: clampStr(data["buttonLabel"], 60, ""),
+    buttonUrl: clampStr(data["buttonUrl"], 1000, ""),
+    active: data["active"] !== false,
+    order: typeof data["order"] === "number" ? data["order"] : 0,
+  };
+}
+
+export async function fetchBanners(): Promise<BannerRecord[]> {
+  const path = "banners";
+  try {
+    const snap = await getDocs(collection(db, "banners"));
+    return snap.docs
+      .map((item) => normalizeBanner(item.id, item.data()))
+      .sort((a, b) => a.order - b.order);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export function subscribeBanners(
+  onChange: (banners: BannerRecord[]) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  return onSnapshot(
+    collection(db, "banners"),
+    (snap) => {
+      const items = snap.docs
+        .map((item) => normalizeBanner(item.id, item.data()))
+        .sort((a, b) => a.order - b.order);
+      onChange(items);
+    },
+    (error) => onError?.(error instanceof Error ? error : new Error("Não foi possível carregar os banners.")),
+  );
+}
+
+export async function createBannerInDb(input: BannerInput): Promise<string> {
+  const id = crypto.randomUUID();
+  const path = `banners/${id}`;
+  try {
+    await setDoc(doc(db, "banners", id), {
+      title: clampStr(input.title, 120, ""),
+      subtitle: clampStr(input.subtitle, 300, ""),
+      image: clampStr(input.image, 150000, ""),
+      buttonLabel: clampStr(input.buttonLabel, 60, ""),
+      buttonUrl: clampStr(input.buttonUrl, 1000, ""),
+      active: input.active,
+      order: input.order,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function updateBannerInDb(id: string, input: BannerInput): Promise<void> {
+  const path = `banners/${id}`;
+  try {
+    await updateDoc(doc(db, "banners", id), {
+      title: clampStr(input.title, 120, ""),
+      subtitle: clampStr(input.subtitle, 300, ""),
+      image: clampStr(input.image, 150000, ""),
+      buttonLabel: clampStr(input.buttonLabel, 60, ""),
+      buttonUrl: clampStr(input.buttonUrl, 1000, ""),
+      active: input.active,
+      order: input.order,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteBannerInDb(id: string): Promise<void> {
+  const path = `banners/${id}`;
+  try {
+    await deleteDoc(doc(db, "banners", id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export interface DbProduct {
   id: string;
   name: string;
