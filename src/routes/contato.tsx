@@ -18,6 +18,13 @@ import {
 import logoImg from "/uploads/download.png";
 
 export const Route = createFileRoute("/contato")({
+  head: () => ({
+    meta: [
+      { title: "Contato e Orçamento | NS Aparecida Home Center – Tucumã" },
+      { name: "description", content: "Fale com a NS Aparecida Home Center em Tucumã–PA. Tire dúvidas sobre produtos, consulte frete e prazo e solicite orçamento pelo WhatsApp." },
+    ],
+    links: [{ rel: "canonical", href: "https://ns-aparecida-live.vercel.app/contato" }],
+  }),
   component: ContatoPage,
 });
 
