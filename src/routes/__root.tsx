@@ -15,21 +15,49 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "../lib/auth-context";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 
+const BUSINESS_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": ["HomeAndConstructionBusiness", "Store"],
+  "@id": "https://ns-aparecida-live.vercel.app/#business",
+  name: "NS Aparecida Home Center",
+  url: "https://ns-aparecida-live.vercel.app/",
+  image: "https://ns-aparecida-live.vercel.app/uploads/download.png",
+  description: "Loja de materiais de construção, ferramentas, itens elétricos, hidráulicos, tintas e utilidades para construção e reforma em Tucumã, Pará. Orçamentos e condições de entrega sob consulta.",
+  telephone: "+5594991855391",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Tucumã",
+    addressRegion: "PA",
+    addressCountry: "BR",
+  },
+  areaServed: {
+    "@type": "City",
+    name: "Tucumã",
+    containedInPlace: { "@type": "State", name: "Pará" },
+  },
+  sameAs: ["https://www.instagram.com/aparecidamateriais/"],
+  knowsAbout: [
+    "Materiais de construção",
+    "Ferramentas e ferragens",
+    "Materiais elétricos",
+    "Materiais hidráulicos",
+    "Tintas e impermeabilizantes",
+    "Reforma e construção",
+  ],
+};
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          A página que você procura não existe ou foi movida.
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
+          <Link to="/" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">
+            Voltar ao início
           </Link>
         </div>
       </div>
@@ -47,11 +75,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">Esta página não carregou</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Ocorreu um erro. Atualize a página ou volte ao início.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -61,13 +87,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            Tentar novamente
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
+          <a href="/" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+            Voltar ao início
           </a>
         </div>
       </div>
@@ -80,14 +103,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "NS Aparecida Home Center | Materiais de Construção em Tucumã–PA" },
+      { name: "description", content: "Encontre materiais de construção, ferramentas, tintas, itens elétricos e hidráulicos na NS Aparecida Home Center, em Tucumã–PA. Consulte produtos, orçamento, frete e entrega pelo WhatsApp." },
+      { name: "author", content: "NS Aparecida Home Center" },
+      { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
+      { property: "og:site_name", content: "NS Aparecida Home Center" },
+      { property: "og:locale", content: "pt_BR" },
+      { property: "og:title", content: "NS Aparecida Home Center | Materiais de Construção em Tucumã–PA" },
+      { property: "og:description", content: "Materiais para construir e reformar em Tucumã–PA. Consulte o catálogo e solicite seu orçamento." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://ns-aparecida-live.vercel.app/" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -96,10 +122,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap",
       },
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -111,9 +134,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(BUSINESS_JSON_LD) }}
+        />
       </head>
       <body>
         {children}
@@ -130,7 +157,6 @@ function RootComponent() {
     <ErrorBoundary>
       <AuthProvider>
         <QueryClientProvider client={queryClient}>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </QueryClientProvider>
       </AuthProvider>
