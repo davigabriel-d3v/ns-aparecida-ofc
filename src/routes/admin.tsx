@@ -2307,17 +2307,16 @@ function AdminPage() {
           {/* AUTOMATION: VISUAL WHATSAPP FLOW */}
           {activeSection === "automation" && <WhatsAppAutomationFlow />}
 
-          {/* SITE SETTINGS: FOOTER */}
+          {/* SITE SETTINGS: FOOTER AND WHATSAPP */}
           {activeSection === "siteSettings" && (
             <form
               onSubmit={handleSaveFooterSettings}
               className="max-w-3xl bg-white border border-slate-200 rounded-xl p-6 space-y-6"
             >
               <div>
-                <h2 className="text-base font-bold text-slate-900">Informações do rodapé</h2>
+                <h2 className="text-base font-bold text-slate-900">Informações do site e WhatsApp</h2>
                 <p className="text-sm text-slate-500 mt-1">
-                  Edite os dados de atendimento exibidos no rodapé do site. As alterações serão
-                  publicadas após salvar.
+                  Edite os dados de atendimento e o número oficial do WhatsApp. O número será aplicado aos atalhos e contatos comerciais do site após salvar.
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -2370,6 +2369,18 @@ function AdminPage() {
                   className="bg-slate-50 border-slate-200"
                   placeholder="(11) 99999-9999"
                 />
+              </div>
+              <div className="space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                <label className="text-xs font-bold text-slate-800">Número oficial do WhatsApp</label>
+                <Input
+                  type="tel"
+                  value={footerSettings.whatsappPhone}
+                  onChange={(e) => setFooterSettings({ ...footerSettings, whatsappPhone: e.target.value })}
+                  maxLength={30}
+                  className="border-emerald-200 bg-white"
+                  placeholder="Ex.: 5511999999999"
+                />
+                <p className="text-xs leading-relaxed text-slate-600">Informe DDI + DDD + número, somente números ou com espaços e símbolos. Exemplo: 55 + DDD + telefone. Esse contato será usado nos botões, chamadas e finalizações de compra pelo WhatsApp em todo o site.</p>
               </div>
               <div className="pt-2 flex justify-end">
                 <Button type="submit" disabled={savingAction} className="gap-2 font-semibold">
