@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { AiAssistantChat } from "@/components/sections/AiAssistantChat";
 import { SiteFooter } from "@/components/sections/SiteFooter";
 import { subscribeProducts, subscribeCatalogSettings, DEFAULT_CATALOG_SETTINGS, type CatalogSettings, type DbProduct } from "@/lib/db";
-import { addItemToBudgetCart } from "@/lib/cart";
+import { addItemToBudgetCart, getBudgetCart, saveBudgetCart, clearBudgetCart, CART_UPDATED_EVENT, type CartBudgetItem } from "@/lib/cart";
 import logoImg from "/uploads/download.png";
 
 export const Route = createFileRoute("/produtos")({ component: ProdutosPage });
@@ -24,11 +24,23 @@ function ProdutosPage() {
   const [sortBy, setSortBy] = useState("recent");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [addedToast, setAddedToast] = useState<string | null>(null);
-  const [cartCount, setCartCount] = useState(0);
+  const [cartItems, setCartItems] = useState<CartBudgetItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartTotal = cartItems.reduce((sum, item) => sum + item.priceNum * item.quantity, 0);
+  const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [products, setProducts] = useState<DbProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [catalogSettings, setCatalogSettings] = useState<CatalogSettings>(DEFAULT_CATALOG_SETTINGS);
+
+  useEffect(() => {
+    const syncCart = () => setCartItems(getBudgetCart());
+    syncCart();
+    window.addEventListener(CART_UPDATED_EVENT, syncCart);
+    window.addEventListener("storage", syncCart);
+    return () => { window.removeEventListener(CART_UPDATED_EVENT, syncCart); window.removeEventListener("storage", syncCart); };
+  }, []);
 
   useEffect(() => {
     const unsubscribeSettings = subscribeCatalogSettings(
@@ -70,9 +82,22 @@ function ProdutosPage() {
   }, [products, selectedCategory, searchTerm, sortBy]);
 
   const handleAdd = (prod: DbProduct) => {
-    addItemToBudgetCart({ id: prod.id, name: prod.name, category: prod.category, priceNum: prod.priceNum, priceStr: prod.price });
-    setCartCount((count) => count + 1);
+    const next = addItemToBudgetCart({ id: prod.id, name: prod.name, category: prod.category, priceNum: prod.priceNum, priceStr: prod.price });
+    setCartItems(next);
     setAddedToast(prod.name);
+  };
+
+  const updateCartQuantity = (id: string, quantity: number) => {
+    const next = quantity <= 0 ? cartItems.filter((item) => item.id !== id) : cartItems.map((item) => item.id === id ? { ...item, quantity: Math.min(100000, quantity) } : item);
+    saveBudgetCart(next);
+    setCartItems(next);
+  };
+
+  const sendCartToWhatsApp = () => {
+    if (!cartItems.length) return;
+    const lines = cartItems.map((item) => "• " + item.name + " (" + item.category + ")\n  Quantidade: " + item.quantity + "\n  Valor unitário: " + (item.priceNum > 0 ? money(item.priceNum) : item.priceStr) + "\n  Subtotal: " + (item.priceNum > 0 ? money(item.priceNum * item.quantity) : "A consultar"));
+    const message = "Olá! Gostaria de solicitar um orçamento para os seguintes produtos:\n\n" + lines.join("\n\n") + "\n\n" + (cartTotal > 0 ? "Total estimado: " + money(cartTotal) + "\n" : "") + "Por favor, confirme disponibilidade, valores e entrega.";
+    window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -95,10 +120,7 @@ function ProdutosPage() {
             <Link to="/contato" className="hover:text-primary">Contato</Link>
           </nav>
           <div className="hidden md:flex items-center gap-2">
-            <Link to="/" hash="montador-orcamento" className="relative inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50">
-              <ShoppingCart className="h-4 w-4" /> Meu orçamento
-              {cartCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] text-white">{cartCount}</span>}
-            </Link>
+            <button type="button" onClick={() => setCartOpen(true)} className="relative inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-bold hover:bg-slate-50"><ShoppingCart className="h-4 w-4" /> Meu carrinho{cartCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] text-white">{cartCount}</span>}</button>
             <Button asChild className="rounded-full bg-primary hover:bg-primary/90 text-white gap-2"><a href="https://wa.me/" target="_blank" rel="noopener noreferrer"><WhatsAppIcon className="h-4 w-4" /> WhatsApp</a></Button>
           </div>
           <button onClick={() => setMobileMenuOpen((v) => !v)} className="md:hidden p-2 rounded-lg hover:bg-slate-100" aria-label="Abrir menu">{mobileMenuOpen ? <X /> : <Menu />}</button>
@@ -176,6 +198,15 @@ function ProdutosPage() {
       </main>
 
       {addedToast && <div className="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 z-50 flex items-center gap-3 rounded-2xl border border-primary/30 bg-white p-4 shadow-2xl sm:max-w-md"><CheckCircle2 className="h-5 w-5 shrink-0 text-primary"/><div className="min-w-0 flex-1 text-sm"><strong className="block truncate">{addedToast}</strong><span className="text-slate-500">Adicionado ao seu orçamento.</span></div><Link to="/" hash="montador-orcamento" className="shrink-0 text-xs font-extrabold text-primary underline">Ver orçamento</Link><button onClick={()=>setAddedToast(null)} aria-label="Fechar aviso"><X className="h-4 w-4 text-slate-400"/></button></div>}
+      {cartOpen && <div className="fixed inset-0 z-[70] flex justify-end bg-slate-950/50" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
+        <aside role="dialog" aria-modal="true" aria-label="Meu carrinho" className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><div><h2 className="text-xl font-black">Meu carrinho</h2><p className="text-xs text-slate-500">{cartCount} item(ns) selecionado(s)</p></div><button type="button" onClick={() => setCartOpen(false)} aria-label="Fechar carrinho" className="rounded-full p-2 hover:bg-slate-100"><X className="h-5 w-5"/></button></div>
+          <div className="flex-1 overflow-y-auto p-5">
+            {cartItems.length === 0 ? <div className="py-16 text-center"><ShoppingCart className="mx-auto h-12 w-12 text-slate-300"/><h3 className="mt-4 font-bold">Seu carrinho está vazio</h3><p className="mt-1 text-sm text-slate-500">Adicione produtos do catálogo para continuar.</p><Button className="mt-5 rounded-full bg-primary" onClick={() => setCartOpen(false)}>Continuar comprando</Button></div> : <div className="space-y-4">{cartItems.map((item) => <div key={item.id} className="flex gap-3 border-b border-slate-100 pb-4"><div className="min-w-0 flex-1"><p className="font-bold text-slate-900">{item.name}</p><p className="text-xs text-slate-500">{item.category}</p><p className="mt-1 text-sm font-semibold text-primary">{item.priceNum > 0 ? money(item.priceNum) : item.priceStr}</p><div className="mt-3 flex items-center gap-3"><button type="button" aria-label={"Diminuir quantidade de " + item.name} onClick={() => updateCartQuantity(item.id, item.quantity - 1)} className="h-8 w-8 rounded-full border border-slate-200 font-bold">−</button><span className="min-w-5 text-center text-sm font-bold">{item.quantity}</span><button type="button" aria-label={"Aumentar quantidade de " + item.name} onClick={() => updateCartQuantity(item.id, item.quantity + 1)} className="h-8 w-8 rounded-full border border-slate-200 font-bold">+</button><button type="button" onClick={() => updateCartQuantity(item.id, 0)} className="ml-auto text-xs font-semibold text-red-600 hover:underline">Remover</button></div></div><div className="text-right text-sm font-bold">{item.priceNum > 0 ? money(item.priceNum * item.quantity) : "A consultar"}</div></div>)}</div>}
+          </div>
+          {cartItems.length > 0 && <div className="space-y-3 border-t border-slate-200 p-5"><div className="flex items-center justify-between"><span className="font-semibold text-slate-600">Total estimado</span><strong className="text-xl font-black">{cartTotal > 0 ? money(cartTotal) : "A consultar"}</strong></div><p className="text-xs text-slate-500">Valores sujeitos à confirmação pela equipe. Frete e disponibilidade serão informados no atendimento.</p><Button onClick={sendCartToWhatsApp} className="h-12 w-full rounded-full bg-green-600 font-extrabold text-white hover:bg-green-700"><WhatsAppIcon className="mr-2 h-5 w-5"/> Finalizar pelo WhatsApp</Button><button type="button" onClick={() => { clearBudgetCart(); setCartItems([]); }} className="w-full text-xs font-semibold text-slate-500 hover:text-red-600">Esvaziar carrinho</button></div>}
+        </aside>
+      </div>}
       <SiteFooter />
       <AiAssistantChat />
     </div>
