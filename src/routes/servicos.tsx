@@ -262,7 +262,7 @@ function ServicosPage() {
               size="lg"
               className="bg-accent hover:bg-accent/90 text-white rounded-full gap-2 shadow-md font-bold"
             >
-              <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+              <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="h-5 w-5" /> Chamar no WhatsApp
               </a>
             </Button>
