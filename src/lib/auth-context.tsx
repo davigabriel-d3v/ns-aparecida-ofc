@@ -53,8 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const googleEmail = firebaseUser.providerData.find(
           (provider) => provider.providerId === "google.com" && provider.email,
         )?.email;
-        const verified =
-          firebaseUser.emailVerified || Boolean(googleEmail);
+        const verified = firebaseUser.emailVerified || Boolean(googleEmail);
 
         const allowed = await checkIsUserAdmin(
           firebaseUser.uid,

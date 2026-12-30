@@ -191,11 +191,7 @@ function BioPage() {
         />
       );
     }
-    return getIcon(
-      link.icon,
-      link.highlight,
-      effectiveStyle === "outline" && !link.highlight,
-    );
+    return getIcon(link.icon, link.highlight, effectiveStyle === "outline" && !link.highlight);
   };
 
   return (
@@ -317,8 +313,7 @@ function BioPage() {
               const isInternal = link.url.startsWith("/") || link.url.startsWith("#");
               const effectiveStyle = resolveBioButtonStyle(link.style, bio.buttonStyle);
               const btnStyles = getBioButtonVisualClasses(effectiveStyle, link.highlight);
-              const focusRoundedClass =
-                effectiveStyle === "pill" ? "rounded-full" : "rounded-2xl";
+              const focusRoundedClass = effectiveStyle === "pill" ? "rounded-full" : "rounded-2xl";
 
               const safeMapUrl =
                 effectiveStyle === "feature"
@@ -336,17 +331,12 @@ function BioPage() {
                     ? "Acesse esta seção da NS Aparecida Home Center."
                     : "Acesse nosso canal oficial para saber mais.";
 
-              const renderClickableWrapper = (
-                children: React.ReactNode,
-                extraClass = "",
-              ) => {
+              const renderClickableWrapper = (children: React.ReactNode, extraClass = "") => {
                 if (link.url === "#ia") {
                   return (
                     <button
                       type="button"
-                      onClick={() =>
-                        window.dispatchEvent(new CustomEvent(OPEN_LIA_CHAT_EVENT))
-                      }
+                      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_LIA_CHAT_EVENT))}
                       className={`block w-full text-left focus:outline-none focus:ring-2 focus:ring-primary ${focusRoundedClass} ${extraClass}`}
                     >
                       {children}
@@ -456,9 +446,7 @@ function BioPage() {
                     className={`w-full p-5 transition-all duration-200 flex flex-col gap-3.5 text-left group relative overflow-hidden ${btnStyles.container}`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div
-                        className={`p-3 transition-colors duration-200 ${btnStyles.iconBox}`}
-                      >
+                      <div className={`p-3 transition-colors duration-200 ${btnStyles.iconBox}`}>
                         {renderLinkIcon(link, effectiveStyle)}
                       </div>
                       <span
@@ -502,9 +490,7 @@ function BioPage() {
 
                     <div
                       className={`pt-3 border-t flex items-center justify-between text-xs font-semibold ${
-                        link.highlight
-                          ? "border-white/20 text-white"
-                          : "border-border text-primary"
+                        link.highlight ? "border-white/20 text-white" : "border-border text-primary"
                       }`}
                     >
                       <span>Clique para abrir</span>
@@ -518,9 +504,7 @@ function BioPage() {
                     className={`w-full p-4 transition-all duration-200 flex items-center justify-between group relative overflow-hidden ${btnStyles.container}`}
                   >
                     <div className="flex items-center gap-3.5 relative z-10">
-                      <div
-                        className={`p-2.5 transition-colors duration-200 ${btnStyles.iconBox}`}
-                      >
+                      <div className={`p-2.5 transition-colors duration-200 ${btnStyles.iconBox}`}>
                         {renderLinkIcon(link, effectiveStyle)}
                       </div>
                       <span className="font-semibold text-sm sm:text-base text-left tracking-tight">
@@ -535,9 +519,7 @@ function BioPage() {
                   </div>
                 );
 
-              return (
-                <div key={link.id}>{renderClickableWrapper(buttonContent)}</div>
-              );
+              return <div key={link.id}>{renderClickableWrapper(buttonContent)}</div>;
             })}
           </div>
 

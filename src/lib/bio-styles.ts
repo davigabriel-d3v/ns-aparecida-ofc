@@ -28,9 +28,7 @@ export function getBioButtonVisualClasses(
         iconBox: highlight
           ? "rounded-full bg-white/25 text-white"
           : "rounded-full bg-primary/10 text-primary group-hover:bg-primary/15",
-        arrow: highlight
-          ? "text-white/95"
-          : "text-slate-400 group-hover:text-primary",
+        arrow: highlight ? "text-white/95" : "text-slate-400 group-hover:text-primary",
       };
 
     case "outline":
@@ -41,9 +39,7 @@ export function getBioButtonVisualClasses(
         iconBox: highlight
           ? "rounded-lg bg-primary text-white"
           : "rounded-lg border border-slate-900/25 bg-transparent text-slate-900 group-hover:border-white/30 group-hover:text-white",
-        arrow: highlight
-          ? "text-primary"
-          : "text-slate-900 group-hover:text-white",
+        arrow: highlight ? "text-primary" : "text-slate-900 group-hover:text-white",
       };
 
     case "soft":
@@ -54,9 +50,7 @@ export function getBioButtonVisualClasses(
         iconBox: highlight
           ? "rounded-xl bg-white/15 text-white"
           : "rounded-xl bg-white text-primary shadow-xs",
-        arrow: highlight
-          ? "text-white/85"
-          : "text-slate-500 group-hover:text-primary",
+        arrow: highlight ? "text-white/85" : "text-slate-500 group-hover:text-primary",
       };
 
     case "hard":
@@ -78,9 +72,7 @@ export function getBioButtonVisualClasses(
         iconBox: highlight
           ? "rounded-xl bg-white/20 text-white"
           : "rounded-xl bg-primary/10 text-primary group-hover:bg-primary/15",
-        arrow: highlight
-          ? "text-white"
-          : "text-primary",
+        arrow: highlight ? "text-white" : "text-primary",
       };
 
     case "card":
@@ -92,9 +84,7 @@ export function getBioButtonVisualClasses(
         iconBox: highlight
           ? "rounded-lg bg-white/20 text-white"
           : "rounded-lg bg-slate-100 text-primary group-hover:bg-primary/10",
-        arrow: highlight
-          ? "text-white/90"
-          : "text-slate-400 group-hover:text-primary",
+        arrow: highlight ? "text-white/90" : "text-slate-400 group-hover:text-primary",
       };
   }
 }

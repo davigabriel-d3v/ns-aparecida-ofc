@@ -1,8 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-  Target, Eye, Heart, Award, Building2, Menu, X,
-  ArrowRight, CheckCircle2, MapPin
+  Target,
+  Eye,
+  Heart,
+  Award,
+  Building2,
+  Menu,
+  X,
+  ArrowRight,
+  CheckCircle2,
+  MapPin,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
@@ -52,22 +60,43 @@ function SobrePage() {
       <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3 group">
-            <img src={logoImg} alt="NS Aparecida Home Center" className="h-12 w-12 object-contain rounded-lg shadow-xs group-hover:scale-105 transition-transform" />
+            <img
+              src={logoImg}
+              alt="NS Aparecida Home Center"
+              className="h-12 w-12 object-contain rounded-lg shadow-xs group-hover:scale-105 transition-transform"
+            />
             <div className="flex flex-col">
-              <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground leading-tight">NS APARECIDA</span>
-              <span className="text-xs text-muted-foreground uppercase tracking-widest font-semibold">Home Center</span>
+              <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground leading-tight">
+                NS APARECIDA
+              </span>
+              <span className="text-xs text-muted-foreground uppercase tracking-widest font-semibold">
+                Home Center
+              </span>
             </div>
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-            <Link to="/" className="hover:text-primary transition-colors">Início</Link>
-            <Link to="/produtos" className="hover:text-primary transition-colors">Catálogo</Link>
-            <Link to="/servicos" className="hover:text-primary transition-colors">Serviços</Link>
-            <Link to="/sobre" className="text-primary font-bold">Quem Somos</Link>
-            <Link to="/contato" className="hover:text-primary transition-colors">Contato</Link>
+            <Link to="/" className="hover:text-primary transition-colors">
+              Início
+            </Link>
+            <Link to="/produtos" className="hover:text-primary transition-colors">
+              Catálogo
+            </Link>
+            <Link to="/servicos" className="hover:text-primary transition-colors">
+              Serviços
+            </Link>
+            <Link to="/sobre" className="text-primary font-bold">
+              Quem Somos
+            </Link>
+            <Link to="/contato" className="hover:text-primary transition-colors">
+              Contato
+            </Link>
           </nav>
 
-          <Button asChild className="hidden lg:inline-flex rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm">
+          <Button
+            asChild
+            className="hidden lg:inline-flex rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
+          >
             <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon className="h-4 w-4" />
               Orçamento WhatsApp
@@ -86,11 +115,41 @@ function SobrePage() {
         {mobileMenuOpen && (
           <div className="md:hidden border-b border-border bg-card px-4 py-4 space-y-3">
             <nav className="flex flex-col space-y-2">
-              <Link to="/" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Início</Link>
-              <Link to="/produtos" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Catálogo de Produtos</Link>
-              <Link to="/servicos" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Serviços</Link>
-              <Link to="/sobre" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md bg-primary/10 text-primary font-bold">Quem Somos</Link>
-              <Link to="/contato" onClick={() => setMobileMenuOpen(false)} className="px-3 py-2 rounded-md hover:bg-accent font-medium">Contato</Link>
+              <Link
+                to="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-md hover:bg-accent font-medium"
+              >
+                Início
+              </Link>
+              <Link
+                to="/produtos"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-md hover:bg-accent font-medium"
+              >
+                Catálogo de Produtos
+              </Link>
+              <Link
+                to="/servicos"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-md hover:bg-accent font-medium"
+              >
+                Serviços
+              </Link>
+              <Link
+                to="/sobre"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-md bg-primary/10 text-primary font-bold"
+              >
+                Quem Somos
+              </Link>
+              <Link
+                to="/contato"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-md hover:bg-accent font-medium"
+              >
+                Contato
+              </Link>
             </nav>
           </div>
         )}
@@ -106,10 +165,14 @@ function SobrePage() {
                 Construindo a Região com <span className="text-primary">Confiança</span> e Trabalho
               </h1>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                A NS Aparecida nasceu para ser a casa de quem constrói e reforma na região. Começamos como uma loja de bairro dedicada a quem fazia sua obra própria, e hoje somos referência em materiais de construção, ferramentas e utilidades para lares.
+                A NS Aparecida nasceu para ser a casa de quem constrói e reforma na região.
+                Começamos como uma loja de bairro dedicada a quem fazia sua obra própria, e hoje
+                somos referência em materiais de construção, ferramentas e utilidades para lares.
               </p>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                Nosso compromisso é simples: ser a loja onde o cliente resolve tudo em uma parada — do cimento à tinta final — com atendimento que entende de obra e entrega que cumpre o combinado.
+                Nosso compromisso é simples: ser a loja onde o cliente resolve tudo em uma parada —
+                do cimento à tinta final — com atendimento que entende de obra e entrega que cumpre
+                o combinado.
               </p>
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-border">
                 <div>
@@ -127,10 +190,16 @@ function SobrePage() {
               </div>
             </div>
             <div className="relative rounded-2xl overflow-hidden shadow-2xl border-4 border-primary/10">
-              <img src={heroImg} alt="Loja NS Aparecida" className="w-full h-[420px] object-cover" />
+              <img
+                src={heroImg}
+                alt="Loja NS Aparecida"
+                className="w-full h-[420px] object-cover"
+              />
               <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-slate-950/80 to-transparent p-6">
                 <p className="text-white font-bold text-lg">Nosso showroom completo</p>
-                <p className="text-slate-300 text-xs">Espaço amplo com orientação técnica para todas as etapas da obra.</p>
+                <p className="text-slate-300 text-xs">
+                  Espaço amplo com orientação técnica para todas as etapas da obra.
+                </p>
               </div>
             </div>
           </div>
@@ -148,7 +217,8 @@ function SobrePage() {
                 </div>
                 <h2 className="text-2xl font-bold">Nossa Missão</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  Facilitar a vida de quem constrói, reforma e decora, unindo a maior variedade de produtos da região a um atendimento técnico de verdade e à entrega mais confiável.
+                  Facilitar a vida de quem constrói, reforma e decora, unindo a maior variedade de
+                  produtos da região a um atendimento técnico de verdade e à entrega mais confiável.
                 </p>
               </CardContent>
             </Card>
@@ -160,7 +230,8 @@ function SobrePage() {
                 </div>
                 <h2 className="text-2xl font-bold">Nossa Visão</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  Ser o Home Center de referência na região, reconhecido pela qualidade dos produtos, pela facilidade de compra e pelo compromisso com o fim de cada obra.
+                  Ser o Home Center de referência na região, reconhecido pela qualidade dos
+                  produtos, pela facilidade de compra e pelo compromisso com o fim de cada obra.
                 </p>
               </CardContent>
             </Card>
@@ -173,14 +244,19 @@ function SobrePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
             <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">Nossos Valores</Badge>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">O Que Guia Nosso Trabalho</h2>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+              O Que Guia Nosso Trabalho
+            </h2>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {VALUES.map((val, i) => {
               const Icon = val.icon;
               return (
-                <div key={i} className="bg-card border border-border rounded-2xl p-6 space-y-4 hover:border-primary/40 transition-colors shadow-xs">
+                <div
+                  key={i}
+                  className="bg-card border border-border rounded-2xl p-6 space-y-4 hover:border-primary/40 transition-colors shadow-xs"
+                >
                   <div className="p-3 bg-primary/10 text-primary rounded-xl w-fit">
                     <Icon className="h-6 w-6" />
                   </div>
@@ -198,10 +274,15 @@ function SobrePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <h2 className="text-3xl font-extrabold tracking-tight">Vamos construir juntos?</h2>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            Venha conhecer nossa loja ou mande agora a sua lista de materiais que a gente cuida do resto.
+            Venha conhecer nossa loja ou mande agora a sua lista de materiais que a gente cuida do
+            resto.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full gap-2 font-bold shadow-md">
+            <Button
+              asChild
+              size="lg"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full gap-2 font-bold shadow-md"
+            >
               <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="h-5 w-5" /> Chamar no WhatsApp
               </a>

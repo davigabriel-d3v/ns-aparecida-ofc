@@ -32,15 +32,22 @@ export function ComoComprar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3">
           <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">Simples e Rápido</Badge>
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Como Comprar na NS Aparecida</h2>
-          <p className="text-sm sm:text-base text-muted-foreground">Siga 4 passos simples para ter seu material na obra sem complicação.</p>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+            Como Comprar na NS Aparecida
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Siga 4 passos simples para ter seu material na obra sem complicação.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {STEPS.map((step, i) => {
             const Icon = step.icon;
             return (
-              <div key={i} className="relative p-6 rounded-2xl border border-border bg-card hover:border-primary/50 transition-all shadow-xs text-center flex flex-col items-center space-y-4">
+              <div
+                key={i}
+                className="relative p-6 rounded-2xl border border-border bg-card hover:border-primary/50 transition-all shadow-xs text-center flex flex-col items-center space-y-4"
+              >
                 <div className="absolute top-4 right-4 text-3xl font-extrabold text-muted/50 select-none">
                   {String(i + 1).padStart(2, "0")}
                 </div>
@@ -58,7 +65,10 @@ export function ComoComprar() {
         </div>
 
         <div className="mt-10 sm:mt-12 text-center">
-          <Link to="/orcamento" className="inline-flex items-center font-bold text-primary hover:underline gap-2 text-sm sm:text-base">
+          <Link
+            to="/orcamento"
+            className="inline-flex items-center font-bold text-primary hover:underline gap-2 text-sm sm:text-base"
+          >
             Comece agora o seu Orçamento <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

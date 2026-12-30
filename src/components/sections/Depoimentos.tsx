@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
 import { Star, Quote, BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  saveStoredTestimonials,
-  type Testimonial,
-} from "@/lib/store";
+import { saveStoredTestimonials, type Testimonial } from "@/lib/store";
 import { subscribeTestimonials, dbTestimonialToStoreTestimonial } from "@/lib/db";
 
 export function Depoimentos() {
@@ -26,8 +23,12 @@ export function Depoimentos() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3">
           <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">Prova Social</Badge>
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">O Que Nossos Clientes Dizem</h2>
-          <p className="text-sm sm:text-base text-muted-foreground">Milhares de obras entregues com nossos materiais em toda a região.</p>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+            O Que Nossos Clientes Dizem
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Milhares de obras entregues com nossos materiais em toda a região.
+          </p>
         </div>
 
         <style>{`
@@ -93,7 +94,10 @@ export function Depoimentos() {
                       <div>
                         <p className="font-bold text-sm text-foreground flex items-center gap-1.5">
                           {t.name}
-                          <span className="verified-check text-primary" aria-label="Cliente verificado">
+                          <span
+                            className="verified-check text-primary"
+                            aria-label="Cliente verificado"
+                          >
                             <BadgeCheck className="h-4 w-4" />
                           </span>
                         </p>

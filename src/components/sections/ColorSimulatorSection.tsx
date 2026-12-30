@@ -6,7 +6,10 @@ import simulatorScreenshot from "@/assets/color-simulator-screenshot.png";
 
 export function ColorSimulatorSection() {
   return (
-    <section id="simulador-cores" className="py-14 sm:py-20 bg-slate-900 text-white relative overflow-hidden">
+    <section
+      id="simulador-cores"
+      className="py-14 sm:py-20 bg-slate-900 text-white relative overflow-hidden"
+    >
       {/* Background gradient accent */}
       <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 opacity-90"></div>
       <div className="absolute w-[300px] sm:w-[400px] h-[300px] sm:h-[400px] bg-primary/10 rounded-full blur-3xl -top-24 sm:-top-32 -right-24 sm:-right-32 pointer-events-none"></div>
@@ -50,7 +53,11 @@ export function ColorSimulatorSection() {
                 size="lg"
                 className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full gap-2 px-6 sm:px-7 shadow-lg text-sm sm:text-base transition-transform hover:scale-[1.02]"
               >
-                <a href="https://ns-aparecida-live.vercel.app/" target="_blank" rel="noopener noreferrer">
+                <a
+                  href="https://ns-aparecida-live.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <Camera className="h-4 w-4 sm:h-5 sm:w-5" />
                   Abrir Simulador de Cores
                   <ExternalLink className="h-3.5 w-3.5 opacity-80" />

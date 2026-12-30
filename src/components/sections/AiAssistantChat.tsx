@@ -76,7 +76,9 @@ export function AiAssistantChat() {
       let aiResponse = `Olá! Sou a ${liaConfig.name}. Como posso ajudar com sua obra hoje?`;
       const q = queryText.toLowerCase();
 
-      const matchedQA = liaConfig.customQA.find((qa) => qa.keyword && q.includes(qa.keyword.toLowerCase()));
+      const matchedQA = liaConfig.customQA.find(
+        (qa) => qa.keyword && q.includes(qa.keyword.toLowerCase()),
+      );
       const matchedProduct = liveProducts.find((p) =>
         p.name
           .toLowerCase()
@@ -94,10 +96,20 @@ export function AiAssistantChat() {
       } else if (q.includes("entrega") || q.includes("frete") || q.includes("obra")) {
         aiResponse =
           "Fazemos entrega rápida com frota própria em toda a região! Frete grátis para compras acima de R$ 300 com agendamento de horário na sua obra.";
-      } else if (q.includes("pagamento") || q.includes("cartão") || q.includes("parcelar") || q.includes("juros")) {
+      } else if (
+        q.includes("pagamento") ||
+        q.includes("cartão") ||
+        q.includes("parcelar") ||
+        q.includes("juros")
+      ) {
         aiResponse =
           "Você pode parcelar suas compras em até 10x sem juros no cartão de crédito, ou pagar via Pix e boleto com condições especiais.";
-      } else if (q.includes("endereço") || q.includes("onde") || q.includes("loja") || q.includes("horario")) {
+      } else if (
+        q.includes("endereço") ||
+        q.includes("onde") ||
+        q.includes("loja") ||
+        q.includes("horario")
+      ) {
         aiResponse =
           "Nossa loja física fica na Av. Principal, 1000 - Centro. Funcionamos de segunda a sexta das 07:30 às 18:00 e aos sábados das 08:00 às 14:00.";
       } else if (q.includes("cor") || q.includes("tinta") || q.includes("simulador")) {
@@ -142,7 +154,8 @@ export function AiAssistantChat() {
               </div>
               <div>
                 <h3 className="font-bold text-sm flex items-center gap-1.5">
-                  Assistente {liaConfig.name} <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block"></span>
+                  Assistente {liaConfig.name}{" "}
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block"></span>
                 </h3>
                 <p className="text-[11px] text-slate-400">{liaConfig.subtitle}</p>
               </div>
@@ -164,7 +177,9 @@ export function AiAssistantChat() {
               >
                 <div
                   className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
-                    m.sender === "user" ? "bg-accent text-white" : "bg-primary text-primary-foreground"
+                    m.sender === "user"
+                      ? "bg-accent text-white"
+                      : "bg-primary text-primary-foreground"
                   }`}
                 >
                   {m.sender === "user" ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
@@ -177,7 +192,9 @@ export function AiAssistantChat() {
                   }`}
                 >
                   <p>{m.text}</p>
-                  <span className={`block text-[10px] mt-1 opacity-70 ${m.sender === "user" ? "text-right" : "text-left"}`}>
+                  <span
+                    className={`block text-[10px] mt-1 opacity-70 ${m.sender === "user" ? "text-right" : "text-left"}`}
+                  >
                     {m.time}
                   </span>
                 </div>

@@ -182,8 +182,7 @@ service cloud.firestore {
 
     // Products Catalog
     match /products/{productId} {
-      allow get: if isValidId(productId);
-      allow list: if isSignedIn() || !isSignedIn();
+      allow get, list: if true;
       allow create: if isValidId(productId) &&
         isValidProduct(incoming()) &&
         incoming().createdAt == request.time &&
@@ -200,7 +199,7 @@ service cloud.firestore {
 
     // Product categories
     match /productCategories/{categoryId} {
-      allow get, list: if isSignedIn() || !isSignedIn();
+      allow get, list: if true;
       allow create: if isValidId(categoryId) &&
         incoming().keys().hasAll(['name', 'createdAt', 'updatedAt']) &&
         incoming().keys().hasOnly(['name', 'createdAt', 'updatedAt']) &&
@@ -221,7 +220,6 @@ service cloud.firestore {
 
     // Public footer content; only administrators may modify it.
     match /settings/footer {
-      // Footer data is public content; allow reads for guests and authenticated visitors.
       allow get, list: if true;
       allow create, update: if isAdmin() &&
         incoming().keys().hasAll(['address', 'hours', 'email', 'phone', 'updatedAt']) &&
@@ -236,7 +234,7 @@ service cloud.firestore {
 
     // Settings: Lia Assistant
     match /settings/lia {
-      allow get: if isSignedIn() || !isSignedIn();
+      allow get, list: if true;
       allow create: if isValidLiaSettings(incoming()) &&
         incoming().updatedAt == request.time &&
         isAdmin();
@@ -248,7 +246,7 @@ service cloud.firestore {
 
     // Settings: Bio Links Page
     match /settings/bio {
-      allow get: if isSignedIn() || !isSignedIn();
+      allow get, list: if true;
       allow create: if isValidBioSettings(incoming()) &&
         incoming().updatedAt == request.time &&
         isAdmin();
@@ -307,8 +305,7 @@ service cloud.firestore {
 
     // Customer Testimonials
     match /testimonials/{testimonialId} {
-      allow get: if isValidId(testimonialId);
-      allow list: if isSignedIn() || !isSignedIn();
+      allow get, list: if true;
       allow create: if isValidId(testimonialId) &&
         isValidTestimonial(incoming()) &&
         incoming().createdAt == request.time &&

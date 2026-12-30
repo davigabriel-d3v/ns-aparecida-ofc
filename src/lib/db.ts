@@ -37,7 +37,10 @@ import {
 
 export type ProductCategory = string;
 
-export interface ProductCategoryRecord { id: string; name: string; }
+export interface ProductCategoryRecord {
+  id: string;
+  name: string;
+}
 
 const DEFAULT_PRODUCT_CATEGORIES: ProductCategoryRecord[] = [
   { id: "construcao", name: "Materiais de Construção" },
@@ -135,7 +138,12 @@ function makeDocId(prefix: string): string {
 }
 
 function timestampToMs(ts: unknown): number {
-  if (ts && typeof ts === "object" && "toMillis" in ts && typeof (ts as Timestamp).toMillis === "function") {
+  if (
+    ts &&
+    typeof ts === "object" &&
+    "toMillis" in ts &&
+    typeof (ts as Timestamp).toMillis === "function"
+  ) {
     return (ts as Timestamp).toMillis();
   }
   return Date.now();
@@ -146,7 +154,13 @@ function normalizeCategory(cat: unknown): ProductCategory {
 }
 
 function categoryIdFromName(name: string): string {
-  const id = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+  const id = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
   return id || makeDocId("categoria");
 }
 
@@ -154,33 +168,44 @@ export async function fetchProductCategories(): Promise<ProductCategoryRecord[]>
   const path = "productCategories";
   try {
     const snap = await getDocs(query(collection(db, path), orderBy("name", "asc"), limit(100)));
-    const stored = snap.docs.map((d) => ({ id: d.id, name: clampStr(d.data()["name"], 80, d.id) })).filter((c) => c.name);
+    const stored = snap.docs
+      .map((d) => ({ id: d.id, name: clampStr(d.data()["name"], 80, d.id) }))
+      .filter((c) => c.name);
     const byId = new Map(DEFAULT_PRODUCT_CATEGORIES.map((c) => [c.id, c]));
     stored.forEach((c) => byId.set(c.id, c));
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  } catch (error) { handleFirestoreError(error, OperationType.LIST, path); }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
 }
 
 export async function createProductCategoryInDb(nameInput: string): Promise<string> {
   const name = clampStr(nameInput, 80);
   if (!name) throw new Error("Informe o nome da categoria.");
   const id = categoryIdFromName(name);
-  if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.id === id)) throw new Error("Essa categoria já existe.");
+  if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.id === id))
+    throw new Error("Essa categoria já existe.");
   const path = `productCategories/${id}`;
   try {
     const ref = doc(db, "productCategories", id);
     if ((await getDoc(ref)).exists()) throw new Error("Já existe uma categoria com esse nome.");
     await setDoc(ref, { name, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
     return id;
-  } catch (error) { handleFirestoreError(error, OperationType.CREATE, path); }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
 }
 
 export async function deleteProductCategoryInDb(idInput: string): Promise<void> {
   const id = idInput.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
-  if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.id === id)) throw new Error("As categorias padrão não podem ser excluídas.");
+  if (DEFAULT_PRODUCT_CATEGORIES.some((c) => c.id === id))
+    throw new Error("As categorias padrão não podem ser excluídas.");
   const path = `productCategories/${id}`;
-  try { await deleteDoc(doc(db, "productCategories", id)); }
-  catch (error) { handleFirestoreError(error, OperationType.DELETE, path); }
+  try {
+    await deleteDoc(doc(db, "productCategories", id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }
 
 export function defaultProductsAsDb(): DbProduct[] {
@@ -210,7 +235,8 @@ export async function fetchProducts(): Promise<DbProduct[]> {
         name: clampStr(data["name"], 150, "Produto"),
         category: normalizeCategory(data["category"]),
         price,
-        priceNum: typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
+        priceNum:
+          typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
         oldPrice: clampStr(data["oldPrice"], 40, ""),
         badge: clampStr(data["badge"], 40, ""),
         image: clampStr(data["image"], 150000, "/uploads/download.png"),
@@ -239,7 +265,8 @@ export function subscribeProducts(
           name: clampStr(data["name"], 150, "Produto"),
           category: normalizeCategory(data["category"]),
           price,
-          priceNum: typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
+          priceNum:
+            typeof data["priceNum"] === "number" ? data["priceNum"] : parsePriceToNumber(price),
           oldPrice: clampStr(data["oldPrice"], 40, ""),
           badge: clampStr(data["badge"], 40, ""),
           image: clampStr(data["image"], 150000, "/uploads/download.png"),
@@ -249,7 +276,11 @@ export function subscribeProducts(
       onChange(products);
     },
     (error) => {
-      onError?.(error instanceof Error ? error : new Error("Não foi possível carregar os produtos cadastrados."));
+      onError?.(
+        error instanceof Error
+          ? error
+          : new Error("Não foi possível carregar os produtos cadastrados."),
+      );
     },
   );
 }
@@ -508,10 +539,16 @@ export async function fetchBioSettings(): Promise<BioConfig> {
         if (rawCC != null && typeof rawCC === "object") {
           const cc = rawCC as Record<string, unknown>;
           return {
-            title: clampStr(cc["title"], 100, DEFAULT_CONTACT_CARD.title) || DEFAULT_CONTACT_CARD.title,
-            phoneLine: clampStr(cc["phoneLine"], 100, DEFAULT_CONTACT_CARD.phoneLine) || DEFAULT_CONTACT_CARD.phoneLine,
-            hoursLine: clampStr(cc["hoursLine"], 150, DEFAULT_CONTACT_CARD.hoursLine) || DEFAULT_CONTACT_CARD.hoursLine,
-            enabled: typeof cc["enabled"] === "boolean" ? cc["enabled"] : DEFAULT_CONTACT_CARD.enabled,
+            title:
+              clampStr(cc["title"], 100, DEFAULT_CONTACT_CARD.title) || DEFAULT_CONTACT_CARD.title,
+            phoneLine:
+              clampStr(cc["phoneLine"], 100, DEFAULT_CONTACT_CARD.phoneLine) ||
+              DEFAULT_CONTACT_CARD.phoneLine,
+            hoursLine:
+              clampStr(cc["hoursLine"], 150, DEFAULT_CONTACT_CARD.hoursLine) ||
+              DEFAULT_CONTACT_CARD.hoursLine,
+            enabled:
+              typeof cc["enabled"] === "boolean" ? cc["enabled"] : DEFAULT_CONTACT_CARD.enabled,
           };
         }
         return DEFAULT_CONTACT_CARD;
@@ -556,17 +593,19 @@ export async function saveBioSettingsInDb(config: BioConfig): Promise<void> {
         ...(linkStyle ? { style: linkStyle } : {}),
         ...(linkDesc ? { description: linkDesc } : {}),
         ...(safeIconImage ? { iconImage: safeIconImage } : {}),
-        ...(safeMapUrl
-          ? { cardMapUrl: safeMapUrl }
-          : safeImage
-            ? { cardImage: safeImage }
-            : {}),
+        ...(safeMapUrl ? { cardMapUrl: safeMapUrl } : safeImage ? { cardImage: safeImage } : {}),
       };
     }),
     contactCard: {
-      title: clampStr(config.contactCard?.title, 100, DEFAULT_CONTACT_CARD.title) || DEFAULT_CONTACT_CARD.title,
-      phoneLine: clampStr(config.contactCard?.phoneLine, 100, DEFAULT_CONTACT_CARD.phoneLine) || DEFAULT_CONTACT_CARD.phoneLine,
-      hoursLine: clampStr(config.contactCard?.hoursLine, 150, DEFAULT_CONTACT_CARD.hoursLine) || DEFAULT_CONTACT_CARD.hoursLine,
+      title:
+        clampStr(config.contactCard?.title, 100, DEFAULT_CONTACT_CARD.title) ||
+        DEFAULT_CONTACT_CARD.title,
+      phoneLine:
+        clampStr(config.contactCard?.phoneLine, 100, DEFAULT_CONTACT_CARD.phoneLine) ||
+        DEFAULT_CONTACT_CARD.phoneLine,
+      hoursLine:
+        clampStr(config.contactCard?.hoursLine, 150, DEFAULT_CONTACT_CARD.hoursLine) ||
+        DEFAULT_CONTACT_CARD.hoursLine,
       enabled: config.contactCard?.enabled !== false,
     },
     updatedAt: serverTimestamp(),
@@ -577,7 +616,6 @@ export async function saveBioSettingsInDb(config: BioConfig): Promise<void> {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
-
 
 export interface FooterSettings {
   address: string;
@@ -599,12 +637,21 @@ export async function fetchFooterSettings(): Promise<FooterSettings> {
     if (!snap.exists()) return DEFAULT_FOOTER_SETTINGS;
     const data = snap.data();
     return {
-      address: clampStr(data["address"], 250, DEFAULT_FOOTER_SETTINGS.address) || DEFAULT_FOOTER_SETTINGS.address,
-      hours: clampStr(data["hours"], 180, DEFAULT_FOOTER_SETTINGS.hours) || DEFAULT_FOOTER_SETTINGS.hours,
-      email: clampStr(data["email"], 160, DEFAULT_FOOTER_SETTINGS.email) || DEFAULT_FOOTER_SETTINGS.email,
-      phone: clampStr(data["phone"], 60, DEFAULT_FOOTER_SETTINGS.phone) || DEFAULT_FOOTER_SETTINGS.phone,
+      address:
+        clampStr(data["address"], 250, DEFAULT_FOOTER_SETTINGS.address) ||
+        DEFAULT_FOOTER_SETTINGS.address,
+      hours:
+        clampStr(data["hours"], 180, DEFAULT_FOOTER_SETTINGS.hours) ||
+        DEFAULT_FOOTER_SETTINGS.hours,
+      email:
+        clampStr(data["email"], 160, DEFAULT_FOOTER_SETTINGS.email) ||
+        DEFAULT_FOOTER_SETTINGS.email,
+      phone:
+        clampStr(data["phone"], 60, DEFAULT_FOOTER_SETTINGS.phone) || DEFAULT_FOOTER_SETTINGS.phone,
     };
-  } catch (error) { handleFirestoreError(error, OperationType.GET, path); }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
 }
 
 export async function saveFooterSettingsInDb(settings: FooterSettings): Promise<void> {
@@ -616,8 +663,11 @@ export async function saveFooterSettingsInDb(settings: FooterSettings): Promise<
     phone: clampStr(settings.phone, 60, DEFAULT_FOOTER_SETTINGS.phone),
     updatedAt: serverTimestamp(),
   };
-  try { await setDoc(doc(db, "settings", "footer"), payload); }
-  catch (error) { handleFirestoreError(error, OperationType.WRITE, path); }
+  try {
+    await setDoc(doc(db, "settings", "footer"), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
 }
 
 export async function createQuoteRequest(input: {
@@ -640,7 +690,9 @@ export async function createQuoteRequest(input: {
     quantity: Math.max(1, Math.min(100000, Math.floor(item.quantity || 1))),
   }));
   const total =
-    typeof input.totalEstimate === "number" && Number.isFinite(input.totalEstimate) && input.totalEstimate >= 0
+    typeof input.totalEstimate === "number" &&
+    Number.isFinite(input.totalEstimate) &&
+    input.totalEstimate >= 0
       ? Math.round(input.totalEstimate * 100) / 100
       : 0;
 
@@ -648,7 +700,8 @@ export async function createQuoteRequest(input: {
     clientName: clampStr(input.clientName, 120, "Cliente") || "Cliente",
     clientPhone: clampStr(input.clientPhone, 40, "Não informado") || "Não informado",
     clientAddress: clampStr(input.clientAddress, 250, ""),
-    itemsText: clampStr(input.itemsText, 4000, "Solicitação de orçamento") || "Solicitação de orçamento",
+    itemsText:
+      clampStr(input.itemsText, 4000, "Solicitação de orçamento") || "Solicitação de orçamento",
     items: cleanItems,
     totalEstimate: total,
     source: input.source,
@@ -915,7 +968,10 @@ export async function addAdminInDb(input: {
   email: string;
   name: string;
 }): Promise<void> {
-  const safeUid = input.uid.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+  const safeUid = input.uid
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 128);
   const email = clampStr(input.email.trim().toLowerCase(), 160);
   const name = clampStr(input.name.trim(), 120);
   if (!safeUid || safeUid.length < 4) {
@@ -978,7 +1034,10 @@ export async function fetchTestimonials(): Promise<DbTestimonial[]> {
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data();
-      const rating = typeof data["rating"] === "number" ? Math.max(1, Math.min(5, Math.round(data["rating"]))) : 5;
+      const rating =
+        typeof data["rating"] === "number"
+          ? Math.max(1, Math.min(5, Math.round(data["rating"])))
+          : 5;
       const name = clampStr(data["name"], 120, "Cliente");
       return {
         id: d.id,
@@ -1005,7 +1064,10 @@ export function subscribeTestimonials(
     (snap) => {
       const mapped = snap.docs.map((d) => {
         const data = d.data();
-        const rating = typeof data["rating"] === "number" ? Math.max(1, Math.min(5, Math.round(data["rating"]))) : 5;
+        const rating =
+          typeof data["rating"] === "number"
+            ? Math.max(1, Math.min(5, Math.round(data["rating"])))
+            : 5;
         const name = clampStr(data["name"], 120, "Cliente");
         return {
           id: d.id,
@@ -1019,7 +1081,9 @@ export function subscribeTestimonials(
       onChange(mapped);
     },
     (error) => {
-      onError?.(error instanceof Error ? error : new Error("Não foi possível sincronizar as avaliações."));
+      onError?.(
+        error instanceof Error ? error : new Error("Não foi possível sincronizar as avaliações."),
+      );
     },
   );
 }
@@ -1034,7 +1098,10 @@ export async function createTestimonialInDb(input: {
   const id = makeDocId("testi");
   const path = `testimonials/${id}`;
   const name = clampStr(input.name, 120, "Cliente") || "Cliente";
-  const initial = clampStr(input.initial, 10, name.charAt(0).toUpperCase() || "C") || name.charAt(0).toUpperCase() || "C";
+  const initial =
+    clampStr(input.initial, 10, name.charAt(0).toUpperCase() || "C") ||
+    name.charAt(0).toUpperCase() ||
+    "C";
   const rating = Math.max(1, Math.min(5, Math.round(input.rating || 5)));
   const payload = {
     name,
@@ -1066,7 +1133,10 @@ export async function updateTestimonialInDb(
   const safeId = id.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
   const path = `testimonials/${safeId}`;
   const name = clampStr(input.name, 120, "Cliente") || "Cliente";
-  const initial = clampStr(input.initial, 10, name.charAt(0).toUpperCase() || "C") || name.charAt(0).toUpperCase() || "C";
+  const initial =
+    clampStr(input.initial, 10, name.charAt(0).toUpperCase() || "C") ||
+    name.charAt(0).toUpperCase() ||
+    "C";
   const rating = Math.max(1, Math.min(5, Math.round(input.rating || 5)));
   const payload = {
     name,
@@ -1126,4 +1196,3 @@ export function dbTestimonialToStoreTestimonial(t: DbTestimonial): Testimonial {
     rating: t.rating,
   };
 }
-

@@ -23,18 +23,19 @@ function absoluteUrl(value: string, origin: string): string {
   }
 }
 
-export const Route = createFileRoute("/catalogo-feed[.]xml")({
+export const Route = createFileRoute("/catalogo-feed.xml")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         try {
           const origin = new URL(request.url).origin;
           const products = await fetchProducts();
-          const items = products.map((product) => {
-            const imageUrl = absoluteUrl(product.image, origin);
-            const productUrl = new URL("/produtos", origin).toString();
-            const price = product.priceNum.toFixed(2) + " BRL";
-            return `    <item>
+          const items = products
+            .map((product) => {
+              const imageUrl = absoluteUrl(product.image, origin);
+              const productUrl = new URL("/produtos", origin).toString();
+              const price = product.priceNum.toFixed(2) + " BRL";
+              return `    <item>
       <g:id>${escapeXml(product.id)}</g:id>
       <g:title>${escapeXml(product.name)}</g:title>
       <g:description>${escapeXml(product.desc || product.name)}</g:description>
@@ -45,7 +46,8 @@ export const Route = createFileRoute("/catalogo-feed[.]xml")({
       <g:price>${escapeXml(price)}</g:price>
       <g:product_type>${escapeXml(product.category)}</g:product_type>
     </item>`;
-          }).join("\n");
+            })
+            .join("\n");
           const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>

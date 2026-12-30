@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 
 export function useInViewReveal<T extends HTMLElement = HTMLDivElement>(
   delay = 0,
-  threshold = 0.15
+  threshold = 0.15,
 ) {
   const ref = useRef<T>(null);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function useInViewReveal<T extends HTMLElement = HTMLDivElement>(
           }
         });
       },
-      { threshold }
+      { threshold },
     );
 
     observer.observe(el);

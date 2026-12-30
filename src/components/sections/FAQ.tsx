@@ -28,8 +28,12 @@ export function FAQ() {
     <section id="faq" className="py-14 sm:py-20 bg-background">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10 sm:mb-12 space-y-3">
-          <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">Perguntas Frequentes</Badge>
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Tudo que você precisa saber</h2>
+          <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">
+            Perguntas Frequentes
+          </Badge>
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+            Tudo que você precisa saber
+          </h2>
         </div>
 
         <div className="space-y-4">
@@ -41,7 +45,9 @@ export function FAQ() {
                 aria-expanded={openIndex === i}
               >
                 <span>{item.q}</span>
-                <ChevronDown className={`h-5 w-5 text-primary shrink-0 transition-transform ${openIndex === i ? "rotate-180" : ""}`} />
+                <ChevronDown
+                  className={`h-5 w-5 text-primary shrink-0 transition-transform ${openIndex === i ? "rotate-180" : ""}`}
+                />
               </button>
               {openIndex === i && (
                 <div className="px-4 sm:px-5 pb-4 sm:pb-5 text-xs sm:text-sm text-muted-foreground leading-relaxed border-t border-border pt-4">

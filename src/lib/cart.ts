@@ -36,14 +36,15 @@ export function saveBudgetCart(items: CartBudgetItem[]): void {
   window.dispatchEvent(new CustomEvent(CART_UPDATED_EVENT));
 }
 
-export function addItemToBudgetCart(item: Omit<CartBudgetItem, "quantity">, qty = 1): CartBudgetItem[] {
+export function addItemToBudgetCart(
+  item: Omit<CartBudgetItem, "quantity">,
+  qty = 1,
+): CartBudgetItem[] {
   const current = getBudgetCart();
   const existing = current.find((i) => i.id === item.id || i.name === item.name);
   let next: CartBudgetItem[];
   if (existing) {
-    next = current.map((i) =>
-      i.id === existing.id ? { ...i, quantity: i.quantity + qty } : i,
-    );
+    next = current.map((i) => (i.id === existing.id ? { ...i, quantity: i.quantity + qty } : i));
   } else {
     next = [...current, { ...item, quantity: qty }];
   }
@@ -53,4 +54,8 @@ export function addItemToBudgetCart(item: Omit<CartBudgetItem, "quantity">, qty 
 
 export function clearBudgetCart(): void {
   saveBudgetCart([]);
+}
+
+export function getBudgetCartCount(): number {
+  return getBudgetCart().reduce((sum, item) => sum + item.quantity, 0);
 }

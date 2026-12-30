@@ -19,13 +19,7 @@ export interface LiaConfig {
   customQA: { keyword: string; response: string }[];
 }
 
-export type BioButtonStyle =
-  | "card"
-  | "pill"
-  | "outline"
-  | "soft"
-  | "hard"
-  | "feature";
+export type BioButtonStyle = "card" | "pill" | "outline" | "soft" | "hard" | "feature";
 
 export const BIO_BUTTON_STYLE_OPTIONS: {
   id: BioButtonStyle;
@@ -84,17 +78,72 @@ export interface BioConfig {
 }
 
 export const DEFAULT_PRODUCTS: Product[] = [
-  { id: 1, name: "Cimento CP II-Z 50kg", category: "construcao", price: "R$ 34,90", oldPrice: "R$ 39,90", badge: "Mais Vendido", image: "/uploads/download.png", desc: "Cimento de alta resistência para alicerces, contrapisos e lajes." },
-  { id: 2, name: "Furadeira de Impacto 650W Profissional", category: "ferramentas", price: "R$ 219,90", oldPrice: "R$ 269,90", badge: "15% OFF", image: "/uploads/download.png", desc: "Potência e durabilidade para perfurações em concreto, madeira e aço." },
-  { id: 3, name: "Tinta Acrílica Fosco 18L Branco Neve", category: "tintas", price: "R$ 189,90", oldPrice: "R$ 219,90", badge: "Oferta", image: "/uploads/download.png", desc: "Excelente cobertura, rendimento superior e acabamento impecável." },
-  { id: 4, name: "Kit Disjuntores e Caixa de Distribuição", category: "eletrica", price: "R$ 149,00", oldPrice: "R$ 179,00", badge: "Essencial", image: "/uploads/download.png", desc: "Segurança total para a rede elétrica residencial ou comercial." },
-  { id: 5, name: "Tubos e Conexões PVC Esgoto 100mm", category: "hidraulica", price: "R$ 45,90", oldPrice: "R$ 52,00", badge: "Qualidade", image: "/uploads/download.png", desc: "Sistemas hidráulicos resistentes com vedação perfeita." },
-  { id: 6, name: "Argamassa AC-III para Porcelanatos 20kg", category: "construcao", price: "R$ 38,50", oldPrice: "R$ 44,00", badge: "Destaque", image: "/uploads/download.png", desc: "Colagem ultra forte para pisos e revestimentos de grandes formatos." },
+  {
+    id: 1,
+    name: "Cimento CP II-Z 50kg",
+    category: "construcao",
+    price: "R$ 34,90",
+    oldPrice: "R$ 39,90",
+    badge: "Mais Vendido",
+    image: "/uploads/download.png",
+    desc: "Cimento de alta resistência para alicerces, contrapisos e lajes.",
+  },
+  {
+    id: 2,
+    name: "Furadeira de Impacto 650W Profissional",
+    category: "ferramentas",
+    price: "R$ 219,90",
+    oldPrice: "R$ 269,90",
+    badge: "15% OFF",
+    image: "/uploads/download.png",
+    desc: "Potência e durabilidade para perfurações em concreto, madeira e aço.",
+  },
+  {
+    id: 3,
+    name: "Tinta Acrílica Fosco 18L Branco Neve",
+    category: "tintas",
+    price: "R$ 189,90",
+    oldPrice: "R$ 219,90",
+    badge: "Oferta",
+    image: "/uploads/download.png",
+    desc: "Excelente cobertura, rendimento superior e acabamento impecável.",
+  },
+  {
+    id: 4,
+    name: "Kit Disjuntores e Caixa de Distribuição",
+    category: "eletrica",
+    price: "R$ 149,00",
+    oldPrice: "R$ 179,00",
+    badge: "Essencial",
+    image: "/uploads/download.png",
+    desc: "Segurança total para a rede elétrica residencial ou comercial.",
+  },
+  {
+    id: 5,
+    name: "Tubos e Conexões PVC Esgoto 100mm",
+    category: "hidraulica",
+    price: "R$ 45,90",
+    oldPrice: "R$ 52,00",
+    badge: "Qualidade",
+    image: "/uploads/download.png",
+    desc: "Sistemas hidráulicos resistentes com vedação perfeita.",
+  },
+  {
+    id: 6,
+    name: "Argamassa AC-III para Porcelanatos 20kg",
+    category: "construcao",
+    price: "R$ 38,50",
+    oldPrice: "R$ 44,00",
+    badge: "Destaque",
+    image: "/uploads/download.png",
+    desc: "Colagem ultra forte para pisos e revestimentos de grandes formatos.",
+  },
 ];
 
 export const DEFAULT_LIA: LiaConfig = {
   name: "Lia",
-  greeting: "Olá! Sou a Lia, assistente virtual da NS Aparecida Home Center. Como posso ajudar com sua obra, materiais ou orçamento hoje?",
+  greeting:
+    "Olá! Sou a Lia, assistente virtual da NS Aparecida Home Center. Como posso ajudar com sua obra, materiais ou orçamento hoje?",
   subtitle: "Especialista em Construção e Reformas",
   quickPrompts: [
     "Qual o preço do cimento?",
@@ -103,9 +152,21 @@ export const DEFAULT_LIA: LiaConfig = {
     "Onde fica a loja física?",
   ],
   customQA: [
-    { keyword: "cimento", response: "O Cimento CP II-Z 50kg está por R$ 34,90 com desconto para volume. Temos à pronta entrega!" },
-    { keyword: "entrega", response: "Fazemos entrega rápida com frota própria em toda a região. Frete grátis acima de R$ 300!" },
-    { keyword: "pagamento", response: "Parcelamos em até 10x sem juros no cartão de crédito, ou via Pix com condição especial." },
+    {
+      keyword: "cimento",
+      response:
+        "O Cimento CP II-Z 50kg está por R$ 34,90 com desconto para volume. Temos à pronta entrega!",
+    },
+    {
+      keyword: "entrega",
+      response:
+        "Fazemos entrega rápida com frota própria em toda a região. Frete grátis acima de R$ 300!",
+    },
+    {
+      keyword: "pagamento",
+      response:
+        "Parcelamos em até 10x sem juros no cartão de crédito, ou via Pix com condição especial.",
+    },
   ],
 };
 
@@ -116,12 +177,48 @@ export const DEFAULT_BIO: BioConfig = {
   buttonStyle: "card",
   links: [
     { id: "1", label: "Falar com a IA Lia (Chat)", url: "#ia", icon: "Sparkles", highlight: true },
-    { id: "2", label: "Simulador de Cores na Câmera", url: "https://ns-aparecida-live.vercel.app/", icon: "Palette", highlight: true },
-    { id: "3", label: "Orçamento via WhatsApp", url: "https://wa.me/", icon: "MessageCircle", highlight: false },
-    { id: "4", label: "Catálogo Completo de Produtos", url: "/produtos", icon: "Package", highlight: false },
-    { id: "5", label: "Simulador e Montador de Orçamento", url: "/orcamento", icon: "Calculator", highlight: false },
-    { id: "6", label: "Instagram Oficial", url: "https://instagram.com", icon: "Instagram", highlight: false },
-    { id: "7", label: "Como Chegar na Loja Física", url: "https://maps.google.com", icon: "MapPin", highlight: false },
+    {
+      id: "2",
+      label: "Simulador de Cores na Câmera",
+      url: "https://ns-aparecida-live.vercel.app/",
+      icon: "Palette",
+      highlight: true,
+    },
+    {
+      id: "3",
+      label: "Orçamento via WhatsApp",
+      url: "https://wa.me/",
+      icon: "MessageCircle",
+      highlight: false,
+    },
+    {
+      id: "4",
+      label: "Catálogo Completo de Produtos",
+      url: "/produtos",
+      icon: "Package",
+      highlight: false,
+    },
+    {
+      id: "5",
+      label: "Simulador e Montador de Orçamento",
+      url: "/orcamento",
+      icon: "Calculator",
+      highlight: false,
+    },
+    {
+      id: "6",
+      label: "Instagram Oficial",
+      url: "https://instagram.com",
+      icon: "Instagram",
+      highlight: false,
+    },
+    {
+      id: "7",
+      label: "Como Chegar na Loja Física",
+      url: "https://maps.google.com",
+      icon: "MapPin",
+      highlight: false,
+    },
   ],
 };
 
@@ -164,9 +261,7 @@ export function getStoredLia(): LiaConfig {
       customQA: Array.isArray(config.customQA)
         ? config.customQA.filter(
             (qa): qa is { keyword: string; response: string } =>
-              qa != null &&
-              typeof qa.keyword === "string" &&
-              typeof qa.response === "string",
+              qa != null && typeof qa.keyword === "string" && typeof qa.response === "string",
           )
         : DEFAULT_LIA.customQA,
     };
@@ -271,7 +366,8 @@ export const DEFAULT_TESTIMONIALS: Testimonial[] = [
     name: "Carlos Andrade",
     role: "Mestre de Obras",
     initial: "C",
-    content: "Já faz 10 anos que compro na NS Aparecida. Nunca me deixaram na mão: preço justo, entrega em dia e material de primeira linha. Recomendo de olhos fechados.",
+    content:
+      "Já faz 10 anos que compro na NS Aparecida. Nunca me deixaram na mão: preço justo, entrega em dia e material de primeira linha. Recomendo de olhos fechados.",
     rating: 5,
   },
   {
@@ -279,7 +375,8 @@ export const DEFAULT_TESTIMONIALS: Testimonial[] = [
     name: "Mariana Souza",
     role: "Arquiteta",
     initial: "M",
-    content: "O atendimento técnico é excelente. Orientam sobre quantidades, medidas e compatibilidade dos materiais, o que economiza muito tempo na obra.",
+    content:
+      "O atendimento técnico é excelente. Orientam sobre quantidades, medidas e compatibilidade dos materiais, o que economiza muito tempo na obra.",
     rating: 5,
   },
   {
@@ -287,7 +384,8 @@ export const DEFAULT_TESTIMONIALS: Testimonial[] = [
     name: "Roberto Lima",
     role: "Cliente de Construção Residencial",
     initial: "R",
-    content: "Fiz toda a construção da minha casa com eles. O orçamentista me ajudou com a lista completa de materiais e a entrega chegou certinha no prazo.",
+    content:
+      "Fiz toda a construção da minha casa com eles. O orçamentista me ajudou com a lista completa de materiais e a entrega chegou certinha no prazo.",
     rating: 4,
   },
 ];
@@ -311,4 +409,3 @@ export function saveStoredTestimonials(testimonials: Testimonial[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem("ns_testimonials", JSON.stringify(testimonials));
 }
-
