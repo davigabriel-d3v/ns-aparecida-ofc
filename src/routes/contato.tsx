@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Phone, MapPin, Clock, Menu, X, Send, CheckCircle2, Mail, Navigation } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { SiteFooter } from "@/components/sections/SiteFooter";
-import { createContactMessage } from "@/lib/db";
+import { createContactMessage, fetchFooterSettings, buildWhatsAppUrl } from "@/lib/db";
 
 import logoImg from "/uploads/download.png";
 
@@ -16,11 +16,10 @@ export const Route = createFileRoute("/contato")({
   component: ContatoPage,
 });
 
-// Constante única para o número real da loja (preencher quando disponível)
-const WHATSAPP_NUMBER = "";
-
 function ContatoPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [whatsappPhone, setWhatsappPhone] = useState("");
+  useEffect(() => { void fetchFooterSettings().then((settings) => setWhatsappPhone(settings.whatsappPhone)).catch(() => {}); }, []);
   const [formSent, setFormSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -55,7 +54,7 @@ function ContatoPage() {
     }
   };
 
-  const whatsappHref = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}` : "https://wa.me/";
+  const whatsappHref = buildWhatsAppUrl(whatsappPhone);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
@@ -103,7 +102,7 @@ function ContatoPage() {
             asChild
             className="hidden lg:inline-flex rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
           >
-            <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
               <WhatsAppIcon className="h-4 w-4" />
               Orçamento WhatsApp
             </a>
