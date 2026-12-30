@@ -335,6 +335,15 @@ export function SiteFooter() {
             <p>© {currentYear} NS Aparecida Home Center. Todos os direitos reservados.</p>
           </div>
           <div className="flex items-center gap-4">
+            <Link to="/politica-de-privacidade" className="hover:text-white transition-colors">
+              Privacidade
+            </Link>
+            <Link to="/termos-de-uso" className="hover:text-white transition-colors">
+              Termos de Uso
+            </Link>
+            <Link to="/entrega-trocas-e-devolucoes" className="hover:text-white transition-colors">
+              Entrega e Trocas
+            </Link>
             <Link to="/bio" className="hover:text-white transition-colors">
               Central da Loja / Bio
             </Link>
