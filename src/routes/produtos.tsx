@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AiAssistantChat } from "@/components/sections/AiAssistantChat";
 import { SiteFooter } from "@/components/sections/SiteFooter";
-import { subscribeProducts, type DbProduct } from "@/lib/db";
+import { subscribeProducts, subscribeCatalogSettings, DEFAULT_CATALOG_SETTINGS, type CatalogSettings, type DbProduct } from "@/lib/db";
 import { addItemToBudgetCart } from "@/lib/cart";
 import logoImg from "/uploads/download.png";
 
@@ -28,13 +28,21 @@ function ProdutosPage() {
   const [products, setProducts] = useState<DbProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [catalogSettings, setCatalogSettings] = useState<CatalogSettings>(DEFAULT_CATALOG_SETTINGS);
 
   useEffect(() => {
+    const unsubscribeSettings = subscribeCatalogSettings(
+      setCatalogSettings,
+      (error) => console.error("Erro ao carregar banners do catálogo:", error),
+    );
     const unsubscribe = subscribeProducts(
       (items) => { setProducts(items); setIsLoading(false); setLoadError(null); },
       (error) => { setLoadError(error.message || "Não foi possível carregar o catálogo."); setIsLoading(false); },
     );
-    return unsubscribe;
+    return () => {
+      unsubscribe();
+      unsubscribeSettings();
+    };
   }, []);
 
   useEffect(() => {
@@ -100,15 +108,15 @@ function ProdutosPage() {
 
       <main className="flex-1">
         <section className="relative overflow-hidden bg-slate-800 text-white">
-          <div className="absolute inset-0 opacity-25 bg-[url('https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=2000&q=85')] bg-cover bg-center" />
+          <div className="absolute inset-0 opacity-25 bg-cover bg-center" style={{ backgroundImage: `url("${catalogSettings.heroImage}")` }} />
           <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-800/95 to-slate-800/55" />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
             <div className="max-w-2xl">
-              <Badge className="mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15"><Sparkles className="h-3 w-3 mr-1" /> Tudo para sua obra</Badge>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.05] tracking-tight">Sua obra começa <span className="text-primary">aqui.</span></h1>
-              <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-slate-100/85">Encontre materiais, ferramentas e soluções para construir, reformar e transformar. Conte com a NS Aparecida em cada etapa.</p>
+              <Badge className="mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15"><Sparkles className="h-3 w-3 mr-1" /> {catalogSettings.heroBadge}</Badge>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.05] tracking-tight">{catalogSettings.heroTitle}</h1>
+              <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-slate-100/85">{catalogSettings.heroSubtitle}</p>
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <a href="#catalogo" className="inline-flex justify-center items-center gap-2 rounded-full bg-primary px-6 py-3.5 font-extrabold text-slate-900 hover:bg-primary/90 transition-colors">Explorar produtos <ArrowRight className="h-4 w-4" /></a>
+                <a href="#catalogo" className="inline-flex justify-center items-center gap-2 rounded-full bg-primary px-6 py-3.5 font-extrabold text-slate-900 hover:bg-primary/90 transition-colors">{catalogSettings.heroButtonLabel} <ArrowRight className="h-4 w-4" /></a>
                 <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" className="inline-flex justify-center items-center gap-2 rounded-full border border-white/30 px-6 py-3.5 font-bold text-white hover:bg-white/10"><WhatsAppIcon className="h-4 w-4" /> Pedir orçamento</a>
               </div>
               <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs sm:text-sm font-medium text-slate-100/80"><span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Compra com confiança</span><span className="inline-flex items-center gap-2"><Truck className="h-4 w-4 text-primary" /> Entrega para sua obra</span><span className="inline-flex items-center gap-2"><Headphones className="h-4 w-4 text-primary" /> Atendimento próximo</span></div>
@@ -125,7 +133,7 @@ function ProdutosPage() {
         <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-14 pb-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6"><div><p className="text-xs font-black uppercase tracking-[.2em] text-primary">Compre com praticidade</p><h2 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight">Encontre o que precisa</h2><p className="mt-1 text-sm text-slate-500">Pesquise no catálogo ou navegue pelas categorias.</p></div><a href="https://wa.me/" target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-primary hover:text-slate-900 inline-flex items-center gap-2">Precisa de ajuda? Fale conosco <ArrowRight className="h-4 w-4" /></a></div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[{name:"Materiais para construir",desc:"Do básico ao acabamento",image:"https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80",term:"construção"},{name:"Ferramentas para todo projeto",desc:"Equipamentos para fazer acontecer",image:"https://images.unsplash.com/photo-1581147036324-c1c89c2c8b5c?auto=format&fit=crop&w=900&q=80",term:"ferramentas"},{name:"Acabamento e renovação",desc:"Detalhes que transformam ambientes",image:"https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=80",term:"tintas"}].slice(0,2).map((item) => <button key={item.name} onClick={() => { const match = categories.find((c) => c.toLocaleLowerCase("pt-BR").includes(item.term)); if (match) { setSelectedCategory(match); document.getElementById("catalogo")?.scrollIntoView({behavior:"smooth"}); } }} className="group relative h-40 sm:h-48 overflow-hidden rounded-2xl bg-slate-800 text-left"><img src={item.image} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" onError={(e) => { e.currentTarget.style.display = "none"; }} /><div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 to-slate-950/15" /><div className="relative flex h-full flex-col justify-end p-5 text-white"><span className="text-lg font-black">{item.name}</span><span className="text-xs text-white/75">{item.desc}</span></div></button>)}
+            {catalogSettings.promoCards.map((item, index) => <button key={index} onClick={() => { const match = categories.find((c) => c === item.category || c.toLocaleLowerCase("pt-BR") === item.category.toLocaleLowerCase("pt-BR")); if (match) { setSelectedCategory(match); document.getElementById("catalogo")?.scrollIntoView({behavior:"smooth"}); } }} className="group relative h-40 sm:h-48 overflow-hidden rounded-2xl bg-slate-800 text-left"><img src={item.image} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" onError={(e) => { e.currentTarget.style.display = "none"; }} /><div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 to-slate-950/15" /><div className="relative flex h-full flex-col justify-end p-5 text-white"><span className="text-lg font-black">{item.title}</span><span className="text-xs text-white/75">{item.description}</span></div></button>)}
           </div>
         </section>
 
