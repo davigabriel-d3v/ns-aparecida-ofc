@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AiAssistantChat } from "@/components/sections/AiAssistantChat";
 import { SiteFooter } from "@/components/sections/SiteFooter";
-import { subscribeProducts, subscribeCatalogSettings, fetchFooterSettings, buildWhatsAppUrl, DEFAULT_CATALOG_SETTINGS, type CatalogSettings, type DbProduct } from "@/lib/db";
+import { subscribeProducts, subscribeCatalogSettings, subscribeBanners, fetchFooterSettings, buildWhatsAppUrl, DEFAULT_CATALOG_SETTINGS, type CatalogSettings, type DbProduct, type BannerRecord } from "@/lib/db";
 import { addItemToBudgetCart, getBudgetCart, saveBudgetCart, clearBudgetCart, CART_UPDATED_EVENT, type CartBudgetItem } from "@/lib/cart";
 import logoImg from "/uploads/download.png";
 
@@ -33,6 +33,8 @@ function ProdutosPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [catalogSettings, setCatalogSettings] = useState<CatalogSettings>(DEFAULT_CATALOG_SETTINGS);
+  const [banners, setBanners] = useState<BannerRecord[]>([]);
+  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
   const [whatsappPhone, setWhatsappPhone] = useState("");
 
   useEffect(() => {
@@ -52,7 +54,11 @@ function ProdutosPage() {
   useEffect(() => {
     const unsubscribeSettings = subscribeCatalogSettings(
       setCatalogSettings,
-      (error) => console.error("Erro ao carregar banners do catálogo:", error),
+      (error) => console.error("Erro ao carregar destaques do catálogo:", error),
+    );
+    const unsubscribeBanners = subscribeBanners(
+      setBanners,
+      (error) => console.error("Erro ao carregar banners:", error),
     );
     const unsubscribe = subscribeProducts(
       (items) => { setProducts(items); setIsLoading(false); setLoadError(null); },
@@ -61,6 +67,7 @@ function ProdutosPage() {
     return () => {
       unsubscribe();
       unsubscribeSettings();
+      unsubscribeBanners();
     };
   }, []);
 
@@ -69,6 +76,23 @@ function ProdutosPage() {
     const timeoutId = window.setTimeout(() => setAddedToast(null), 3500);
     return () => window.clearTimeout(timeoutId);
   }, [addedToast]);
+
+  const activeBanners = useMemo(
+    () => banners.filter((banner) => banner.active && banner.image).sort((a, b) => a.order - b.order),
+    [banners],
+  );
+
+  useEffect(() => {
+    setActiveBannerIndex(0);
+  }, [activeBanners.length]);
+
+  useEffect(() => {
+    if (activeBanners.length < 2) return;
+    const timer = window.setInterval(() => {
+      setActiveBannerIndex((current) => (current + 1) % activeBanners.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [activeBanners.length]);
 
   const categories = useMemo(
     () => Array.from(new Set(products.map((p) => p.category).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt-BR")),
@@ -136,22 +160,61 @@ function ProdutosPage() {
       </header>
 
       <main className="flex-1">
-        <section className="relative overflow-hidden bg-slate-800 text-white">
-          <div className="absolute inset-0 opacity-25 bg-cover bg-center" style={{ backgroundImage: `url("${catalogSettings.heroImage}")` }} />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-800/95 to-slate-800/55" />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
-            <div className="max-w-2xl">
-              <Badge className="mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15"><Sparkles className="h-3 w-3 mr-1" /> {catalogSettings.heroBadge}</Badge>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.05] tracking-tight">{catalogSettings.heroTitle}</h1>
-              <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-slate-100/85">{catalogSettings.heroSubtitle}</p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <a href="#catalogo" className="inline-flex justify-center items-center gap-2 rounded-full bg-primary px-6 py-3.5 font-extrabold text-slate-900 hover:bg-primary/90 transition-colors">{catalogSettings.heroButtonLabel} <ArrowRight className="h-4 w-4" /></a>
-                <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer" className="inline-flex justify-center items-center gap-2 rounded-full border border-white/30 px-6 py-3.5 font-bold text-white hover:bg-white/10"><WhatsAppIcon className="h-4 w-4" /> Pedir orçamento</a>
+        {activeBanners.length > 0 ? (
+          <section className="relative isolate min-h-[340px] overflow-hidden bg-slate-900 text-white sm:min-h-[430px]">
+            {activeBanners.map((banner, index) => (
+              <div key={banner.id} className={`absolute inset-0 transition-opacity duration-700 ${index === activeBannerIndex ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+                <img src={banner.image} alt="" className="h-full w-full object-cover" />
               </div>
-              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs sm:text-sm font-medium text-slate-100/80"><span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Compra com confiança</span><span className="inline-flex items-center gap-2"><Truck className="h-4 w-4 text-primary" /> Entrega para sua obra</span><span className="inline-flex items-center gap-2"><Headphones className="h-4 w-4 text-primary" /> Atendimento próximo</span></div>
+            ))}
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/70 to-slate-900/20" />
+            {(() => {
+              const banner = activeBanners[activeBannerIndex] ?? activeBanners[0];
+              if (!banner) return null;
+              const isExternal = /^https?:\/\//i.test(banner.buttonUrl);
+              return (
+                <div className="relative mx-auto flex min-h-[340px] max-w-7xl items-center px-4 py-14 sm:min-h-[430px] sm:px-6 lg:px-8">
+                  <div className="max-w-2xl">
+                    <Badge className="mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15">NS Aparecida Home Center</Badge>
+                    <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{banner.title}</h1>
+                    {banner.subtitle && <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-100/90 sm:text-lg">{banner.subtitle}</p>}
+                    {banner.buttonLabel && <a href={banner.buttonUrl || "#catalogo"} target={isExternal ? "_blank" : undefined} rel={isExternal ? "noopener noreferrer" : undefined} className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-extrabold text-slate-950 transition-colors hover:bg-primary/90">{banner.buttonLabel}<ArrowRight className="h-4 w-4" /></a>}
+                  </div>
+                </div>
+              );
+            })()}
+            {activeBanners.length > 1 && (
+              <>
+                <div className="absolute bottom-5 left-4 right-4 z-10 mx-auto flex max-w-7xl items-center justify-between sm:left-6 sm:right-6 lg:left-8 lg:right-8">
+                  <div className="flex items-center gap-2">
+                    {activeBanners.map((banner, index) => <button key={banner.id} type="button" aria-label={`Mostrar banner ${index + 1}`} onClick={() => setActiveBannerIndex(index)} className={`h-2.5 rounded-full transition-all ${index === activeBannerIndex ? "w-8 bg-primary" : "w-2.5 bg-white/60"}`} />)}
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" aria-label="Banner anterior" onClick={() => setActiveBannerIndex((current) => (current - 1 + activeBanners.length) % activeBanners.length)} className="rounded-full border border-white/40 bg-slate-950/30 px-3 py-2 text-xs font-bold text-white hover:bg-white/15">Anterior</button>
+                    <button type="button" aria-label="Próximo banner" onClick={() => setActiveBannerIndex((current) => (current + 1) % activeBanners.length)} className="rounded-full border border-white/40 bg-slate-950/30 px-3 py-2 text-xs font-bold text-white hover:bg-white/15">Próximo</button>
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+        ) : (
+          <section className="relative overflow-hidden bg-slate-800 text-white">
+            <div className="absolute inset-0 opacity-25 bg-cover bg-center" style={{ backgroundImage: `url("${catalogSettings.heroImage}")` }} />
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-800/95 to-slate-800/55" />
+            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+              <div className="max-w-2xl">
+                <Badge className="mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15"><Sparkles className="h-3 w-3 mr-1" /> {catalogSettings.heroBadge}</Badge>
+                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.05] tracking-tight">{catalogSettings.heroTitle}</h1>
+                <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-slate-100/85">{catalogSettings.heroSubtitle}</p>
+                <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                  <a href="#catalogo" className="inline-flex justify-center items-center gap-2 rounded-full bg-primary px-6 py-3.5 font-extrabold text-slate-900 hover:bg-primary/90 transition-colors">{catalogSettings.heroButtonLabel} <ArrowRight className="h-4 w-4" /></a>
+                  <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer" className="inline-flex justify-center items-center gap-2 rounded-full border border-white/30 px-6 py-3.5 font-bold text-white hover:bg-white/10"><WhatsAppIcon className="h-4 w-4" /> Pedir orçamento</a>
+                </div>
+                <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs sm:text-sm font-medium text-slate-100/80"><span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" /> Compra com confiança</span><span className="inline-flex items-center gap-2"><Truck className="h-4 w-4 text-primary" /> Entrega para sua obra</span><span className="inline-flex items-center gap-2"><Headphones className="h-4 w-4 text-primary" /> Atendimento próximo</span></div>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl bg-white p-4 sm:p-5 shadow-lg shadow-slate-900/5 border border-slate-100">
