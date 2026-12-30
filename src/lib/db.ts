@@ -654,12 +654,14 @@ export interface FooterSettings {
   hours: string;
   email: string;
   phone: string;
+  whatsappPhone: string;
 }
 export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
   address: "Av. Principal, 1000 - Centro - São Paulo / SP",
   hours: "Seg a Sex: 07:30 - 18:00 · Sáb: 08:00 - 14:00",
   email: "contato@nsaparecidahomecenter.com.br",
   phone: "(11) 99999-9999",
+  whatsappPhone: "",
 };
 
 export async function fetchCatalogSettings(): Promise<CatalogSettings> {
@@ -763,6 +765,7 @@ export async function fetchFooterSettings(): Promise<FooterSettings> {
         DEFAULT_FOOTER_SETTINGS.email,
       phone:
         clampStr(data["phone"], 60, DEFAULT_FOOTER_SETTINGS.phone) || DEFAULT_FOOTER_SETTINGS.phone,
+      whatsappPhone: clampStr(data["whatsappPhone"], 30, ""),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -776,6 +779,7 @@ export async function saveFooterSettingsInDb(settings: FooterSettings): Promise<
     hours: clampStr(settings.hours, 180, DEFAULT_FOOTER_SETTINGS.hours),
     email: clampStr(settings.email, 160, DEFAULT_FOOTER_SETTINGS.email),
     phone: clampStr(settings.phone, 60, DEFAULT_FOOTER_SETTINGS.phone),
+    whatsappPhone: clampStr(settings.whatsappPhone, 30, ""),
     updatedAt: serverTimestamp(),
   };
   try {
@@ -1310,4 +1314,11 @@ export function dbTestimonialToStoreTestimonial(t: DbTestimonial): Testimonial {
     content: t.content,
     rating: t.rating,
   };
+}
+
+
+export function buildWhatsAppUrl(phone: string, message?: string): string {
+  const digits = phone.replace(/\\D/g, "");
+  const base = digits ? `https://wa.me/${digits}` : "https://wa.me/";
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
