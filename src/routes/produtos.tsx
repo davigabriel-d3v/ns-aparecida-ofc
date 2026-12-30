@@ -145,7 +145,7 @@ function ProdutosPage() {
         </div>
       )}
 
-      <main className="flex-1 py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full space-y-10 opacity-0 animate-[fadeIn_0.8s_ease-out_forwards]">
+      <main className="flex-1 py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full space-y-10">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-border pb-8">
           <div>
             <Badge className="bg-primary/20 text-primary font-bold px-3 py-1 mb-2">Catálogo Completo</Badge>
