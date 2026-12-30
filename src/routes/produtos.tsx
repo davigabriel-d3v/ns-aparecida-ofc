@@ -219,26 +219,27 @@ function ProdutosPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-slate-900 flex flex-col font-sans">
-      <div className="bg-slate-900 text-white text-xs sm:text-sm py-2.5 px-4 text-center font-medium">
-        <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-          <Truck className="h-4 w-4 text-primary" /> Atendimento próximo, orçamento rápido e entrega
-          para sua obra. <span className="text-primary">Fale com nossa equipe.</span>
+      <div className="bg-slate-900 text-white text-[11px] sm:text-sm py-1.5 sm:py-2.5 px-3 sm:px-4 text-center font-medium">
+        <span className="inline-flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2 gap-y-0.5 sm:gap-y-1">
+          <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" /> Atendimento próximo,
+          orçamento rápido e entrega para sua obra.{" "}
+          <span className="text-primary">Fale com nossa equipe.</span>
         </span>
       </div>
 
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[76px] flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3 shrink-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[76px] flex items-center justify-between gap-3 sm:gap-4">
+          <Link to="/" className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <img
               src={logoImg}
               alt="NS Aparecida Home Center"
-              className="h-11 w-11 object-contain rounded-xl"
+              className="h-9 w-9 sm:h-11 sm:w-11 object-contain rounded-xl"
             />
             <span className="flex flex-col">
-              <strong className="text-base sm:text-lg tracking-tight leading-tight">
+              <strong className="text-sm sm:text-lg tracking-tight leading-tight">
                 NS APARECIDA
               </strong>
-              <span className="text-[10px] text-slate-500 uppercase tracking-[.2em] font-bold">
+              <span className="text-[9px] sm:text-[10px] text-slate-500 uppercase tracking-[.18em] sm:tracking-[.2em] font-bold">
                 Home Center
               </span>
             </span>
@@ -331,7 +332,7 @@ function ProdutosPage() {
 
       <main className="flex-1">
         {activeBanners.length > 0 ? (
-          <section className="relative isolate min-h-[340px] overflow-hidden bg-slate-900 text-white sm:min-h-[430px]">
+          <section className="relative isolate min-h-[250px] overflow-hidden bg-slate-900 text-white sm:min-h-[430px]">
             {activeBanners.map((banner, index) => (
               <div
                 key={banner.id}
@@ -346,16 +347,16 @@ function ProdutosPage() {
               if (!banner) return null;
               const isExternal = /^https?:\/\//i.test(banner.buttonUrl);
               return (
-                <div className="relative mx-auto flex min-h-[340px] max-w-7xl items-center px-4 py-14 sm:min-h-[430px] sm:px-6 lg:px-8">
+                <div className="relative mx-auto flex min-h-[250px] max-w-7xl items-center px-4 py-10 sm:py-14 sm:min-h-[430px] sm:px-6 lg:px-8">
                   <div className="max-w-2xl">
-                    <Badge className="mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15">
+                    <Badge className="mb-3 sm:mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15 text-[11px] sm:text-xs">
                       NS Aparecida Home Center
                     </Badge>
-                    <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+                    <h1 className="text-2xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
                       {banner.title}
                     </h1>
                     {banner.subtitle && (
-                      <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-100/90 sm:text-lg">
+                      <p className="mt-3 sm:mt-5 max-w-xl text-xs sm:text-base leading-relaxed text-slate-100/90 sm:text-lg">
                         {banner.subtitle}
                       </p>
                     )}
@@ -364,10 +365,10 @@ function ProdutosPage() {
                         href={banner.buttonUrl || "#catalogo"}
                         target={isExternal ? "_blank" : undefined}
                         rel={isExternal ? "noopener noreferrer" : undefined}
-                        className="mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-extrabold text-slate-950 transition-colors hover:bg-primary/90"
+                        className="mt-5 sm:mt-8 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-base font-extrabold text-slate-950 transition-colors hover:bg-primary/90"
                       >
                         {banner.buttonLabel}
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </a>
                     )}
                   </div>
@@ -423,21 +424,21 @@ function ProdutosPage() {
               style={{ backgroundImage: `url("${catalogSettings.heroImage}")` }}
             />
             <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-800/95 to-slate-800/55" />
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-20 lg:py-24">
               <div className="max-w-2xl">
-                <Badge className="mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15">
+                <Badge className="mb-3 sm:mb-5 border border-primary/30 bg-primary/15 text-primary-foreground hover:bg-primary/15 text-[11px] sm:text-xs">
                   <Sparkles className="h-3 w-3 mr-1" /> {catalogSettings.heroBadge}
                 </Badge>
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-[1.05] tracking-tight">
+                <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black leading-[1.08] tracking-tight">
                   {catalogSettings.heroTitle}
                 </h1>
-                <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-slate-100/85">
+                <p className="mt-3 sm:mt-5 max-w-xl text-xs sm:text-lg leading-relaxed text-slate-100/85">
                   {catalogSettings.heroSubtitle}
                 </p>
-                <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                <div className="mt-5 sm:mt-8 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
                   <a
                     href="#catalogo"
-                    className="inline-flex justify-center items-center gap-2 rounded-full bg-primary px-6 py-3.5 font-extrabold text-slate-900 hover:bg-primary/90 transition-colors"
+                    className="inline-flex justify-center items-center gap-2 rounded-full bg-primary px-5 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-base font-extrabold text-slate-900 hover:bg-primary/90 transition-colors"
                   >
                     {catalogSettings.heroButtonLabel} <ArrowRight className="h-4 w-4" />
                   </a>
@@ -445,20 +446,23 @@ function ProdutosPage() {
                     href={buildWhatsAppUrl(whatsappPhone)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex justify-center items-center gap-2 rounded-full border border-white/30 px-6 py-3.5 font-bold text-white hover:bg-white/10"
+                    className="inline-flex justify-center items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-base font-bold text-white hover:bg-white/10"
                   >
                     <WhatsAppIcon className="h-4 w-4" /> Pedir orçamento
                   </a>
                 </div>
-                <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs sm:text-sm font-medium text-slate-100/80">
-                  <span className="inline-flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-primary" /> Compra com confiança
+                <div className="mt-6 sm:mt-9 flex flex-wrap gap-x-4 sm:gap-x-6 gap-y-2 sm:gap-y-3 text-[11px] sm:text-sm font-medium text-slate-100/80">
+                  <span className="inline-flex items-center gap-1.5 sm:gap-2">
+                    <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" /> Compra com
+                    confiança
                   </span>
-                  <span className="inline-flex items-center gap-2">
-                    <Truck className="h-4 w-4 text-primary" /> Entrega para sua obra
+                  <span className="inline-flex items-center gap-1.5 sm:gap-2">
+                    <Truck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" /> Entrega para sua
+                    obra
                   </span>
-                  <span className="inline-flex items-center gap-2">
-                    <Headphones className="h-4 w-4 text-primary" /> Atendimento próximo
+                  <span className="inline-flex items-center gap-1.5 sm:gap-2">
+                    <Headphones className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" /> Atendimento
+                    próximo
                   </span>
                 </div>
               </div>
@@ -466,8 +470,8 @@ function ProdutosPage() {
           </section>
         )}
 
-        <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl bg-white p-4 sm:p-5 shadow-lg shadow-slate-900/5 border border-slate-100">
+        <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-6 relative z-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 rounded-2xl bg-white p-3 sm:p-5 shadow-lg shadow-slate-900/5 border border-slate-100">
             {[
               { icon: Truck, title: "Entrega", desc: "Consulte sua região" },
               { icon: CreditCard, title: "Pagamento", desc: "Condições facilitadas" },
@@ -476,30 +480,30 @@ function ProdutosPage() {
             ].map((item) => (
               <div
                 key={item.title}
-                className="group flex items-center gap-3 p-2 rounded-xl transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-slate-50"
+                className="group flex items-center gap-2 sm:gap-3 p-1.5 sm:p-2 rounded-xl transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-slate-50"
               >
-                <div className="h-10 w-10 shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-white">
-                  <item.icon className="h-5 w-5" />
+                <div className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-lg sm:rounded-xl bg-primary/10 text-primary flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-white">
+                  <item.icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <div>
-                  <p className="text-sm font-extrabold">{item.title}</p>
-                  <p className="text-[11px] sm:text-xs text-slate-500">{item.desc}</p>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-extrabold truncate">{item.title}</p>
+                  <p className="text-[10px] sm:text-xs text-slate-500 leading-tight">{item.desc}</p>
                 </div>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-14 pb-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-9 sm:pt-14 pb-6 sm:pb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
             <div>
-              <p className="text-xs font-black uppercase tracking-[.2em] text-primary">
+              <p className="text-[10px] sm:text-xs font-black uppercase tracking-[.2em] text-primary">
                 Compre com praticidade
               </p>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight">
+              <h2 className="mt-1 sm:mt-2 text-xl sm:text-3xl font-black tracking-tight">
                 Encontre o que precisa
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-slate-500">
                 Pesquise no catálogo ou navegue pelas categorias.
               </p>
             </div>
@@ -507,12 +511,12 @@ function ProdutosPage() {
               href={buildWhatsAppUrl(whatsappPhone)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm font-bold text-primary hover:text-slate-900 inline-flex items-center gap-2"
+              className="text-xs sm:text-sm font-bold text-primary hover:text-slate-900 inline-flex items-center gap-1.5 sm:gap-2"
             >
-              Precisa de ajuda? Fale conosco <ArrowRight className="h-4 w-4" />
+              Precisa de ajuda? Fale conosco <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </a>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {catalogSettings.promoCards.map((item, index) => (
               <button
                 key={index}
@@ -527,7 +531,7 @@ function ProdutosPage() {
                     document.getElementById("catalogo")?.scrollIntoView({ behavior: "smooth" });
                   }
                 }}
-                className="group relative h-40 sm:h-48 overflow-hidden rounded-2xl bg-slate-800 text-left"
+                className="group relative h-28 sm:h-48 overflow-hidden rounded-2xl bg-slate-800 text-left"
               >
                 <img
                   src={item.image}
@@ -538,9 +542,9 @@ function ProdutosPage() {
                   }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 to-slate-950/15" />
-                <div className="relative flex h-full flex-col justify-end p-5 text-white">
-                  <span className="text-lg font-black">{item.title}</span>
-                  <span className="text-xs text-white/75">{item.description}</span>
+                <div className="relative flex h-full flex-col justify-end p-3.5 sm:p-5 text-white">
+                  <span className="text-base sm:text-lg font-black">{item.title}</span>
+                  <span className="text-[11px] sm:text-xs text-white/75">{item.description}</span>
                 </div>
               </button>
             ))}
@@ -549,18 +553,18 @@ function ProdutosPage() {
 
         <section
           id="catalogo"
-          className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-8 pb-16 scroll-mt-28"
+          className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 sm:pb-16 scroll-mt-24 sm:scroll-mt-28"
         >
-          <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div className="rounded-2xl sm:rounded-3xl border border-slate-200 bg-white p-3.5 sm:p-6 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 sm:gap-5">
               <div>
-                <p className="text-xs font-black uppercase tracking-[.2em] text-primary">
+                <p className="text-[10px] sm:text-xs font-black uppercase tracking-[.2em] text-primary">
                   Catálogo NS Aparecida
                 </p>
-                <h2 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight">
+                <h2 className="mt-1 sm:mt-2 text-xl sm:text-3xl font-black tracking-tight">
                   Produtos em destaque
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-slate-500">
                   {isLoading
                     ? "Carregando catálogo..."
                     : `${filteredProducts.length} produto(s) encontrado(s)`}
@@ -660,11 +664,11 @@ function ProdutosPage() {
                 </Button>
               </div>
             ) : (
-              <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+              <div className="mt-5 sm:mt-6 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
                 {filteredProducts.map((prod) => (
                   <Card
                     key={prod.id}
-                    className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl flex flex-col"
+                    className="group overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl flex flex-col"
                   >
                     <div className="relative aspect-square overflow-hidden bg-slate-100">
                       {prod.image ? (
@@ -679,20 +683,20 @@ function ProdutosPage() {
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center text-slate-300">
-                          <ImageOff className="h-10 w-10" />
+                          <ImageOff className="h-8 w-8 sm:h-10 sm:w-10" />
                         </div>
                       )}
                       {prod.badge && (
-                        <Badge className="absolute left-2 top-2 border-0 bg-primary text-white shadow">
+                        <Badge className="absolute left-1.5 top-1.5 sm:left-2 sm:top-2 border-0 bg-primary text-white shadow text-[9px] sm:text-xs px-1.5 py-0.5 sm:px-2.5">
                           {prod.badge}
                         </Badge>
                       )}
-                      <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600">
+                      <span className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 rounded-full bg-white/90 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wide text-slate-600 max-w-[90%] truncate">
                         {prod.category}
                       </span>
                     </div>
-                    <div className="flex flex-1 flex-col p-3 sm:p-4">
-                      <h3 className="min-h-[2.5rem] text-sm sm:text-base font-extrabold leading-snug text-slate-900 line-clamp-2">
+                    <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+                      <h3 className="min-h-[2.2rem] sm:min-h-[2.5rem] text-xs sm:text-base font-extrabold leading-snug text-slate-900 line-clamp-2">
                         {prod.name}
                       </h3>
                       {prod.desc && (
@@ -700,22 +704,23 @@ function ProdutosPage() {
                           {prod.desc}
                         </p>
                       )}
-                      <div className="mt-auto pt-4">
-                        <div className="flex flex-wrap items-baseline gap-2">
-                          <span className="text-lg sm:text-xl font-black text-primary">
+                      <div className="mt-auto pt-2.5 sm:pt-4">
+                        <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                          <span className="text-sm sm:text-xl font-black text-primary">
                             {prod.price}
                           </span>
                           {prod.oldPrice && (
-                            <span className="text-xs text-slate-400 line-through">
+                            <span className="text-[10px] sm:text-xs text-slate-400 line-through">
                               {prod.oldPrice}
                             </span>
                           )}
                         </div>
                         <Button
                           onClick={() => handleAdd(prod)}
-                          className="mt-3 h-10 w-full rounded-full bg-slate-800 text-xs sm:text-sm font-bold text-white hover:bg-primary/90"
+                          className="mt-2 sm:mt-3 h-8 sm:h-10 w-full rounded-full bg-slate-800 text-[11px] sm:text-sm font-bold text-white hover:bg-primary/90"
                         >
-                          <ShoppingCart className="mr-1.5 h-4 w-4" /> Adicionar
+                          <ShoppingCart className="mr-1 sm:mr-1.5 h-3.5 w-3.5 sm:h-4 sm:w-4" />{" "}
+                          Adicionar
                         </Button>
                       </div>
                     </div>

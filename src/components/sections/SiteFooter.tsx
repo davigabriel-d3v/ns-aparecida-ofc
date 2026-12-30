@@ -69,17 +69,17 @@ export function SiteFooter() {
   return (
     <footer className="bg-slate-950 text-slate-300 border-t border-slate-800/80">
       {/* Top CTA bar */}
-      <div className="bg-gradient-to-r from-primary/20 via-slate-900 to-slate-950 border-b border-slate-800/50 py-10 px-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-primary/20 via-slate-900 to-slate-950 border-b border-slate-800/50 py-7 sm:py-10 px-4">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
           <div className="text-center md:text-left">
-            <h3 className="text-2xl font-extrabold text-white tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
               Fale com a nossa equipe agora
             </h3>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-slate-400 text-xs sm:text-sm mt-1">
               Orçamento rápido pelo WhatsApp ou visite a loja física
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 w-full sm:w-auto">
             <Button
               asChild
               className="bg-primary hover:bg-primary/80 text-primary-foreground rounded-full font-bold gap-2"
@@ -110,7 +110,7 @@ export function SiteFooter() {
       </div>
 
       {/* Main columns */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-7 sm:gap-10">
         <div className="space-y-5">
           <div className="flex items-center gap-3">
             <img

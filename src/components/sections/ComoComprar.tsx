@@ -28,9 +28,9 @@ const STEPS = [
 
 export function ComoComprar() {
   return (
-    <section id="como-comprar" className="py-14 sm:py-20 bg-background">
+    <section id="como-comprar" className="py-11 sm:py-20 bg-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3">
+        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-16 space-y-2 sm:space-y-3">
           <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">Simples e Rápido</Badge>
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             Como Comprar na NS Aparecida
@@ -40,24 +40,26 @@ export function ComoComprar() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8">
           {STEPS.map((step, i) => {
             const Icon = step.icon;
             return (
               <div
                 key={i}
-                className="group relative p-6 rounded-2xl border border-border bg-card hover:border-primary/50 hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 ease-out shadow-xs text-center flex flex-col items-center space-y-4"
+                className="group relative p-4 sm:p-6 rounded-2xl border border-border bg-card hover:border-primary/50 hover:-translate-y-1.5 hover:shadow-xl transition-all duration-300 ease-out shadow-xs text-center flex flex-col items-center space-y-3 sm:space-y-4"
               >
-                <div className="absolute top-4 right-4 text-3xl font-extrabold text-muted/50 select-none transition-colors duration-300 group-hover:text-primary/20">
+                <div className="absolute top-3 right-3 sm:top-4 sm:right-4 text-2xl sm:text-3xl font-extrabold text-muted/50 select-none transition-colors duration-300 group-hover:text-primary/20">
                   {String(i + 1).padStart(2, "0")}
                 </div>
-                <div className="p-4 bg-primary/10 text-primary rounded-2xl mt-4 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
-                  <Icon className="h-7 w-7" />
+                <div className="p-3 sm:p-4 bg-primary/10 text-primary rounded-2xl mt-2 sm:mt-4 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
+                  <Icon className="h-5 w-5 sm:h-7 sm:w-7" />
                 </div>
-                <h3 className="font-bold text-foreground text-lg transition-colors duration-300 group-hover:text-primary">
+                <h3 className="font-bold text-foreground text-base sm:text-lg transition-colors duration-300 group-hover:text-primary">
                   {step.title}
                 </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  {step.desc}
+                </p>
                 {i < STEPS.length - 1 && (
                   <div className="hidden lg:block absolute left-[calc(50%+40px)] top-1/2 -translate-y-1/2 w-[calc(100%-80px)] h-px bg-border" />
                 )}

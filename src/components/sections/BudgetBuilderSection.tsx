@@ -186,28 +186,29 @@ export function BudgetBuilderSection() {
   };
 
   return (
-    <section id="montador-orcamento" className="py-20 bg-muted/30">
+    <section id="montador-orcamento" className="py-11 sm:py-20 bg-muted/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-          <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">
+        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-16 space-y-2.5 sm:space-y-4">
+          <Badge className="bg-primary/20 text-primary font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs">
             Ferramenta Interativa
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             Montador de Orçamento
           </h2>
-          <p className="text-muted-foreground">
+          <p className="text-xs sm:text-base text-muted-foreground">
             Monte sua cesta de materiais, adicione itens do catálogo ou personalizados e envie ou
             exporte um PDF oficial da NS Aparecida.
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
+        <div className="grid lg:grid-cols-12 gap-5 sm:gap-8 items-start">
           {/* Left Column: Catalog & Add items */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 space-y-4 sm:space-y-6">
             <Card className="border-border bg-card shadow-sm">
-              <CardContent className="p-6 space-y-4">
-                <h3 className="font-bold text-lg flex items-center gap-2 text-foreground">
-                  <Building2 className="h-5 w-5 text-primary" /> Adicionar Produtos Rápidos
+              <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4">
+                <h3 className="font-bold text-base sm:text-lg flex items-center gap-2 text-foreground">
+                  <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" /> Adicionar
+                  Produtos Rápidos
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   Clique para adicionar rapidamente ao orçamento:
@@ -254,8 +255,10 @@ export function BudgetBuilderSection() {
             </Card>
 
             <Card className="border-border bg-card shadow-sm">
-              <CardContent className="p-6 space-y-4">
-                <h3 className="font-bold text-lg text-foreground">Adicionar Item Personalizado</h3>
+              <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4">
+                <h3 className="font-bold text-base sm:text-lg text-foreground">
+                  Adicionar Item Personalizado
+                </h3>
                 <form onSubmit={addCustomItem} className="space-y-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium">Nome do Produto ou Material</label>
@@ -300,32 +303,36 @@ export function BudgetBuilderSection() {
           </div>
 
           {/* Right Column: Cesta / Cart & Client Details */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-6">
             <Card className="border-border bg-card shadow-lg">
-              <CardContent className="p-6 sm:p-8 space-y-6">
-                <div className="flex items-center justify-between border-b border-border pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 bg-primary/10 text-primary rounded-xl">
-                      <ShoppingCart className="h-6 w-6" />
+              <CardContent className="p-4 sm:p-8 space-y-5 sm:space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 sm:pb-4">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className="p-2.5 sm:p-3 bg-primary/10 text-primary rounded-xl">
+                      <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" />
                     </div>
                     <div>
-                      <h3 className="font-extrabold text-xl">Sua Cesta de Orçamento</h3>
-                      <p className="text-xs text-muted-foreground">
+                      <h3 className="font-extrabold text-base sm:text-xl">
+                        Sua Cesta de Orçamento
+                      </h3>
+                      <p className="text-[11px] sm:text-xs text-muted-foreground">
                         {items.length} tipo(s) de item(ns) selecionado(s)
                       </p>
                     </div>
                   </div>
-                  <Badge className="bg-primary text-primary-foreground font-bold text-sm px-3 py-1">
+                  <Badge className="bg-primary text-primary-foreground font-bold text-[10px] sm:text-sm px-2.5 py-0.5 sm:px-3 sm:py-1">
                     Sem Pagamento Online
                   </Badge>
                 </div>
 
                 {/* Items List */}
-                <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                <div className="space-y-2.5 sm:space-y-3 max-h-[350px] overflow-y-auto pr-1">
                   {items.length === 0 ? (
-                    <div className="text-center py-12 space-y-3">
-                      <ShoppingCart className="h-12 w-12 text-muted-foreground mx-auto opacity-50" />
-                      <p className="font-bold text-muted-foreground">Sua cesta está vazia</p>
+                    <div className="text-center py-8 sm:py-12 space-y-2.5 sm:space-y-3">
+                      <ShoppingCart className="h-9 w-9 sm:h-12 sm:w-12 text-muted-foreground mx-auto opacity-50" />
+                      <p className="font-bold text-sm sm:text-base text-muted-foreground">
+                        Sua cesta está vazia
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         Adicione produtos do catálogo ou itens personalizados ao lado.
                       </p>
@@ -334,11 +341,13 @@ export function BudgetBuilderSection() {
                     items.map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/20 gap-4"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 rounded-xl border border-border bg-muted/20 gap-2.5 sm:gap-4"
                       >
-                        <div className="space-y-1 flex-1">
-                          <p className="font-bold text-sm text-foreground">{item.name}</p>
-                          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <div className="space-y-0.5 sm:space-y-1 flex-1 min-w-0">
+                          <p className="font-bold text-xs sm:text-sm text-foreground">
+                            {item.name}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-muted-foreground">
                             <span className="text-primary font-semibold">{item.priceStr} un</span>
                             <span>&middot;</span>
                             <span>
@@ -439,21 +448,21 @@ export function BudgetBuilderSection() {
                 {/* Total & Action Buttons */}
                 <div className="pt-4 border-t border-border space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-muted-foreground">
+                    <span className="text-xs sm:text-sm font-medium text-muted-foreground">
                       Valor Estimado Total:
                     </span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-primary">
+                    <span className="text-xl sm:text-3xl font-extrabold text-primary">
                       {formatNumberToBRL(subtotal)}
                     </span>
                   </div>
 
-                  <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="grid sm:grid-cols-2 gap-2.5 sm:gap-3">
                     <Button
                       type="button"
                       onClick={handleExportPDF}
                       disabled={items.length === 0}
                       size="lg"
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl gap-2 shadow-md text-xs sm:text-sm"
+                      className="h-10 sm:h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl gap-2 shadow-md text-xs sm:text-sm"
                     >
                       <Download className="h-4 w-4" /> Exportar / Imprimir PDF Oficial
                     </Button>
@@ -463,7 +472,7 @@ export function BudgetBuilderSection() {
                       onClick={handleSendWhatsApp}
                       disabled={items.length === 0 || savingQuote}
                       size="lg"
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl gap-2 shadow-md text-xs sm:text-sm"
+                      className="h-10 sm:h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl gap-2 shadow-md text-xs sm:text-sm"
                     >
                       {savingQuote ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

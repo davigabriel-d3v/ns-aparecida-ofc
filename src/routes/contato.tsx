@@ -71,23 +71,23 @@ function ContatoPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
-      <div className="bg-primary text-primary-foreground text-xs sm:text-sm py-2 px-4 text-center font-medium">
+      <div className="bg-primary text-primary-foreground text-[11px] sm:text-sm py-1.5 sm:py-2 px-3 sm:px-4 text-center font-medium">
         Estamos prontos para atender você pelo canal que preferir
       </div>
 
       <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3 group">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4">
+          <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group">
             <img
               src={logoImg}
               alt="NS Aparecida Home Center"
-              className="h-12 w-12 object-contain rounded-lg shadow-xs group-hover:scale-105 transition-transform"
+              className="h-9 w-9 sm:h-12 sm:w-12 object-contain rounded-lg shadow-xs group-hover:scale-105 transition-transform"
             />
             <div className="flex flex-col">
-              <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground leading-tight">
+              <span className="font-bold text-base sm:text-xl tracking-tight text-foreground leading-tight">
                 NS APARECIDA
               </span>
-              <span className="text-xs text-muted-foreground uppercase tracking-widest font-semibold">
+              <span className="text-[9px] sm:text-xs text-muted-foreground uppercase tracking-widest font-semibold">
                 Home Center
               </span>
             </div>
@@ -173,40 +173,42 @@ function ContatoPage() {
         )}
       </header>
 
-      <main className="flex-1 py-16 bg-muted/30">
+      <main className="flex-1 py-10 sm:py-16 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-14 space-y-4">
-            <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">Fale Conosco</Badge>
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">
+          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-14 space-y-2.5 sm:space-y-4">
+            <Badge className="bg-primary/20 text-primary font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs">
+              Fale Conosco
+            </Badge>
+            <h1 className="text-[28px] leading-[1.15] sm:text-5xl font-extrabold tracking-tight">
               Vamos Trocar Ideias
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-xs sm:text-base text-muted-foreground">
               Tive uma dúvida sobre material, prazo de entrega ou orçamento? A gente responde rápido
               pelo canal que for melhor pra você.
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-8">
+          <div className="grid lg:grid-cols-3 gap-5 sm:gap-8">
             {/* Contact Cards */}
-            <div className="space-y-6 lg:col-span-1">
+            <div className="space-y-3.5 sm:space-y-6 lg:col-span-1">
               <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
-                <CardContent className="p-6 space-y-3">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
-                      <Phone className="h-6 w-6" />
+                <CardContent className="p-4 sm:p-6 space-y-3">
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="p-2.5 sm:p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
+                      <Phone className="h-5 w-5 sm:h-6 sm:w-6" />
                     </div>
                     <div>
-                      <h3 className="font-bold transition-colors duration-300 group-hover:text-primary">
+                      <h3 className="text-sm sm:text-base font-bold transition-colors duration-300 group-hover:text-primary">
                         Telefone / WhatsApp
                       </h3>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs sm:text-sm text-muted-foreground">
                         {displayPhone || "(11) 99999-9999"}
                       </p>
                     </div>
                   </div>
                   <Button
                     asChild
-                    className="w-full bg-accent hover:bg-accent/90 text-white rounded-full gap-2"
+                    className="w-full h-9 sm:h-10 text-xs sm:text-sm bg-accent hover:bg-accent/90 text-white rounded-full gap-2"
                   >
                     <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
                       <WhatsAppIcon className="h-4 w-4" /> Abrir WhatsApp
@@ -216,16 +218,16 @@ function ContatoPage() {
               </Card>
 
               <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
-                <CardContent className="p-6 space-y-3">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
-                      <Mail className="h-6 w-6" />
+                <CardContent className="p-4 sm:p-6 space-y-3">
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="p-2.5 sm:p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
+                      <Mail className="h-5 w-5 sm:h-6 sm:w-6" />
                     </div>
-                    <div>
-                      <h3 className="font-bold transition-colors duration-300 group-hover:text-primary">
+                    <div className="min-w-0">
+                      <h3 className="text-sm sm:text-base font-bold transition-colors duration-300 group-hover:text-primary">
                         E-mail
                       </h3>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs sm:text-sm text-muted-foreground break-all">
                         contato@nsaparecidahomecenter.com.br
                       </p>
                     </div>
@@ -234,22 +236,22 @@ function ContatoPage() {
               </Card>
 
               <Card className="group border-border bg-card hover:shadow-xl transition-all duration-300">
-                <CardContent className="p-6 space-y-3">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
-                      <MapPin className="h-6 w-6" />
+                <CardContent className="p-4 sm:p-6 space-y-3">
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="p-2.5 sm:p-3 bg-primary/10 text-primary rounded-xl shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
+                      <MapPin className="h-5 w-5 sm:h-6 sm:w-6" />
                     </div>
                     <div>
-                      <h3 className="font-bold transition-colors duration-300 group-hover:text-primary">
+                      <h3 className="text-sm sm:text-base font-bold transition-colors duration-300 group-hover:text-primary">
                         Endereço da Loja
                       </h3>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs sm:text-sm text-muted-foreground">
                         Av. Principal, 1000 - Centro - São Paulo / SP
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <Clock className="h-4 w-4 text-primary shrink-0" />
+                  <div className="flex items-center gap-2.5 sm:gap-3 text-[11px] sm:text-xs text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0" />
                     <span>Seg a Sex: 07:30 às 18:00 &middot; Sáb: 08:00 às 14:00</span>
                   </div>
                 </CardContent>
@@ -258,10 +260,10 @@ function ContatoPage() {
 
             {/* Form */}
             <div className="lg:col-span-2">
-              <div className="bg-card border border-border rounded-2xl p-6 sm:p-10 shadow-lg h-full flex flex-col">
-                <div className="space-y-2 mb-6">
-                  <h2 className="text-2xl font-bold">Mande uma Mensagem</h2>
-                  <p className="text-sm text-muted-foreground">
+              <div className="bg-card border border-border rounded-2xl p-5 sm:p-10 shadow-lg h-full flex flex-col">
+                <div className="space-y-1.5 sm:space-y-2 mb-5 sm:mb-6">
+                  <h2 className="text-xl sm:text-2xl font-bold">Mande uma Mensagem</h2>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Preencha os campos abaixo e retornaremos em até um dia útil.
                   </p>
                 </div>
@@ -374,25 +376,25 @@ function ContatoPage() {
       </main>
 
       {/* Map / CTA */}
-      <section className="py-16 bg-background border-t border-border">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
-          <Navigation className="h-10 w-10 text-primary mx-auto" />
-          <h2 className="text-3xl font-extrabold tracking-tight">Venha nos Visitar</h2>
-          <p className="text-muted-foreground max-w-xl mx-auto">
+      <section className="py-11 sm:py-16 bg-background border-t border-border">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3.5 sm:space-y-5">
+          <Navigation className="h-8 w-8 sm:h-10 sm:w-10 text-primary mx-auto" />
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Venha nos Visitar</h2>
+          <p className="text-xs sm:text-base text-muted-foreground max-w-xl mx-auto">
             Nossa loja está aberta todos os dias em horário comercial. Traga sua planta, sua lista
             de materiais ou até mesmo um projeto pronto, e vamos calcular juntos.
           </p>
           <Button
             asChild
             size="lg"
-            className="bg-accent hover:bg-accent/90 text-white rounded-full gap-2 shadow-md font-bold"
+            className="h-10 sm:h-11 px-5 sm:px-8 text-xs sm:text-sm bg-accent hover:bg-accent/90 text-white rounded-full gap-2 shadow-md font-bold"
           >
             <a
               href="https://maps.google.com/maps/search/Av.+Principal+1000"
               target="_blank"
               rel="noopener noreferrer"
             >
-              <MapPin className="h-5 w-5" /> Como Chegar
+              <MapPin className="h-4 w-4 sm:h-5 sm:w-5" /> Como Chegar
             </a>
           </Button>
         </div>

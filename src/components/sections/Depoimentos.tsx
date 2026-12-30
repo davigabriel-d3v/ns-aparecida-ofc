@@ -19,9 +19,9 @@ export function Depoimentos() {
   const listToRender = testimonials;
 
   return (
-    <section id="depoimentos" className="py-14 sm:py-20 bg-muted/30">
+    <section id="depoimentos" className="py-11 sm:py-20 bg-muted/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-3">
+        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-16 space-y-2 sm:space-y-3">
           <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">Prova Social</Badge>
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             O Que Nossos Clientes Dizem
@@ -78,9 +78,9 @@ export function Depoimentos() {
                 {listToRender.map((t, i) => (
                   <div
                     key={copy + "-" + (t.id || i)}
-                    className="w-[285px] sm:w-[340px] bg-card border border-border rounded-2xl p-6 sm:p-8 flex flex-col space-y-4 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-primary/40"
+                    className="w-[250px] sm:w-[340px] bg-card border border-border rounded-2xl p-4 sm:p-8 flex flex-col space-y-3 sm:space-y-4 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:border-primary/40"
                   >
-                    <Quote className="h-8 w-8 text-primary/30" />
+                    <Quote className="h-6 w-6 sm:h-8 sm:w-8 text-primary/30" />
                     <div className="flex items-center gap-1">
                       {Array.from({ length: 5 }).map((_, s) => (
                         <Star

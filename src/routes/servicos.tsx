@@ -94,24 +94,24 @@ function ServicosPage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
       {/* Top Banner */}
-      <div className="bg-primary text-primary-foreground text-xs sm:text-sm py-2 px-4 text-center font-medium">
+      <div className="bg-primary text-primary-foreground text-[11px] sm:text-sm py-1.5 sm:py-2 px-3 sm:px-4 text-center font-medium">
         Serviços de entrega, orçamento e crédito facilitado em toda a região
       </div>
 
       {/* Header */}
       <header className="sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3 group">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4">
+          <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group">
             <img
               src={logoImg}
               alt="NS Aparecida Home Center"
-              className="h-12 w-12 object-contain rounded-lg shadow-xs group-hover:scale-105 transition-transform"
+              className="h-9 w-9 sm:h-12 sm:w-12 object-contain rounded-lg shadow-xs group-hover:scale-105 transition-transform"
             />
             <div className="flex flex-col">
-              <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground leading-tight">
+              <span className="font-bold text-base sm:text-xl tracking-tight text-foreground leading-tight">
                 NS APARECIDA
               </span>
-              <span className="text-xs text-muted-foreground uppercase tracking-widest font-semibold">
+              <span className="text-[9px] sm:text-xs text-muted-foreground uppercase tracking-widest font-semibold">
                 Home Center
               </span>
             </div>
@@ -198,22 +198,22 @@ function ServicosPage() {
       </header>
 
       {/* Hero */}
-      <section className="py-16 lg:py-24 bg-slate-900 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <Badge className="bg-primary/25 text-primary-foreground border-primary/30 px-3.5 py-1.5 font-semibold">
+      <section className="py-10 sm:py-16 lg:py-24 bg-slate-900 text-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4 sm:space-y-6">
+          <Badge className="bg-primary/25 text-primary-foreground border-primary/30 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-semibold">
             Nossos Serviços
           </Badge>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight">
+          <h1 className="text-[28px] leading-[1.15] sm:text-5xl lg:text-6xl font-extrabold tracking-tight">
             Muito Além de <span className="text-primary">Vender Materiais</span>
           </h1>
-          <p className="text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto">
             Entregas pontuais, consultoria técnica e condições facilitadas de pagamento para você
             construir sem dor de cabeça.
           </p>
           <Button
             asChild
             size="lg"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full gap-2 px-8 shadow-lg mt-4"
+            className="h-10 sm:h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-full gap-2 px-6 sm:px-8 text-xs sm:text-sm shadow-lg mt-2 sm:mt-4"
           >
             <Link to="/contato">
               Fale com a Nossa Equipe <ArrowRight className="h-4 w-4" />
@@ -223,26 +223,31 @@ function ServicosPage() {
       </section>
 
       {/* Services Grid */}
-      <main className="flex-1 py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <main className="flex-1 py-11 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8">
           {SERVICES.map((service, i) => {
             const Icon = service.icon;
             return (
               <Card key={i} className="border-border bg-card hover:shadow-xl transition-all group">
-                <CardContent className="p-8 space-y-4">
-                  <div className="flex items-center gap-4">
-                    <div className="p-4 bg-primary/10 text-primary rounded-2xl group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 transition-all duration-300 shrink-0">
-                      <Icon className="h-7 w-7" />
+                <CardContent className="p-5 sm:p-8 space-y-3 sm:space-y-4">
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="p-3 sm:p-4 bg-primary/10 text-primary rounded-2xl group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 transition-all duration-300 shrink-0">
+                      <Icon className="h-5 w-5 sm:h-7 sm:w-7" />
                     </div>
-                    <h3 className="text-xl font-bold text-foreground transition-colors duration-300 group-hover:text-primary">
+                    <h3 className="text-base sm:text-xl font-bold text-foreground transition-colors duration-300 group-hover:text-primary">
                       {service.title}
                     </h3>
                   </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{service.desc}</p>
-                  <ul className="space-y-2 pt-2 border-t border-border">
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    {service.desc}
+                  </p>
+                  <ul className="space-y-1.5 sm:space-y-2 pt-2 border-t border-border">
                     {service.highlights.map((h, hi) => (
-                      <li key={hi} className="flex items-center gap-2 text-sm text-foreground">
-                        <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
+                      <li
+                        key={hi}
+                        className="flex items-center gap-2 text-xs sm:text-sm text-foreground"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0" />
                         {h}
                       </li>
                     ))}
@@ -254,25 +259,32 @@ function ServicosPage() {
         </div>
 
         {/* CTA */}
-        <div className="mt-16 bg-accent/10 border border-accent/20 rounded-2xl p-8 lg:p-10 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-center md:text-left">
-            <h2 className="text-2xl font-extrabold">Precisa de orçamento com entrega rápida?</h2>
-            <p className="text-muted-foreground max-w-xl">
+        <div className="mt-10 sm:mt-16 bg-accent/10 border border-accent/20 rounded-2xl p-5 sm:p-8 lg:p-10 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
+          <div className="space-y-1.5 sm:space-y-2 text-center md:text-left">
+            <h2 className="text-xl sm:text-2xl font-extrabold">
+              Precisa de orçamento com entrega rápida?
+            </h2>
+            <p className="text-xs sm:text-base text-muted-foreground max-w-xl">
               Nossa equipe comercial está pronta para responder suas dúvidas e combinar a entrega na
               sua obra.
             </p>
           </div>
-          <div className="flex flex-wrap gap-4 justify-center">
+          <div className="flex flex-wrap gap-3 sm:gap-4 justify-center">
             <Button
               asChild
               size="lg"
-              className="bg-accent hover:bg-accent/90 text-white rounded-full gap-2 shadow-md font-bold"
+              className="h-10 sm:h-11 px-5 sm:px-8 text-xs sm:text-sm bg-accent hover:bg-accent/90 text-white rounded-full gap-2 shadow-md font-bold"
             >
               <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
-                <WhatsAppIcon className="h-5 w-5" /> Chamar no WhatsApp
+                <WhatsAppIcon className="h-4 w-4 sm:h-5 sm:w-5" /> Chamar no WhatsApp
               </a>
             </Button>
-            <Button asChild size="lg" variant="outline" className="rounded-full gap-2">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="h-10 sm:h-11 px-5 sm:px-8 text-xs sm:text-sm rounded-full gap-2"
+            >
               <Link to="/produtos">
                 Ver Catálogo <ArrowRight className="h-4 w-4" />
               </Link>

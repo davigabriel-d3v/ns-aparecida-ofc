@@ -166,25 +166,25 @@ export function AiAssistantChat() {
 
   return (
     <>
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50">
         {!isOpen && (
           <button
             onClick={() => setIsOpen(true)}
-            className="relative bg-primary hover:bg-primary/90 text-primary-foreground p-4 rounded-full shadow-2xl flex items-center gap-3 transition-all duration-200 hover:scale-105 hover:-translate-y-0.5 active:scale-95 cursor-pointer group"
+            className="relative bg-primary hover:bg-primary/90 text-primary-foreground p-3 sm:p-4 rounded-full shadow-2xl flex items-center gap-2.5 sm:gap-3 transition-all duration-200 hover:scale-105 hover:-translate-y-0.5 active:scale-95 cursor-pointer group"
             aria-label="Abrir assistente virtual IA Lia"
           >
             <span className="absolute -top-1 -right-1 flex h-3 w-3">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
             </span>
-            <Sparkles className="h-6 w-6 text-primary-foreground" />
+            <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 text-primary-foreground" />
             <span className="hidden sm:inline font-bold text-sm">{liaConfig.name}</span>
           </button>
         )}
       </div>
 
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-[92vw] sm:w-[410px] h-[570px] max-h-[82vh] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5">
+        <div className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-24px)] sm:w-[410px] h-[72dvh] sm:h-[570px] max-h-[82vh] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5">
           <div className="bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800">
             <div className="flex items-center gap-3 min-w-0">
               <div className="h-10 w-10 shrink-0 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">

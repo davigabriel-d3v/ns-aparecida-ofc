@@ -25,18 +25,18 @@ export function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="py-14 sm:py-20 bg-background">
+    <section id="faq" className="py-11 sm:py-20 bg-background">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-10 sm:mb-12 space-y-3">
-          <Badge className="bg-primary/20 text-primary font-bold px-3 py-1">
+        <div className="text-center mb-7 sm:mb-12 space-y-2.5 sm:space-y-3">
+          <Badge className="bg-primary/20 text-primary font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs">
             Perguntas Frequentes
           </Badge>
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+          <h2 className="text-xl sm:text-4xl font-extrabold tracking-tight">
             Tudo que você precisa saber
           </h2>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-2.5 sm:space-y-4">
           {QUESTIONS.map((item, i) => (
             <div
               key={i}
@@ -44,16 +44,16 @@ export function FAQ() {
             >
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-bold text-sm sm:text-base hover:bg-muted/50 transition-all duration-200 cursor-pointer"
+                className="w-full flex items-center justify-between p-3.5 sm:p-5 text-left font-bold text-xs sm:text-base hover:bg-muted/50 transition-all duration-200 cursor-pointer gap-3"
                 aria-expanded={openIndex === i}
               >
                 <span>{item.q}</span>
                 <ChevronDown
-                  className={`h-5 w-5 text-primary shrink-0 transition-transform ${openIndex === i ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0 transition-transform ${openIndex === i ? "rotate-180" : ""}`}
                 />
               </button>
               {openIndex === i && (
-                <div className="px-4 sm:px-5 pb-4 sm:pb-5 text-xs sm:text-sm text-muted-foreground leading-relaxed border-t border-border pt-4">
+                <div className="px-3.5 sm:px-5 pb-3.5 sm:pb-5 text-xs sm:text-sm text-muted-foreground leading-relaxed border-t border-border pt-3 sm:pt-4">
                   {item.a}
                 </div>
               )}

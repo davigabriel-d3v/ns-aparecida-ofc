@@ -1423,6 +1423,9 @@ function AdminPage() {
     if (msg.includes("auth/popup-closed-by-user")) {
       return "A janela de login do Google foi fechada antes de concluir.";
     }
+    if (msg.includes("auth/operation-not-allowed")) {
+      return "Login por e-mail e senha não está ativado no Firebase. Ative em Authentication > Método de login > E-mail/senha.";
+    }
     if (msg.includes("auth/too-many-requests")) {
       return "Muitas tentativas sem sucesso. Aguarde alguns instantes ou redefina sua senha.";
     }
@@ -2170,6 +2173,9 @@ function AdminPage() {
           msg = "Senha fraca. Escolha uma senha com no mínimo 6 caracteres.";
         } else if (err.message.includes("auth/invalid-email")) {
           msg = "Formato de e-mail inválido.";
+        } else if (err.message.includes("auth/operation-not-allowed")) {
+          msg =
+            "Criação por e-mail e senha desativada no Firebase. Ative o provedor E-mail/senha em Authentication > Sign-in method no Console do Firebase.";
         } else {
           msg = err.message;
         }
