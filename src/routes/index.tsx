@@ -53,6 +53,8 @@ import {
   createQuoteRequest,
   defaultProductsAsDb,
   fetchProducts,
+  fetchFooterSettings,
+  buildWhatsAppUrl,
   type DbProduct,
 } from "@/lib/db";
 import { addItemToBudgetCart } from "@/lib/cart";
@@ -178,6 +180,15 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
   }, [targetSection]);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [whatsappPhone, setWhatsappPhone] = useState("");
+  const [whatsappDisplayPhone, setWhatsappDisplayPhone] = useState("");
+
+  useEffect(() => {
+    void fetchFooterSettings().then((settings) => {
+      setWhatsappPhone(settings.whatsappPhone);
+      setWhatsappDisplayPhone(settings.whatsappPhone || settings.phone);
+    }).catch(() => {});
+  }, []);
   const [budgetItems, setBudgetItems] = useState("");
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
@@ -218,10 +229,8 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
         source: "quick_form",
       });
       setBudgetSent(true);
-      const msg = encodeURIComponent(
-        `Olá! Meu nome é ${clientName.trim()} (${clientPhone.trim()}). Gostaria de solicitar orçamento para: ${budgetItems.trim()}`,
-      );
-      window.open(`https://wa.me/?text=${msg}`, "_blank");
+      const msg = `Olá! Meu nome é ${clientName.trim()} (${clientPhone.trim()}). Gostaria de solicitar orçamento para: ${budgetItems.trim()}`;
+      window.open(buildWhatsAppUrl(whatsappPhone, msg), "_blank", "noopener,noreferrer");
     } catch {
       setBudgetError("Não foi possível registrar seu orçamento agora. Tente novamente.");
     } finally {
@@ -345,7 +354,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
                 <Phone className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-semibold text-foreground">(11) 99999-9999</p>
+                <p className="font-semibold text-foreground">{whatsappDisplayPhone || "WhatsApp da loja"}</p>
                 <p className="text-[10px]">Atendimento via WhatsApp</p>
               </div>
             </div>
@@ -353,7 +362,7 @@ export function Index({ targetSection }: { targetSection?: string } = {}) {
               asChild
               className="rounded-full bg-accent hover:bg-accent/90 text-white gap-2 shadow-sm"
             >
-              <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+              <a href={buildWhatsAppUrl(whatsappPhone)} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="h-4 w-4" />
                 Orçamento WhatsApp
               </a>
