@@ -44,6 +44,12 @@ function ProdutosPage() {
   }, []);
 
   useEffect(() => {
+    void fetchFooterSettings()
+      .then((settings) => setWhatsappPhone(settings.whatsappPhone))
+      .catch(() => setWhatsappPhone(""));
+  }, []);
+
+  useEffect(() => {
     const unsubscribeSettings = subscribeCatalogSettings(
       setCatalogSettings,
       (error) => console.error("Erro ao carregar banners do catálogo:", error),
