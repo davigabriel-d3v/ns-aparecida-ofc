@@ -46,7 +46,16 @@ import {
 } from "@/lib/cart";
 import logoImg from "/uploads/download.png";
 
-export const Route = createFileRoute("/produtos")({ component: ProdutosPage });
+export const Route = createFileRoute("/produtos")({
+  head: () => ({
+    meta: [
+      { title: "Materiais de Construção e Ferramentas | NS Aparecida – Tucumã" },
+      { name: "description", content: "Consulte o catálogo da NS Aparecida Home Center em Tucumã–PA: materiais de construção, ferramentas, elétrica, hidráulica, tintas e utilidades. Solicite orçamento pelo WhatsApp." },
+    ],
+    links: [{ rel: "canonical", href: "https://ns-aparecida-live.vercel.app/produtos" }],
+  }),
+  component: ProdutosPage,
+});
 
 function ProdutosPage() {
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
