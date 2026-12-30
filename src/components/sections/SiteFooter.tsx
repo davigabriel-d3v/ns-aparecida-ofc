@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import {
   subscribeNewsletter,
   fetchFooterSettings,
+  buildWhatsAppUrl,
   DEFAULT_FOOTER_SETTINGS,
   type FooterSettings,
 } from "@/lib/db";
@@ -84,7 +85,7 @@ export function SiteFooter() {
               asChild
               className="bg-primary hover:bg-primary/80 text-primary-foreground rounded-full font-bold gap-2"
             >
-              <a href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+              <a href={buildWhatsAppUrl(footerSettings.whatsappPhone)} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon className="h-4 w-4" /> Chamar no WhatsApp
               </a>
             </Button>
