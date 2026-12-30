@@ -1,51 +1,66 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import {
-  Building2, Wrench, Zap, Droplets, Paintbrush, ShieldCheck,
-  Phone, Menu, X, CheckCircle2, Search, ShoppingCart, Filter
+  Menu, X, CheckCircle2, Search, ShoppingCart, Filter, ImageOff, RefreshCw
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { AiAssistantChat } from "@/components/sections/AiAssistantChat";
 import { SiteFooter } from "@/components/sections/SiteFooter";
-import { defaultProductsAsDb, fetchProducts, type DbProduct } from "@/lib/db";
+import { subscribeProducts, type DbProduct } from "@/lib/db";
 import { addItemToBudgetCart } from "@/lib/cart";
 
 import logoImg from "/uploads/download.png";
-import heroImg from "@/assets/hero-home-center.jpg";
-import produtosVariosImg from "@/assets/produtos-varios.jpg";
 
 export const Route = createFileRoute("/produtos")({
   component: ProdutosPage,
 });
-
-const ALL_PRODUCTS: DbProduct[] = defaultProductsAsDb().map((p, i) => ({
-  ...p,
-  image: i % 2 === 0 ? heroImg : produtosVariosImg,
-}));
 
 function ProdutosPage() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [addedToast, setAddedToast] = useState<string | null>(null);
-
-  const [products, setProducts] = useState<DbProduct[]>(ALL_PRODUCTS);
+  const [products, setProducts] = useState<DbProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetchProducts()
-      .then((dbProducts) => {
-        if (dbProducts.length > 0) setProducts(dbProducts);
-      })
-      .catch(() => {});
+    setIsLoading(true);
+    setLoadError(null);
+    const unsubscribe = subscribeProducts(
+      (dbProducts) => {
+        setProducts(dbProducts);
+        setIsLoading(false);
+        setLoadError(null);
+      },
+      (error) => {
+        setLoadError(error.message || "Não foi possível carregar o catálogo.");
+        setIsLoading(false);
+      },
+    );
+    return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!addedToast) return;
+    const timeoutId = window.setTimeout(() => setAddedToast(null), 4000);
+    return () => window.clearTimeout(timeoutId);
+  }, [addedToast]);
+
+  const categories = Array.from(new Set(products.map((product) => product.category).filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const filteredProducts = products.filter((prod) => {
     const matchesCategory = selectedCategory === "all" || prod.category === selectedCategory;
-    const matchesSearch = prod.name.toLowerCase().includes(searchTerm.toLowerCase()) || prod.desc.toLowerCase().includes(searchTerm.toLowerCase());
+    const normalizedSearch = searchTerm.trim().toLocaleLowerCase("pt-BR");
+    const matchesSearch = !normalizedSearch ||
+      prod.name.toLocaleLowerCase("pt-BR").includes(normalizedSearch) ||
+      (prod.desc || "").toLocaleLowerCase("pt-BR").includes(normalizedSearch) ||
+      prod.category.toLocaleLowerCase("pt-BR").includes(normalizedSearch);
     return matchesCategory && matchesSearch;
   });
 
@@ -154,11 +169,7 @@ function ProdutosPage() {
         <div className="flex flex-wrap gap-2 pb-2">
           {[
             { id: "all", label: "Todos os Produtos" },
-            { id: "construcao", label: "Construção" },
-            { id: "ferramentas", label: "Ferramentas" },
-            { id: "eletrica", label: "Elétrica" },
-            { id: "hidraulica", label: "Hidráulica" },
-            { id: "tintas", label: "Tintas" },
+            ...categories.map((category) => ({ id: category, label: category })),
           ].map((cat) => (
             <Button
               key={cat.id}
@@ -171,6 +182,34 @@ function ProdutosPage() {
           ))}
         </div>
 
+        {loadError && (
+          <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-center space-y-3">
+            <p className="font-semibold text-destructive">Não foi possível carregar os produtos.</p>
+            <p className="text-sm text-muted-foreground">{loadError}</p>
+            <Button variant="outline" onClick={() => window.location.reload()} className="gap-2">
+              <RefreshCw className="h-4 w-4" /> Tentar novamente
+            </Button>
+          </div>
+        )}
+
+        {isLoading && !loadError && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6" aria-label="Carregando produtos">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div key={index} className="overflow-hidden rounded-xl border border-border bg-card animate-pulse">
+                <div className="h-48 bg-muted" />
+                <div className="space-y-3 p-5">
+                  <div className="h-3 w-1/3 rounded bg-muted" />
+                  <div className="h-5 w-4/5 rounded bg-muted" />
+                  <div className="h-4 w-2/3 rounded bg-muted" />
+                  <div className="h-7 w-1/2 rounded bg-muted" />
+                  <div className="h-10 rounded-full bg-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!isLoading && !loadError && (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredProducts.length === 0 ? (
             <div className="col-span-full py-16 text-center space-y-4">
@@ -186,10 +225,26 @@ function ProdutosPage() {
               <Card key={prod.id} className="overflow-hidden hover:shadow-xl transition-all border-border flex flex-col justify-between bg-card">
                 <div>
                   <div className="relative h-48 bg-muted overflow-hidden">
-                    <img src={prod.image} alt={prod.name} className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
-                    <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground font-bold border-none shadow-sm">
-                      {prod.badge}
-                    </Badge>
+                    {prod.image ? (
+                      <img
+                        src={prod.image}
+                        alt={prod.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                        <ImageOff className="h-10 w-10" aria-hidden="true" />
+                      </div>
+                    )}
+                    {prod.badge && (
+                      <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground font-bold border-none shadow-sm">
+                        {prod.badge}
+                      </Badge>
+                    )}
                   </div>
                   <div className="p-5 space-y-2">
                     <span className="text-xs font-semibold text-primary uppercase tracking-wider">{prod.category}</span>
@@ -197,7 +252,7 @@ function ProdutosPage() {
                     <p className="text-xs text-muted-foreground line-clamp-2">{prod.desc}</p>
                     <div className="flex items-baseline gap-2 pt-3">
                       <span className="text-2xl font-extrabold text-primary">{prod.price}</span>
-                      <span className="text-xs text-muted-foreground line-through">{prod.oldPrice}</span>
+                      {prod.oldPrice && <span className="text-xs text-muted-foreground line-through">{prod.oldPrice}</span>}
                     </div>
                   </div>
                 </div>
@@ -210,6 +265,7 @@ function ProdutosPage() {
             ))
           )}
         </div>
+        )}
       </main>
 
       <div className="mt-20 w-full">
