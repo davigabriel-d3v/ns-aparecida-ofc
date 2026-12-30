@@ -670,7 +670,7 @@ export async function fetchCatalogSettings(): Promise<CatalogSettings> {
       heroButtonLabel: clampStr(data["heroButtonLabel"], 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
       promoCards: [0, 1, 2].map((index) => {
         const card = cards[index] && typeof cards[index] === "object" ? cards[index] as Record<string, unknown> : {};
-        const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index];
+        const fallback = DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0];
         return {
           title: clampStr(card["title"], 80, fallback.title),
           description: clampStr(card["description"], 140, fallback.description),
@@ -724,10 +724,10 @@ export async function saveCatalogSettingsInDb(settings: CatalogSettings): Promis
     heroBadge: clampStr(settings.heroBadge, 80, DEFAULT_CATALOG_SETTINGS.heroBadge),
     heroButtonLabel: clampStr(settings.heroButtonLabel, 60, DEFAULT_CATALOG_SETTINGS.heroButtonLabel),
     promoCards: settings.promoCards.slice(0, 3).map((card, index) => ({
-      title: clampStr(card.title, 80, DEFAULT_CATALOG_SETTINGS.promoCards[index].title),
-      description: clampStr(card.description, 140, DEFAULT_CATALOG_SETTINGS.promoCards[index].description),
-      image: clampStr(card.image, 150000, DEFAULT_CATALOG_SETTINGS.promoCards[index].image),
-      category: clampStr(card.category, 80, DEFAULT_CATALOG_SETTINGS.promoCards[index].category),
+      title: clampStr(card.title, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).title),
+      description: clampStr(card.description, 140, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).description),
+      image: clampStr(card.image, 150000, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).image),
+      category: clampStr(card.category, 80, (DEFAULT_CATALOG_SETTINGS.promoCards[index] ?? DEFAULT_CATALOG_SETTINGS.promoCards[0]).category),
     })),
     updatedAt: serverTimestamp(),
   };
